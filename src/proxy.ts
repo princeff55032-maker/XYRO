@@ -15,8 +15,13 @@ export default auth((req) => {
 
   if (decision.action === "allow") return;
 
-  const target = new URL(decision.location, req.nextUrl.origin);
-  return NextResponse.redirect(target);
+  // Keep the host the user came in on. AUTH_URL can point somewhere else
+  // (for example localhost:3000 during a local check).
+  const host = req.headers.get("host") || req.nextUrl.host;
+  const proto =
+    req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+    req.nextUrl.protocol.replace(":", "");
+  return NextResponse.redirect(new URL(decision.location, `${proto}://${host}`));
 });
 
 export const config = {

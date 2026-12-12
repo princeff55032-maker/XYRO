@@ -90,9 +90,32 @@ Copy the output — this becomes your `AUTH_SECRET`.
 | `RESEND_API_KEY` | From [resend.com](https://resend.com) |
 | `EMAIL_FROM` | `noreply@yourdomain.com` |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | SMTP delivery |
-| `PAYMENT_PROVIDER` | `razorpay` |
-| `PAYMENT_PROVIDER_KEY` | From Razorpay Dashboard |
-| `PAYMENT_PROVIDER_SECRET` | From Razorpay Dashboard |
+| `RAZORPAY_KEY_ID` | From Razorpay Dashboard (test or live key) |
+| `RAZORPAY_KEY_SECRET` | From Razorpay Dashboard |
+
+Member self-renewal stays in the pending state until both Razorpay keys are
+set. With the keys set, the member action asks Razorpay for an order and opens
+the Razorpay checkout. `PAYMENT_WEBHOOK_SECRET` must match the Razorpay webhook
+secret, because the webhook is the only path that activates a plan.
+
+### Not wired in the UI
+
+These features exist in the database and in the API, but have no screen:
+WhatsApp automations, equipment tracking and expenses. Do not promise them in
+sales material until a screen exists.
+
+### Audit log retention
+
+Audit records are append-only and never edited by the app. Keep them for at
+least 12 months, then delete older rows with a scheduled job. The composite
+indexes on `(gymId, createdAt)` and `(userId, createdAt)` keep the screens fast.
+
+### Migrations
+
+If a database was first created with `prisma db push`, `prisma migrate deploy`
+fails with P3005. Baseline the existing schema once:
+`npx prisma migrate resolve --applied 20261212000000_init`, then deploy the
+newer migrations.
 
 `AUTH_SECRET` and `DATABASE_URL` are required at runtime. Do not deploy with
 development fallback values, and keep all secrets in the hosting provider's
