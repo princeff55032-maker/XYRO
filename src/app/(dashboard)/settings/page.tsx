@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { SettingsClient } from "./settings-client";
 import type { Prisma } from "@prisma/client";
@@ -26,7 +26,7 @@ export const metadata = {
 };
 
 export default async function SettingsPage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("settings.manage");
   const gymId = session.user.gymId!;
 
   let gym: GymRow | null = null;

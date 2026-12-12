@@ -120,7 +120,7 @@ export function AddMemberDialog({
     if (!createdCredentials) return "#";
     const cleanPhone = createdCredentials.phone.replace(/[^0-9]/g, "");
     const msg = encodeURIComponent(
-      `🏋️ Hi ${createdCredentials.name}, welcome to ${createdCredentials.gymName}!\n\nHere are your XYRO Member Portal credentials:\n• Member ID: ${createdCredentials.memberId}\n• Email: ${createdCredentials.email}\n• Password: ${createdCredentials.password}\n• Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}/login\n\nLogin to view your touchless QR pass, workout plans, and membership details!`
+      `🏋️ Hi ${createdCredentials.name}, welcome to ${createdCredentials.gymName}!\n\nHere are your XYRO Member Portal details:\n• Member ID: ${createdCredentials.memberId}\n• Email: ${createdCredentials.email}\n• Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}/login\n\nCheck your email for a link to set your password. Then log in to view your touchless QR pass, workout plans, and membership details!`
     );
     return `https://wa.me/${cleanPhone}?text=${msg}`;
   };
@@ -156,7 +156,7 @@ export function AddMemberDialog({
                 Member Enrolled Successfully!
               </DialogTitle>
               <DialogDescription className="mt-1 text-xs text-[#8C7A6B]">
-                Digital credentials generated. Send these credentials via WhatsApp or share them to allow portal login.
+                Member created. A one-time link to set the portal password was sent to their email.
               </DialogDescription>
             </div>
 
@@ -214,29 +214,21 @@ export function AddMemberDialog({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
+              <div className="flex items-start justify-between gap-4">
                 <span className="text-xs font-mono font-semibold text-[#8C7A6B]">
-                  Temporary Password
+                  Password Setup
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[#8B5E34]">
-                    {createdCredentials.password}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      copyToClipboard(createdCredentials.password, "password")
-                    }
-                    className="p-1 text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer"
-                    title="Copy Password"
-                  >
-                    {copiedField === "password" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-700" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
+                <span
+                  className={
+                    createdCredentials.setupEmailSent
+                      ? "text-right text-xs font-semibold text-emerald-800"
+                      : "text-right text-xs font-semibold text-amber-800"
+                  }
+                >
+                  {createdCredentials.setupEmailSent
+                    ? "Setup link sent by email"
+                    : "Email not sent. Ask the member to use Forgot Password."}
+                </span>
               </div>
             </div>
 

@@ -207,6 +207,19 @@ export const trainerSchema = z.object({
 });
 
 // ============================================
+// LEAD VALIDATIONS
+// ============================================
+
+export const leadSchema = z.object({
+  name: z.string().trim().min(2, "Name is required").max(100),
+  email: z.string().trim().email("Invalid email").optional(),
+  phone: z.string().trim().min(10, "Phone must be at least 10 digits").max(20),
+  source: z.string().trim().min(1).max(50).default("WEBSITE_TRIAL"),
+  notes: z.string().trim().max(1000).optional(),
+  trialDate: z.string().trim().optional(),
+});
+
+// ============================================
 // EXPENSE VALIDATIONS
 // ============================================
 
@@ -230,3 +243,4 @@ export type DietPlanInput = z.infer<typeof dietPlanSchema>;
 export type ProgressInput = z.infer<typeof progressSchema>;
 export type TrainerInput = z.infer<typeof trainerSchema>;
 export type ExpenseInput = z.infer<typeof expenseSchema>;
+export type LeadInput = z.infer<typeof leadSchema>;

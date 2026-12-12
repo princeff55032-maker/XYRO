@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ type PlanRow = Prisma.MembershipPlanGetPayload<{
 export const metadata = { title: "Membership Plans" };
 
 export default async function PlansPage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("settings.manage");
   const gymId = session.user.gymId!;
 
   let plans: PlanRow[] = [];

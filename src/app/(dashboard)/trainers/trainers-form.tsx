@@ -84,10 +84,9 @@ Your Trainer Portal Login Details:
 ━━━━━━━━━━━━━━━━━━━━━━
 👤 Trainer Name: ${createdCredentials.name}
 📧 Email / Username: ${createdCredentials.email}
-🔑 Password: ${createdCredentials.password}
 🌐 Login URL: ${window.location.origin}/login
 ━━━━━━━━━━━━━━━━━━━━━━
-Select "Login as Trainer" to access your assigned members, workout programs, and schedule!`;
+Check your email for a link to set your password. Then select "Login as Trainer" to access your assigned members, workout programs, and schedule!`;
 
     navigator.clipboard.writeText(text);
     setCopiedAll(true);
@@ -125,7 +124,7 @@ Select "Login as Trainer" to access your assigned members, workout programs, and
                 Coach Inducted Successfully!
               </DialogTitle>
               <DialogDescription className="mt-1 text-xs text-[#8C7A6B]">
-                Staff credentials created automatically for the Trainer Portal &amp; Client Tracking.
+                Trainer account created. A one-time link to set the password was sent to their email.
               </DialogDescription>
             </div>
 
@@ -160,27 +159,19 @@ Select "Login as Trainer" to access your assigned members, workout programs, and
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Generated Password</span>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-white border border-[#E5D9C5] px-2 py-0.5 font-mono text-xs font-bold text-[#8B5E34]">
-                    {createdCredentials.password}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      copyToClipboard(createdCredentials.password, "password")
-                    }
-                    className="p-1 text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer"
-                    title="Copy Password"
-                  >
-                    {copiedField === "password" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-700" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
+              <div className="flex items-start justify-between gap-4">
+                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Password Setup</span>
+                <span
+                  className={
+                    createdCredentials.setupEmailSent
+                      ? "text-right text-xs font-semibold text-emerald-800"
+                      : "text-right text-xs font-semibold text-amber-800"
+                  }
+                >
+                  {createdCredentials.setupEmailSent
+                    ? "Setup link sent by email"
+                    : "Email not sent. Use Forgot Password to resend."}
+                </span>
               </div>
             </div>
 

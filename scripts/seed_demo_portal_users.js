@@ -7,10 +7,25 @@ async function seed() {
   const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
   const prisma = new PrismaClient({ adapter });
 
+  const passwords = {
+    owner: process.env.SEED_OWNER_PASSWORD,
+    trainer: process.env.SEED_TRAINER_PASSWORD,
+    member: process.env.SEED_MEMBER_PASSWORD,
+    reception: process.env.SEED_RECEPTION_PASSWORD,
+  };
+
+  const missing = Object.entries(passwords).filter(([, value]) => !value);
+  if (missing.length > 0) {
+    console.error(
+      'Missing seed passwords. Set SEED_OWNER_PASSWORD, SEED_TRAINER_PASSWORD, SEED_MEMBER_PASSWORD and SEED_RECEPTION_PASSWORD in .env before seeding.'
+    );
+    process.exit(1);
+  }
+
   console.log('Seeding demo portal accounts...');
 
   // 1. Gym Owner & Gym
-  const ownerPass = await bcrypt.hash('Owner123!', 10);
+  const ownerPass = await bcrypt.hash(passwords.owner, 10);
   let owner = await prisma.user.findUnique({ where: { email: 'owner@xyro.test' } });
   if (!owner) {
     owner = await prisma.user.create({
@@ -70,7 +85,7 @@ async function seed() {
   }
 
   // 3. Trainer
-  const trainerPass = await bcrypt.hash('Trainer123!', 10);
+  const trainerPass = await bcrypt.hash(passwords.trainer, 10);
   let trainerUser = await prisma.user.findUnique({ where: { email: 'trainer@xyro.test' } });
   if (!trainerUser) {
     trainerUser = await prisma.user.create({
@@ -105,7 +120,7 @@ async function seed() {
   }
 
   // 4. Gym Member
-  const memberPass = await bcrypt.hash('Member123!', 10);
+  const memberPass = await bcrypt.hash(passwords.member, 10);
   let memberUser = await prisma.user.findUnique({ where: { email: 'member@xyro.test' } });
   if (!memberUser) {
     memberUser = await prisma.user.create({
@@ -225,10 +240,12 @@ async function seed() {
     });
   }
 
+  // Do not print passwords. They come from the environment.
   console.log('Demo records successfully seeded:');
-  console.log('🏢 Gym Owner: owner@xyro.test / Owner123!');
-  console.log('🏋️ Trainer: trainer@xyro.test / Trainer123!');
-  console.log('👤 Member: member@xyro.test OR GYM_001-M-000001 / Member123!');
+  console.log('🏢 Gym Owner: owner@xyro.test');
+  console.log('🏋️ Trainer: trainer@xyro.test');
+  console.log('👤 Member: member@xyro.test OR GYM_001-M-000001');
+  console.log('Passwords were read from the SEED_* environment variables.');
 
   await prisma.$disconnect();
 }

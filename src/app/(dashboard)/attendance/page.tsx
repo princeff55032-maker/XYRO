@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,7 @@ export const metadata = { title: "Attendance" };
 
 
 export default async function AttendancePage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("members.view");
   const gymId = session.user.gymId!;
 
   const dayStart = new Date();

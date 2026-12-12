@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { LeadsClient } from "./leads-client";
 import type { Prisma } from "@prisma/client";
@@ -9,7 +9,7 @@ type PlanRow = Prisma.MembershipPlanGetPayload<{ select: { id: true; name: true 
 export const metadata = { title: "Leads" };
 
 export default async function LeadsPage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("leads.manage");
   const gymId = session.user.gymId!;
 
   let leads: LeadRow[] = [];

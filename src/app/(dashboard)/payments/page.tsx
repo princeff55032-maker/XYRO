@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ type PaymentTotals = { _sum: { totalAmount: number | null }; _count: number };
 export const metadata = { title: "Payments" };
 
 export default async function PaymentsPage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("payments.view");
   const gymId = session.user.gymId!;
 
   let payments: PaymentRow[] = [];

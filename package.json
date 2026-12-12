@@ -58,8 +58,8 @@
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.31.0",
     "next": "16.4.5",
-    "next-auth": "^5.0.0-beta.32",
-    "nodemailer": "^8.0.11",
+    "next-auth": "5.0.0-beta.32",
+    "nodemailer": "^10.6.6",
     "pg": "^8.23.0",
     "prisma": "^7.10.1",
     "qrcode": "^1.5.4",
@@ -71,6 +71,10 @@
     "three": "^0.185.1",
     "uuid": "^14.0.1",
     "zod": "^4.6.6"
+  },
+  "overrides": {
+    "nodemailer": "^10.6.6",
+    "effect": "3.22.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

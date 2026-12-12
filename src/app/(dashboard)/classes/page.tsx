@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { getGymSubscription } from "@/lib/subscriptions";
 import { PlanUpgradeGate } from "@/components/dashboard/plan-upgrade-gate";
@@ -18,7 +18,7 @@ type TrainerRow = Prisma.TrainerGetPayload<{
 export const metadata = { title: "Classes & Schedule" };
 
 export default async function ClassesPage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("classes.manage");
   const gymId = session.user.gymId!;
 
   const { config } = await getGymSubscription(gymId);

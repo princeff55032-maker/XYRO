@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   });
 
   const link = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/change-password?token=${rawToken}`;
-  console.log(`[password] reset link for ${normalizedEmail}: ${link}`);
+  // Never log the reset link or token.
 
   // Dispatch real email via Gmail SMTP or Resend
   await sendAppEmail({

@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import { createLeadAction } from "@/app/(dashboard)/actions";
 
 export function PublicTrialForm({
-  gymId,
+  gymCode,
   gymName,
   gymAddress,
 }: {
-  gymId: string;
+  gymCode: string;
   gymName: string;
   gymAddress: string | null;
 }) {
@@ -31,7 +31,7 @@ export function PublicTrialForm({
     setError(null);
 
     const res = await createLeadAction({
-      gymId,
+      gymCode,
       name: formData.name,
       phone: formData.phone,
       email: formData.email || undefined,

@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { getGymSubscription } from "@/lib/subscriptions";
 import { getInitials } from "@/lib/utils";
@@ -25,7 +25,7 @@ type TrainerConfig = { maxTrainers: number; badge: string };
 export const metadata = { title: "Trainers" };
 
 export default async function TrainersPage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("trainers.view");
   const gymId = session.user.gymId!;
 
   let config: TrainerConfig = { maxTrainers: 10, badge: "PRO" };

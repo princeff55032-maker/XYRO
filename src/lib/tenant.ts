@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { createClient } from "@/lib/supabase/server";
+import { hasPermission, type Permission } from "@/lib/permissions";
 import type { Session } from "next-auth";
 import type { UserRole, User, Gym, GymSettings, GymSubscription } from "@prisma/client";
 
@@ -41,6 +42,18 @@ export async function requireTenant() {
   }
   if (!session.user.gymId) {
     redirect("/register");
+  }
+  return session;
+}
+
+/**
+ * Page-level guard. Resolves the session and checks the role permission.
+ * Users without the permission are sent back to the dashboard.
+ */
+export async function requirePagePermission(permission: Permission) {
+  const session = await requireTenant();
+  if (!hasPermission(session.user.role, permission)) {
+    redirect("/dashboard?error=forbidden");
   }
   return session;
 }

@@ -58,14 +58,8 @@ export async function generateAndSendEmailOtp(params: {
       },
     });
 
-    // 4. Console log for development / debugging
-    console.log(`\n=======================================================`);
-    console.log(`🔐 [XYRO OTP DISPATCH]`);
-    console.log(`📧 Target: ${normalizedEmail}`);
-    console.log(`🏷️  Type: ${params.type}`);
-    console.log(`🔢 Code: ${otp}`);
-    console.log(`⏳ Expires: 10 minutes`);
-    console.log(`=======================================================\n`);
+    // 4. Do not log the code or the email address. Log only that a code was sent.
+    console.log(`[OTP] ${params.type} code generated and dispatched.`);
 
     // 5. Send real email via Gmail SMTP or Resend
     const subject =
