@@ -3,7 +3,6 @@
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { generateMemberQrToken } from "@/lib/qr-token";
-import { sendMemberInvoiceEmail } from "@/lib/invoice-email";
 
 export type QrPassActionResult =
   | {
@@ -86,10 +85,12 @@ export async function getSignedMemberQrPassAction(): Promise<QrPassActionResult>
 export type OnlineRenewalResult =
   | {
       ok: true;
+      status: "PENDING";
       planName: string;
-      newEndDate: string;
       amount: number;
+      paymentId: string;
       transactionId: string;
+      message: string;
     }
   | {
       ok: false;
@@ -146,86 +147,104 @@ export async function renewMemberPlanOnlineAction(params?: {
     }
 
     const now = new Date();
-    const transactionId = `TXN-${Math.floor(100000 + Math.random() * 900000)}`;
 
-    const result = await prisma.$transaction(async (tx) => {
-      const existing = member.memberships[0];
-      const startDate = existing && existing.endDate > now ? existing.endDate : now;
-      const endDate = new Date(startDate.getTime() + plan.durationDays * 86400000);
-
-      const membership = await tx.membership.create({
-        data: {
-          gymId: member.gymId,
-          memberId: member.id,
-          planId: plan.id,
-          status: "ACTIVE",
-          startDate,
-          endDate,
-          daysRemaining: Math.max(0, Math.ceil((endDate.getTime() - now.getTime()) / 86400000)),
-          autoRenew: false,
-        },
-      });
-
-      // Automatically record in Payment Ledger
-      const payment = await tx.payment.create({
-        data: {
-          gymId: member.gymId,
-          memberId: member.id,
-          membershipId: membership.id,
-          amount: plan.price,
-          tax: 0,
-          discount: 0,
-          totalAmount: plan.price,
-          status: "PAID",
-          method: "ONLINE",
-          paidAt: now,
-          transactionId,
-          notes: `Online Self-Renewal — ${plan.name} (${params?.paymentMethod || "UPI/Online"})`,
-        },
-      });
-
-      // Create Notification for Member
-      await tx.notification.create({
-        data: {
-          gymId: member.gymId,
-          userId: member.userId,
-          type: "PAYMENT_RECEIVED",
-          title: "Membership Renewed Successfully",
-          message: `Your subscription to ${plan.name} has been renewed until ${endDate.toLocaleDateString()}. Recorded payment: ₹${plan.price.toLocaleString()}.`,
-        },
-      });
-
-      return { membership, paymentId: payment.id, endDate };
+    // Reuse a recent unpaid request so a double click cannot make many rows.
+    const existingPending = await prisma.payment.findFirst({
+      where: {
+        gymId: member.gymId,
+        memberId: member.id,
+        method: "ONLINE",
+        status: "PENDING",
+        createdAt: { gte: new Date(now.getTime() - 15 * 60 * 1000) },
+      },
+      orderBy: { createdAt: "desc" },
     });
 
-    sendMemberInvoiceEmail({
-      gymId: member.gymId,
-      memberId: member.id,
-      paymentId: result.paymentId,
-      membershipId: result.membership.id,
-    }).catch((err) => console.error("[Invoice Email Error]:", err));
+    let paymentId: string;
+    let transactionId: string;
+
+    if (existingPending) {
+      paymentId = existingPending.id;
+      transactionId =
+        existingPending.transactionId || `TXN-${Date.now().toString(36).toUpperCase()}`;
+    } else {
+      transactionId = `TXN-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+
+      const latest = member.memberships[0];
+      const plannedStart = latest && latest.endDate > now ? latest.endDate : now;
+
+      // SECURITY: record a request only. The membership stays PENDING (so it
+      // grants no access) and the payment stays PENDING until a verified
+      // provider callback marks it PAID.
+      const pending = await prisma.$transaction(async (tx) => {
+        const membership = await tx.membership.create({
+          data: {
+            gymId: member.gymId,
+            memberId: member.id,
+            planId: plan.id,
+            status: "PENDING",
+            startDate: plannedStart,
+            endDate: plannedStart,
+            daysRemaining: 0,
+            autoRenew: false,
+          },
+        });
+
+        const payment = await tx.payment.create({
+          data: {
+            gymId: member.gymId,
+            memberId: member.id,
+            membershipId: membership.id,
+            amount: plan.price,
+            tax: 0,
+            discount: 0,
+            totalAmount: plan.price,
+            status: "PENDING",
+            method: "ONLINE",
+            transactionId,
+            notes: `Online self-renewal request — ${plan.name} (${params?.paymentMethod || "UPI/Online"}). Awaiting verified payment.`,
+          },
+        });
+
+        return { paymentId: payment.id };
+      });
+      paymentId = pending.paymentId;
+    }
+
+    await prisma.notification.create({
+      data: {
+        gymId: member.gymId,
+        userId: member.userId,
+        type: "PAYMENT_REMINDER",
+        title: "Renewal payment pending",
+        message: `Your request to renew ${plan.name} (₹${plan.price.toLocaleString()}) is recorded. Your plan stays the same until the gym confirms the payment.`,
+      },
+    });
 
     const { logAuditEvent } = await import("@/lib/audit");
     await logAuditEvent({
       userId: member.userId,
       gymId: member.gymId,
-      action: "MEMBERSHIP_RENEW_ONLINE",
-      resource: "membership",
-      resourceId: result.membership.id,
+      action: "MEMBERSHIP_RENEWAL_REQUESTED",
+      resource: "payment",
+      resourceId: paymentId,
       metadata: {
         planName: plan.name,
         amount: plan.price,
         transactionId,
-        validUntil: result.endDate.toISOString(),
+        status: "PENDING",
       },
     });
 
     return {
       ok: true,
+      status: "PENDING",
       planName: plan.name,
-      newEndDate: result.endDate.toISOString(),
       amount: plan.price,
+      paymentId,
       transactionId,
+      message:
+        "Payment request recorded. Your plan stays the same until the gym confirms the payment.",
     };
   } catch (error) {
     console.error("Failed to renew member plan online:", error);

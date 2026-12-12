@@ -33,9 +33,11 @@ export function MemberPaymentCheckout({
   const [isOpen, setIsOpen] = useState(false);
   const [method, setMethod] = useState<"UPI" | "CARD">("UPI");
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isPaid, setIsPaid] = useState(false);
+  const [pendingRequest, setPendingRequest] = useState<{
+    transactionId: string;
+    amount: number;
+  } | null>(null);
   const [copiedUpi, setCopiedUpi] = useState(false);
-  const [txnId, setTxnId] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const price = planPrice || 2499;
@@ -47,7 +49,7 @@ export function MemberPaymentCheckout({
     setTimeout(() => setCopiedUpi(false), 2000);
   };
 
-  const handleSimulatePayment = async () => {
+  const handleRequestRenewal = async () => {
     setIsProcessing(true);
     setErrorMessage(null);
 
@@ -57,13 +59,12 @@ export function MemberPaymentCheckout({
       });
 
       if (res.ok) {
-        setTxnId(res.transactionId);
-        setIsPaid(true);
+        setPendingRequest({ transactionId: res.transactionId, amount: res.amount });
       } else {
-        setErrorMessage(res.error || "Payment processing failed. Please try again.");
+        setErrorMessage(res.error || "Could not record the renewal request. Please try again.");
       }
     } catch {
-      setErrorMessage("Network error processing renewal. Please try again.");
+      setErrorMessage("Network error recording the renewal request. Please try again.");
     } finally {
       setIsProcessing(false);
     }
@@ -74,7 +75,7 @@ export function MemberPaymentCheckout({
       <Button
         type="button"
         onClick={() => {
-          setIsPaid(false);
+          setPendingRequest(null);
           setIsOpen(true);
         }}
         className="btn-primary inline-flex items-center gap-2 h-9 px-4 text-xs font-bold text-white cursor-pointer"
@@ -111,34 +112,35 @@ export function MemberPaymentCheckout({
 
             {/* Modal Body */}
             <div className="p-6">
-              {isPaid ? (
+              {pendingRequest ? (
                 <div className="text-center py-4 space-y-3.5">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-800">
                     <CheckCircle2 className="h-7 w-7" />
                   </div>
                   <h4 className="font-display text-xl font-bold text-[#33281E]">
-                    Payment Successful!
+                    Payment request recorded
                   </h4>
                   <p className="text-xs text-[#6B5B4D] leading-relaxed">
-                    Thank you, <strong className="text-[#33281E]">{memberName}</strong>. Your membership for{" "}
-                    <strong className="text-[#8B5E34]">{currentPlanName || "Gym Plan"}</strong> has been renewed.
+                    Thank you, <strong className="text-[#33281E]">{memberName}</strong>. Your plan{" "}
+                    <strong className="text-[#8B5E34]">{currentPlanName || "Gym Plan"}</strong> has
+                    not changed yet. The gym must confirm your payment before the plan activates.
                   </p>
 
                   <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 text-xs space-y-1.5 text-left">
                     <div className="flex justify-between text-[#6B5B4D]">
-                      <span>Amount Paid:</span>
-                      <strong className="text-[#33281E] font-mono">₹{price.toLocaleString()}</strong>
+                      <span>Amount Due:</span>
+                      <strong className="text-[#33281E] font-mono">₹{pendingRequest.amount.toLocaleString()}</strong>
                     </div>
                     <div className="flex justify-between text-[#6B5B4D]">
-                      <span>Transaction Reference:</span>
+                      <span>Request Reference:</span>
                       <span className="text-[#8B5E34] font-mono font-semibold">
-                        {txnId || "TXN-VERIFIED"}
+                        {pendingRequest.transactionId}
                       </span>
                     </div>
                     <div className="flex justify-between text-[#6B5B4D]">
                       <span>Status:</span>
-                      <Badge variant="success" className="text-[10px]">
-                        PAID &amp; VERIFIED
+                      <Badge variant="warning" className="text-[10px]">
+                        AWAITING CONFIRMATION
                       </Badge>
                     </div>
                   </div>
@@ -288,25 +290,25 @@ export function MemberPaymentCheckout({
                   <Button
                     type="button"
                     disabled={isProcessing}
-                    onClick={handleSimulatePayment}
+                    onClick={handleRequestRenewal}
                     className="btn-primary mt-2 h-11 w-full text-xs font-bold text-white cursor-pointer"
                   >
                     {isProcessing ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Verifying Transaction with Bank...
+                        Recording payment request...
                       </>
                     ) : (
                       <>
                         <Sparkles className="mr-1.5 h-4 w-4" />
-                        Complete Payment of ₹{price.toLocaleString()}
+                        Request Renewal Payment of ₹{price.toLocaleString()}
                       </>
                     )}
                   </Button>
 
                   <div className="flex items-center justify-center gap-1.5 text-[10px] text-[#6B5B4D] pt-1">
                     <ShieldCheck className="h-3 w-3 text-emerald-700" />
-                    <span>256-Bit Encrypted Secure Checkout</span>
+                    <span>Your plan activates only after the gym confirms the payment.</span>
                   </div>
                 </div>
               )}

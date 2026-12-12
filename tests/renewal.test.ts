@@ -1,0 +1,176 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const session = vi.hoisted(() => ({
+  currentUserId: "user_member_1" as string | null,
+}));
+
+const db = vi.hoisted(() => ({
+  member: { findUnique: vi.fn() },
+  membershipPlan: { findFirst: vi.fn() },
+  payment: { findFirst: vi.fn(), create: vi.fn() },
+  notification: { create: vi.fn() },
+  membership: { create: vi.fn() },
+  $transaction: vi.fn(),
+}));
+
+const sendMemberInvoiceEmail = vi.hoisted(() => vi.fn());
+const logAuditEvent = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/auth", () => ({
+  auth: vi.fn(async () => ({
+    user: session.currentUserId ? { id: session.currentUserId } : undefined,
+  })),
+}));
+
+vi.mock("@/lib/db", () => ({ default: db }));
+vi.mock("@/lib/invoice-email", () => ({ sendMemberInvoiceEmail }));
+vi.mock("@/lib/audit", () => ({ logAuditEvent }));
+
+import { renewMemberPlanOnlineAction } from "@/app/(member)/member/actions";
+
+const plan = {
+  id: "plan_1",
+  name: "Monthly",
+  price: 1500,
+  durationDays: 30,
+};
+
+const member = {
+  id: "member_1",
+  userId: "user_member_1",
+  gymId: "gym_1",
+  isActive: true,
+  deletedAt: null,
+  gym: { id: "gym_1", name: "Iron Forge", status: "ACTIVE", deletedAt: null },
+  memberships: [
+    {
+      id: "membership_old",
+      status: "EXPIRED",
+      endDate: new Date("2026-01-01"),
+      plan,
+    },
+  ],
+};
+
+beforeEach(() => {
+  session.currentUserId = "user_member_1";
+  db.member.findUnique.mockReset();
+  db.membershipPlan.findFirst.mockReset();
+  db.payment.findFirst.mockReset();
+  db.payment.create.mockReset();
+  db.notification.create.mockReset();
+  db.membership.create.mockReset();
+  db.$transaction.mockReset();
+  sendMemberInvoiceEmail.mockReset();
+  logAuditEvent.mockReset();
+
+  db.member.findUnique.mockResolvedValue(member);
+  db.payment.findFirst.mockResolvedValue(null);
+  db.membership.create.mockResolvedValue({ id: "membership_pending_1", status: "PENDING" });
+  db.payment.create.mockResolvedValue({ id: "payment_pending_1" });
+  db.notification.create.mockResolvedValue({ id: "notif_1" });
+  db.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
+    fn({ membership: { create: db.membership.create }, payment: { create: db.payment.create } })
+  );
+  logAuditEvent.mockResolvedValue(undefined);
+});
+
+describe("member online renewal", () => {
+  it("does not activate a membership when no payment was verified", async () => {
+    const result = await renewMemberPlanOnlineAction({ paymentMethod: "UPI" });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    // The action records a request only.
+    expect(result.status).toBe("PENDING");
+
+    // The membership is created as PENDING, never ACTIVE, so it grants no access.
+    expect(db.membership.create).toHaveBeenCalledTimes(1);
+    const membership = db.membership.create.mock.calls[0][0] as {
+      data: { status: string };
+    };
+    expect(membership.data.status).toBe("PENDING");
+    expect(membership.data.status).not.toBe("ACTIVE");
+
+    // The payment is PENDING, never PAID.
+    expect(db.payment.create).toHaveBeenCalledTimes(1);
+    const created = db.payment.create.mock.calls[0][0] as {
+      data: { status: string; paidAt?: Date; membershipId?: string | null };
+    };
+    expect(created.data.status).toBe("PENDING");
+    expect(created.data.paidAt).toBeUndefined();
+
+    // No invoice is issued for an unpaid request.
+    expect(sendMemberInvoiceEmail).not.toHaveBeenCalled();
+
+    // The audit log records a request, not a renewal.
+    expect(logAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "MEMBERSHIP_RENEWAL_REQUESTED" })
+    );
+  });
+
+  it("does not create a second request within 15 minutes", async () => {
+    db.payment.findFirst.mockResolvedValue({
+      id: "payment_pending_1",
+      transactionId: "TXN-ABC12345",
+    });
+
+    const result = await renewMemberPlanOnlineAction();
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.status).toBe("PENDING");
+      expect(result.paymentId).toBe("payment_pending_1");
+    }
+    expect(db.payment.create).not.toHaveBeenCalled();
+    expect(db.membership.create).not.toHaveBeenCalled();
+  });
+
+  it("does not reactivate an existing active membership by itself", async () => {
+    db.member.findUnique.mockResolvedValue({
+      ...member,
+      memberships: [
+        {
+          id: "membership_active",
+          status: "ACTIVE",
+          endDate: new Date(Date.now() + 20 * 86400000),
+          plan,
+        },
+      ],
+    });
+
+    const result = await renewMemberPlanOnlineAction();
+
+    expect(result.ok).toBe(true);
+    expect(db.membership.create).toHaveBeenCalledTimes(1);
+    const created = db.membership.create.mock.calls[0][0] as {
+      data: { status: string; startDate: Date };
+    };
+    expect(created.data.status).toBe("PENDING");
+    // The paid period would start after the current plan ends, not before.
+    expect(created.data.startDate.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("rejects a request without a session", async () => {
+    session.currentUserId = null;
+    db.member.findUnique.mockResolvedValue(member);
+
+    const result = await renewMemberPlanOnlineAction();
+
+    expect(result.ok).toBe(false);
+    expect(db.payment.create).not.toHaveBeenCalled();
+    expect(db.membership.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a request when no plan is available", async () => {
+    db.member.findUnique.mockResolvedValue({ ...member, memberships: [] });
+    db.membershipPlan.findFirst.mockResolvedValue(null);
+
+    const result = await renewMemberPlanOnlineAction();
+
+    expect(result.ok).toBe(false);
+    expect(db.payment.create).not.toHaveBeenCalled();
+    expect(db.membership.create).not.toHaveBeenCalled();
+  });
+});
