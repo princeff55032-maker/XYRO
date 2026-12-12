@@ -164,9 +164,7 @@ export function RecordPaymentDialog({
                   <SelectItem value="UPI">UPI Dynamic Link</SelectItem>
                   <SelectItem value="CARD">Debit / Credit Card</SelectItem>
                   <SelectItem value="BANK_TRANSFER">NEFT / Bank Transfer</SelectItem>
-                  <SelectItem value="ONLINE">Online Portal</SelectItem>
-                  <SelectItem value="STRIPE">Stripe Gateway</SelectItem>
-                  <SelectItem value="CRYPTO">Crypto (USDT / Web3)</SelectItem>
+                  <SelectItem value="ONLINE">Online (Razorpay)</SelectItem>
                 </SelectContent>
               </Select>
             </div>

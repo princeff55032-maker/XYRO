@@ -150,7 +150,9 @@ export default async function MemberPortalPage() {
               memberName={member.user?.name || "Member"}
               gymName={member.gym?.name || "Gym"}
               currentPlanName={activeMembership?.plan?.name}
-              planPrice={activeMembership?.plan?.price}
+              planPrice={
+                activeMembership?.plan?.price ? Number(activeMembership.plan.price) : undefined
+              }
             />
           </div>
         </div>

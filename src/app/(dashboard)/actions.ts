@@ -2,6 +2,7 @@
 
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db";
+import { applyDiscount } from "@/lib/money";
 import { requireWorkspaceAuth } from "@/lib/tenant";
 import { requirePermission } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
@@ -187,16 +188,12 @@ export async function addMemberAction(input: {
         });
         createdMembershipId = membership.id;
 
-        // Compute discount
-        const basePrice = plan.price;
-        let discountAmount = 0;
-        if (data.discountType === "PERCENTAGE" && data.discountValue) {
-          discountAmount = (basePrice * Math.min(100, Math.max(0, data.discountValue))) / 100;
-        } else if (data.discountType === "FIXED" && data.discountValue) {
-          discountAmount = Math.min(basePrice, Math.max(0, data.discountValue));
-        }
-        discountAmount = Math.round(discountAmount * 100) / 100;
-        const totalAmount = Math.max(0, Math.round((basePrice - discountAmount) * 100) / 100);
+        // One rounding step, in the shared money helper.
+        const {
+          base: basePrice,
+          discount: discountAmount,
+          total: totalAmount,
+        } = applyDiscount(Number(plan.price), data.discountType, data.discountValue);
 
         const payment = await tx.payment.create({
           data: {
@@ -641,15 +638,11 @@ export async function assignPlanToMemberAction(input: {
     });
     if (!plan) return { ok: false, error: "Membership plan not found or inactive" };
 
-    const basePrice = plan.price;
-    let discountAmount = 0;
-    if (input.discountType === "PERCENTAGE" && input.discountValue) {
-      discountAmount = (basePrice * Math.min(100, Math.max(0, input.discountValue))) / 100;
-    } else if (input.discountType === "FIXED" && input.discountValue) {
-      discountAmount = Math.min(basePrice, Math.max(0, input.discountValue));
-    }
-    discountAmount = Math.round(discountAmount * 100) / 100;
-    const totalAmount = Math.max(0, Math.round((basePrice - discountAmount) * 100) / 100);
+    const {
+      base: basePrice,
+      discount: discountAmount,
+      total: totalAmount,
+    } = applyDiscount(Number(plan.price), input.discountType, input.discountValue);
 
     let createdPaymentId: string | undefined;
     let createdMembershipId: string | undefined;

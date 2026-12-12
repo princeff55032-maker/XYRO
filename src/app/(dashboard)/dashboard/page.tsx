@@ -153,7 +153,10 @@ export default async function DashboardPage() {
 
     expiringSoon = expiringSoonRes;
     recentMembers = recentMembersRes;
-    recentPayments = recentPaymentsRes;
+    recentPayments = recentPaymentsRes.map((payment) => ({
+      ...payment,
+      totalAmount: Number(payment.totalAmount),
+    }));
 
     const revenueByDay = new Map(dailyRevenue.map((row) => [row.day, Number(row.revenue)]));
     for (let i = 13; i >= 0; i--) {

@@ -21,9 +21,12 @@ type MemberRow = Prisma.MemberGetPayload<{
     };
   };
 }>;
-type PlanRow = Prisma.MembershipPlanGetPayload<{
-  select: { id: true; name: true; price: true; durationDays: true };
-}>;
+type PlanRow = {
+  id: string;
+  name: string;
+  price: number;
+  durationDays: number;
+};
 type MemberConfig = { maxMembers: number; badge: string };
 
 export const metadata = { title: "Members" };
@@ -92,7 +95,12 @@ export default async function MembersPage({
       prisma.member.count({ where }),
     ]);
     members = results[0];
-    plans = results[1];
+    plans = results[1].map((plan) => ({
+      id: plan.id,
+      name: plan.name,
+      price: Number(plan.price),
+      durationDays: plan.durationDays,
+    }));
     totalCount = results[2];
     filteredCount = results[3];
   } catch (err) {

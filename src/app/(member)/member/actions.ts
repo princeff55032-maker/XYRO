@@ -220,7 +220,7 @@ export async function renewMemberPlanOnlineAction(params?: {
         userId: member.userId,
         type: "PAYMENT_REMINDER",
         title: "Renewal payment pending",
-        message: `Your request to renew ${plan.name} (₹${plan.price.toLocaleString()}) is recorded. Your plan stays the same until the gym confirms the payment.`,
+        message: `Your request to renew ${plan.name} (₹${Number(plan.price).toLocaleString("en-IN")}) is recorded. Your plan stays the same until the gym confirms the payment.`,
       },
     });
 
@@ -248,7 +248,7 @@ export async function renewMemberPlanOnlineAction(params?: {
 
     if (isRazorpayConfigured()) {
       const order = await createRazorpayOrder({
-        amountInRupees: plan.price,
+        amountInRupees: Number(plan.price),
         receipt: paymentId,
         notes: { paymentId, planId: plan.id, memberId: member.id },
       });
@@ -282,7 +282,7 @@ export async function renewMemberPlanOnlineAction(params?: {
       ok: true,
       status: "PENDING",
       planName: plan.name,
-      amount: plan.price,
+      amount: Number(plan.price),
       paymentId,
       transactionId,
       checkout,

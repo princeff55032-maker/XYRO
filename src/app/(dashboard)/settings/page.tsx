@@ -120,7 +120,9 @@ export default async function SettingsPage() {
     <SettingsClient
       gym={gym}
       settings={gym.settings}
-      subscription={gym.subscription}
+      subscription={
+        gym.subscription ? { ...gym.subscription, price: Number(gym.subscription.price) } : null
+      }
       staff={staff}
       auditLogs={auditLogs}
       stats={{

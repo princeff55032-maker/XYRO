@@ -5,8 +5,29 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(amount?: number | null, currency = "INR", symbol = "₹"): string {
-  const num = typeof amount === "number" && !isNaN(amount) ? amount : 0;
+/** Money can arrive as a number, a decimal string, or a Prisma Decimal. */
+export type MoneyLike = number | string | { toNumber: () => number } | null | undefined;
+
+/** Convert any money value to a plain number. Never returns NaN. */
+export function toNumber(value: MoneyLike): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  if (value && typeof value === "object" && typeof value.toNumber === "function") {
+    try {
+      const parsed = value.toNumber();
+      return Number.isFinite(parsed) ? parsed : 0;
+    } catch {
+      return 0;
+    }
+  }
+  return 0;
+}
+
+export function formatCurrency(amount?: MoneyLike, currency = "INR", symbol = "₹"): string {
+  const num = toNumber(amount);
   if (currency === "INR") {
     return `${symbol}${num.toLocaleString("en-IN")}`;
   }

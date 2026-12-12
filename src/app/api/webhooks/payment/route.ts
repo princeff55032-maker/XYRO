@@ -44,6 +44,22 @@ function verifyWebhookSignature(
   return false;
 }
 
+/** How old a signed webhook may be before we treat it as a replay. */
+export const WEBHOOK_MAX_AGE_SECONDS = 5 * 60;
+
+const FAILURE_STATUSES = new Set(["FAILED", "FAILURE", "CANCELLED", "CANCELED", "EXPIRED"]);
+
+/**
+ * The stored amount is in rupees. Providers send either rupees (Cashfree
+ * order_amount) or paise (Razorpay amount). Accept both with no rounding slack.
+ */
+function amountMatches(expected: number, reported: number): boolean {
+  if (expected <= 0 || reported <= 0) return true;
+  return (
+    Math.abs(expected - reported) <= 0.005 || Math.abs(expected - reported / 100) <= 0.005
+  );
+}
+
 export async function POST(req: Request) {
   try {
     const rawBody = await req.text();
@@ -69,6 +85,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }
 
+    // 2. A signed but old message is a replay. Accept only a short window.
+    if (timestamp) {
+      const sentAt = Number(timestamp);
+      const nowSeconds = Math.floor(Date.now() / 1000);
+      if (!Number.isFinite(sentAt) || Math.abs(nowSeconds - sentAt) > WEBHOOK_MAX_AGE_SECONDS) {
+        console.warn("[Payment Webhook]: Stale timestamp rejected.");
+        return NextResponse.json({ error: "Stale webhook" }, { status: 401 });
+      }
+    }
+
     let payload: Record<string, unknown>;
     try {
       payload = JSON.parse(rawBody);
@@ -90,7 +116,7 @@ export async function POST(req: Request) {
 
     const orderId = String(data.order_id || data.orderId || data.paymentId || "");
     const transactionId = String(data.payment_id || data.transactionId || data.referenceId || orderId);
-    const amount = Number(data.order_amount || data.amount || 0);
+    const reportedAmount = Number(data.order_amount ?? data.amount ?? 0);
     const currency = String(data.order_currency || data.currency || "INR").toUpperCase();
     const paymentStatus = String(data.payment_status || data.status || "").toUpperCase();
 
@@ -98,12 +124,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing order or transaction ID" }, { status: 400 });
     }
 
-    // Only process successful payment events
-    if (paymentStatus !== "SUCCESS" && eventType !== "PAYMENT_SUCCESS") {
-      return NextResponse.json({ received: true, ignored: true, reason: "Non-success event status" });
+    const isSuccess = paymentStatus === "SUCCESS" || eventType === "PAYMENT_SUCCESS";
+    const isFailure =
+      FAILURE_STATUSES.has(paymentStatus) || /FAILED|CANCELLED|CANCELED|EXPIRED/.test(eventType.toUpperCase());
+
+    if (!isSuccess && !isFailure) {
+      return NextResponse.json({ received: true, ignored: true, reason: "Event is not a payment result" });
     }
 
-    // 2. Lookup existing Payment record by order ID or ID
+    // 3. Lookup existing Payment record by order ID or ID
     const existingPayment = await prisma.payment.findFirst({
       where: {
         OR: [
@@ -123,18 +152,67 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    // 3. IDEMPOTENCY GUARD: If payment was already marked PAID, return 200 without duplicate execution
+    // 4. Idempotency guards. A paid payment is final, and a failed one stays failed.
     if (existingPayment.status === "PAID") {
       return NextResponse.json({ received: true, status: "ALREADY_PROCESSED" });
     }
+    if (isFailure && existingPayment.status !== "PENDING") {
+      return NextResponse.json({ received: true, status: "ALREADY_PROCESSED" });
+    }
 
-    // 4. Amount and Currency Sanity Validation
-    if (existingPayment.totalAmount > 0 && amount > 0 && Math.abs(existingPayment.totalAmount - amount) > 1.0) {
-      console.error(`[Payment Webhook]: Amount mismatch on order ${orderId}. Expected ${existingPayment.totalAmount}, got ${amount}`);
+    // 5. Amount and Currency Sanity Validation (success events only)
+    if (
+      isSuccess &&
+      Number(existingPayment.totalAmount) > 0 &&
+      reportedAmount > 0 &&
+      !amountMatches(Number(existingPayment.totalAmount), reportedAmount)
+    ) {
+      console.error(
+        `[Payment Webhook]: Amount mismatch on order ${orderId}. Expected ${existingPayment.totalAmount}, got ${reportedAmount}.`
+      );
       return NextResponse.json({ error: "Amount mismatch" }, { status: 400 });
     }
 
-    // 5. Execute Atomic State Transition
+    // 6. Failure path: close the request and free the pending membership.
+    if (isFailure) {
+      const closed = await prisma.$transaction(async (tx) => {
+        const paymentUpdate = await tx.payment.updateMany({
+          where: { id: existingPayment.id, status: "PENDING" },
+          data: {
+            status: "FAILED",
+            notes: `Provider reported ${paymentStatus || eventType} for order ${orderId}.`,
+          },
+        });
+
+        if (paymentUpdate.count !== 1) return false;
+
+        if (existingPayment.membershipId) {
+          await tx.membership.updateMany({
+            where: { id: existingPayment.membershipId, status: "PENDING" },
+            data: { status: "CANCELLED" },
+          });
+        }
+
+        return true;
+      });
+
+      if (!closed) {
+        return NextResponse.json({ received: true, status: "ALREADY_PROCESSED" });
+      }
+
+      await logAuditEvent({
+        userId: existingPayment.member.userId,
+        gymId: existingPayment.gymId,
+        action: "PAYMENT_ONLINE_FAILED",
+        resource: "payment",
+        resourceId: existingPayment.id,
+        metadata: { orderId, transactionId, reportedStatus: paymentStatus || eventType },
+      });
+
+      return NextResponse.json({ received: true, status: "FAILED" });
+    }
+
+    // 7. Execute Atomic State Transition
     const transitioned = await prisma.$transaction(async (tx) => {
       // Mark Payment as PAID
       const paymentUpdate = await tx.payment.updateMany({
@@ -184,7 +262,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ received: true, status: "ALREADY_PROCESSED" });
     }
 
-    // 6. Record Audit Log
+    // 8. Record Audit Log
     await logAuditEvent({
       userId: existingPayment.member.userId,
       gymId: existingPayment.gymId,
@@ -194,13 +272,13 @@ export async function POST(req: Request) {
       metadata: {
         orderId,
         transactionId,
-        amount,
+        amount: reportedAmount,
         currency,
         memberId: existingPayment.member.memberId,
       },
     });
 
-    // 7. Trigger Branded Tax Invoice Email (Non-blocking)
+    // 9. Trigger Branded Tax Invoice Email (Non-blocking)
     sendMemberInvoiceEmail({
       gymId: existingPayment.gymId,
       memberId: existingPayment.memberId,

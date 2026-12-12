@@ -8,6 +8,7 @@ const payment = vi.hoisted(() => ({
 const membership = vi.hoisted(() => ({
   findUnique: vi.fn(),
   update: vi.fn(),
+  updateMany: vi.fn(),
 }));
 const transaction = vi.hoisted(() => vi.fn());
 
@@ -35,12 +36,13 @@ function sign(body: string): string {
   return crypto.createHmac("sha256", SECRET).update(body).digest("hex");
 }
 
-function request(body: string, signature?: string): Request {
+function request(body: string, signature?: string, timestamp?: string): Request {
   return new Request("http://localhost/api/webhooks/payment", {
     method: "POST",
     headers: {
       "content-type": "application/json",
       ...(signature ? { "x-webhook-signature": signature } : {}),
+      ...(timestamp ? { "x-webhook-timestamp": timestamp } : {}),
     },
     body,
   });
@@ -51,6 +53,7 @@ beforeEach(() => {
   payment.updateMany.mockReset();
   membership.findUnique.mockReset();
   membership.update.mockReset();
+  membership.updateMany.mockReset();
   transaction.mockReset();
   transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
     fn({ payment: { updateMany: payment.updateMany }, membership })
@@ -77,6 +80,22 @@ describe("payment webhook", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects a stale signed webhook", async () => {
+    const body = JSON.stringify({ order_id: "order_1", payment_id: "pay_1", payment_status: "SUCCESS" });
+    const oldTimestamp = String(Math.floor(Date.now() / 1000) - 3600);
+    const res = await POST(request(body, sign(body), oldTimestamp));
+    expect(res.status).toBe(401);
+    expect(payment.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("accepts a fresh signed webhook", async () => {
+    payment.findFirst.mockResolvedValue(null);
+    const body = JSON.stringify({ order_id: "order_1", payment_id: "pay_1", payment_status: "SUCCESS" });
+    const freshTimestamp = String(Math.floor(Date.now() / 1000));
+    const res = await POST(request(body, sign(body), freshTimestamp));
+    expect(res.status).toBe(404); // no order, so the timestamp check passed
+  });
+
   it("answers 404 for an unknown order", async () => {
     payment.findFirst.mockResolvedValue(null);
     const body = JSON.stringify({ order_id: "order_1", payment_id: "pay_1", payment_status: "SUCCESS" });
@@ -92,12 +111,38 @@ describe("payment webhook", () => {
     expect(await res.json()).toMatchObject({ status: "ALREADY_PROCESSED" });
   });
 
-  it("ignores non-success events without touching the payment", async () => {
-    const body = JSON.stringify({ order_id: "order_1", payment_id: "pay_1", payment_status: "FAILED" });
+  it("ignores an event that is not a payment result", async () => {
+    const body = JSON.stringify({
+      type: "payment.authorized",
+      order_id: "order_1",
+      payment_id: "pay_1",
+      payment_status: "PENDING",
+    });
     const res = await POST(request(body, sign(body)));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ignored: true });
     expect(payment.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("rejects an amount that does not match the order", async () => {
+    payment.findFirst.mockResolvedValue({
+      id: "pay_1",
+      status: "PENDING",
+      membershipId: "membership_1",
+      totalAmount: 1500,
+      gymId: "gym_1",
+      member: { userId: "user_1", memberId: "GYM_001-M-000001" },
+    });
+
+    const body = JSON.stringify({
+      order_id: "pay_1",
+      payment_id: "pay_1",
+      payment_status: "SUCCESS",
+      amount: 900,
+    });
+    const res = await POST(request(body, sign(body)));
+    expect(res.status).toBe(400);
+    expect(payment.updateMany).not.toHaveBeenCalled();
   });
 
   it("activates a pending renewal only with a valid signature", async () => {
@@ -133,6 +178,68 @@ describe("payment webhook", () => {
         data: expect.objectContaining({ status: "ACTIVE", daysRemaining: 30 }),
       })
     );
+  });
+
+  it("accepts the same amount when the provider sends paise", async () => {
+    payment.findFirst.mockResolvedValue({
+      id: "pay_1",
+      status: "PENDING",
+      membershipId: "membership_1",
+      totalAmount: 1500,
+      gymId: "gym_1",
+      member: { userId: "user_1", memberId: "GYM_001-M-000001" },
+    });
+    payment.updateMany.mockResolvedValue({ count: 1 });
+    membership.findUnique.mockResolvedValue({
+      id: "membership_1",
+      startDate: new Date(),
+      endDate: new Date(),
+      plan: { durationDays: 30 },
+    });
+    membership.update.mockResolvedValue({});
+
+    const body = JSON.stringify({
+      order_id: "pay_1",
+      payment_id: "pay_1",
+      payment_status: "SUCCESS",
+      amount: 150000,
+    });
+    const res = await POST(request(body, sign(body)));
+    expect(res.status).toBe(200);
+  });
+
+  it("closes a pending payment when the provider reports failure", async () => {
+    payment.findFirst.mockResolvedValue({
+      id: "pay_1",
+      status: "PENDING",
+      membershipId: "membership_1",
+      totalAmount: 1500,
+      gymId: "gym_1",
+      member: { userId: "user_1", memberId: "GYM_001-M-000001" },
+    });
+    payment.updateMany.mockResolvedValue({ count: 1 });
+    membership.updateMany.mockResolvedValue({ count: 1 });
+
+    const body = JSON.stringify({
+      order_id: "pay_1",
+      payment_id: "pay_1",
+      payment_status: "FAILED",
+      amount: 1500,
+    });
+    const res = await POST(request(body, sign(body)));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ status: "FAILED" });
+    expect(payment.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "FAILED" }) })
+    );
+    expect(membership.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: "PENDING" }),
+        data: { status: "CANCELLED" },
+      })
+    );
+    expect(membership.update).not.toHaveBeenCalled();
   });
 
   it("does not activate a pending renewal without a valid signature", async () => {

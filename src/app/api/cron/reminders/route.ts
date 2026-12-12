@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { expireStalePendingPayments } from "@/lib/payments/expire-pending-payments";
 import { sendAppEmail } from "@/lib/email";
 import { formatDate } from "@/lib/utils";
 
@@ -142,11 +143,15 @@ export async function GET(request: Request) {
     }
   }
 
+  // Close renewal requests that never got a provider callback.
+  const expiry = await expireStalePendingPayments(now);
+
   return NextResponse.json({
     ok: true,
     emailsSent,
     skipped,
     failed,
+    expiredPayments: expiry.expired,
     ranAt: now.toISOString(),
   });
 }

@@ -66,7 +66,13 @@ export default async function PaymentsPage({
     payments = results[0];
     members = results[1];
     plans = results[2];
-    totals = results[3];
+    totals = {
+      _sum: {
+        totalAmount:
+          results[3]._sum.totalAmount === null ? null : Number(results[3]._sum.totalAmount),
+      },
+      _count: results[3]._count,
+    };
     ledgerCount = results[4];
   } catch (err) {
     console.error("[PaymentsPage Fetch Error]:", err);
@@ -100,9 +106,9 @@ export default async function PaymentsPage({
               id: p.id,
               invoiceNumber: invoiceNumberFor(p.id),
               memberName: p.member?.user?.name || "Direct Counter / Walk-in",
-              amount: p.amount,
-              tax: p.tax,
-              totalAmount: p.totalAmount,
+              amount: Number(p.amount),
+              tax: Number(p.tax),
+              totalAmount: Number(p.totalAmount),
               method: p.method,
               status: p.status,
               paidAt: formatDate(p.paidAt || p.createdAt),
@@ -189,7 +195,7 @@ export default async function PaymentsPage({
                           payment={{
                             id: p.id,
                             memberName: p.member?.user?.name || "Direct Walk-in",
-                            amount: p.totalAmount,
+                            amount: Number(p.totalAmount),
                             method: p.method,
                             status: p.status,
                             notes: p.notes,
