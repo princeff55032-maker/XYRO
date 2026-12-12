@@ -201,7 +201,7 @@ export function ImportMembersDialog() {
               <h4 className="font-display text-sm font-bold text-[#33281E]">
                 Click or Drag CSV file here
               </h4>
-              <p className="text-xs text-[#8C7A6B] mt-1 max-w-sm">
+              <p className="text-xs text-[#6B5B4D] mt-1 max-w-sm">
                 Upload your exported members list (.csv). Supports columns for Name, Phone, Email, Plan, Expiry, and Amount.
               </p>
               <input
@@ -215,7 +215,7 @@ export function ImportMembersDialog() {
 
             <div className="rounded-xl border border-[#E5D9C5] bg-white p-4 text-xs space-y-1.5">
               <strong className="text-[#33281E]">Expected Format Tip:</strong>
-              <p className="text-[#8C7A6B]">
+              <p className="text-[#6B5B4D]">
                 Your CSV can have column headers like: <code className="font-mono text-[#8B5E34]">Name, Phone, Email, Plan, Expiry Date, Amount</code>.
               </p>
             </div>
@@ -226,7 +226,7 @@ export function ImportMembersDialog() {
         {step === "mapping" && (
           <div className="space-y-4 py-2">
             <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-2">
-              <span className="text-xs font-mono font-bold text-[#8C7A6B] uppercase">
+              <span className="text-xs font-mono font-bold text-[#6B5B4D] uppercase">
                 {rawRows.length} Rows Detected
               </span>
               <span className="text-xs text-[#8B5E34] font-medium">
@@ -304,7 +304,7 @@ export function ImportMembersDialog() {
 
             <div className="max-h-60 overflow-x-auto rounded-xl border border-[#E5D9C5] bg-white">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#E5D9C5] bg-[#FAF9F7] text-[10px] font-mono uppercase text-[#8C7A6B]">
+                <thead className="border-b border-[#E5D9C5] bg-[#FAF9F7] text-[10px] font-mono uppercase text-[#6B5B4D]">
                   <tr>
                     <th className="p-2">Name</th>
                     <th className="p-2">Phone</th>
@@ -320,9 +320,9 @@ export function ImportMembersDialog() {
                       <tr key={i} className="hover:bg-[#FAF9F7]">
                         <td className="p-2 font-bold text-[#33281E]">{r.name || "—"}</td>
                         <td className="p-2 font-mono text-[#8B5E34]">{r.phone || "—"}</td>
-                        <td className="p-2 text-[#8C7A6B]">{r.email || "—"}</td>
+                        <td className="p-2 text-[#6B5B4D]">{r.email || "—"}</td>
                         <td className="p-2 text-[#33281E]">{r.planName || "—"}</td>
-                        <td className="p-2 font-mono text-[#8C7A6B]">{r.expiryDate || "—"}</td>
+                        <td className="p-2 font-mono text-[#6B5B4D]">{r.expiryDate || "—"}</td>
                       </tr>
                     ))}
                 </tbody>
@@ -360,7 +360,7 @@ export function ImportMembersDialog() {
               <h3 className="font-display text-lg font-bold text-[#33281E]">
                 Migration Complete
               </h3>
-              <p className="text-xs text-[#8C7A6B] mt-0.5">
+              <p className="text-xs text-[#6B5B4D] mt-0.5">
                 Processed {result.total} member records into your active workspace.
               </p>
             </div>

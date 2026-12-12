@@ -183,7 +183,7 @@ export default async function DashboardPage() {
               {gym?.gymCode || session.user.gymCode || "XYRO-001"}
             </span>
           </div>
-          <p className="text-xs text-[#8C7A6B] mt-0.5">
+          <p className="text-xs text-[#6B5B4D] mt-0.5">
             Real-time business outcomes and management console for {gym?.name || "Gym Workspace"}.
           </p>
         </div>
@@ -248,7 +248,7 @@ export default async function DashboardPage() {
               <h2 className="font-mono text-xs font-bold text-[#8B5E34] uppercase tracking-widest">
                 Revenue Trajectory (14-Day Inflow)
               </h2>
-              <p className="text-[11px] text-[#8C7A6B] mt-0.5">Daily recorded receipts &amp; renewals</p>
+              <p className="text-[11px] text-[#6B5B4D] mt-0.5">Daily recorded receipts &amp; renewals</p>
             </div>
             <Link
               href="/payments"
@@ -271,7 +271,7 @@ export default async function DashboardPage() {
 
           {expiringSoon.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-xs text-[#8C7A6B]">No active plans expiring within 7 days.</p>
+              <p className="text-xs text-[#6B5B4D]">No active plans expiring within 7 days.</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -284,7 +284,7 @@ export default async function DashboardPage() {
                     <p className="truncate text-xs font-bold text-[#33281E]">
                       {m.member?.user?.name || "Member"}
                     </p>
-                    <p className="truncate font-mono text-[10px] text-[#8C7A6B]">{m.plan?.name || "Plan"}</p>
+                    <p className="truncate font-mono text-[10px] text-[#6B5B4D]">{m.plan?.name || "Plan"}</p>
                   </div>
                   <span className="shrink-0 font-mono text-[10px] font-bold text-[#8B5E34] bg-white px-2 py-0.5 rounded-full border border-[#E5D9C5]">
                     {formatDate(m.endDate)}
@@ -305,7 +305,7 @@ export default async function DashboardPage() {
               <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">
                 Recent Members Enrolled
               </h3>
-              <p className="text-[11px] text-[#8C7A6B] mt-0.5">Latest registrations across this workspace</p>
+              <p className="text-[11px] text-[#6B5B4D] mt-0.5">Latest registrations across this workspace</p>
             </div>
             <Link href="/members" className="text-xs text-[#8B5E34] font-semibold hover:underline">
               View All ({totalMembers})
@@ -314,13 +314,13 @@ export default async function DashboardPage() {
 
           <div className="divide-y divide-[#E5D9C5]">
             {recentMembers.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#8C7A6B]">No members enrolled yet.</p>
+              <p className="py-6 text-center text-xs text-[#6B5B4D]">No members enrolled yet.</p>
             ) : (
               recentMembers.map((m) => (
                 <div key={m.id} className="flex items-center justify-between py-2.5 text-xs">
                   <div>
                     <p className="font-bold text-[#33281E]">{m.user?.name || "Member"}</p>
-                    <p className="font-mono text-[11px] text-[#8C7A6B]">{m.user?.phone || m.user?.email || "—"}</p>
+                    <p className="font-mono text-[11px] text-[#6B5B4D]">{m.user?.phone || m.user?.email || "—"}</p>
                   </div>
                   <span className="font-mono text-[11px] text-[#8B5E34] bg-[#F9F8F6] px-2 py-0.5 rounded-md border border-[#E5D9C5]">
                     {m.memberId}
@@ -338,7 +338,7 @@ export default async function DashboardPage() {
               <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">
                 Recent Inflows &amp; Receipts
               </h3>
-              <p className="text-[11px] text-[#8C7A6B] mt-0.5">Verified payment collections</p>
+              <p className="text-[11px] text-[#6B5B4D] mt-0.5">Verified payment collections</p>
             </div>
             <Link href="/payments" className="text-xs text-[#8B5E34] font-semibold hover:underline">
               Ledger
@@ -347,13 +347,13 @@ export default async function DashboardPage() {
 
           <div className="divide-y divide-[#E5D9C5]">
             {recentPayments.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#8C7A6B]">No payment transactions recorded yet.</p>
+              <p className="py-6 text-center text-xs text-[#6B5B4D]">No payment transactions recorded yet.</p>
             ) : (
               recentPayments.map((p) => (
                 <div key={p.id} className="flex items-center justify-between py-2.5 text-xs">
                   <div>
                     <p className="font-bold text-[#33281E]">{p.member?.user?.name || "Direct Inflow / Guest"}</p>
-                    <p className="font-mono text-[11px] text-[#8C7A6B]">
+                    <p className="font-mono text-[11px] text-[#6B5B4D]">
                       {p.method} · {p.paidAt ? formatDate(p.paidAt) : "Recently"}
                     </p>
                   </div>

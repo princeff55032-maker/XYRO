@@ -177,7 +177,7 @@ function renderInvoiceEmailHtml(params: {
       margin-bottom: 0;
     }
     .label {
-      color: #8C7A6B;
+      color: #6B5B4D;
     }
     .value {
       color: #33281E;
@@ -196,7 +196,7 @@ function renderInvoiceEmailHtml(params: {
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #8C7A6B;
+      color: #6B5B4D;
       border-bottom: 1px solid #E5D9C5;
     }
     .table-container td {
@@ -244,7 +244,7 @@ function renderInvoiceEmailHtml(params: {
       padding: 20px 28px;
       text-align: center;
       font-size: 11px;
-      color: #8C7A6B;
+      color: #6B5B4D;
       line-height: 1.6;
     }
   </style>
@@ -336,7 +336,7 @@ function renderInvoiceEmailHtml(params: {
             ${
               tax > 0
                 ? `<tr>
-              <td style="padding: 6px 0; color: #8C7A6B;">Taxes &amp; GST:</td>
+              <td style="padding: 6px 0; color: #6B5B4D;">Taxes &amp; GST:</td>
               <td style="padding: 6px 0; text-align: right; font-family: monospace;">
                 + ₹${tax.toFixed(2)}
               </td>
@@ -351,7 +351,7 @@ function renderInvoiceEmailHtml(params: {
           <span class="total-val">₹${totalAmount.toFixed(2)}</span>
         </div>
 
-        <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 14px; font-size: 12px; color: #8C7A6B;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 14px; font-size: 12px; color: #6B5B4D;">
           <tr>
             <td style="padding: 3px 0;">Payment Method:</td>
             <td style="padding: 3px 0; text-align: right; font-weight: 600; color: #33281E;">
@@ -382,7 +382,7 @@ function renderInvoiceEmailHtml(params: {
         <a href="${portalUrl}" class="btn-portal" target="_blank">
           Open Member Portal &amp; QR Pass &rarr;
         </a>
-        <p style="margin: 8px 0 0 0; font-size: 11px; color: #8C7A6B;">
+        <p style="margin: 8px 0 0 0; font-size: 11px; color: #6B5B4D;">
           Check your attendance records, scan your digital QR, and view workout plans.
         </p>
       </div>

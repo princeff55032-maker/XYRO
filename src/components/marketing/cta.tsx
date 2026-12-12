@@ -11,7 +11,7 @@ export function CTA() {
             <span className="text-[#8B5E34]">Institutional Standards.</span>
           </h2>
           
-          <p className="mx-auto mt-5 max-w-2xl text-fluid-body leading-relaxed text-[#8C7A6B]">
+          <p className="mx-auto mt-5 max-w-2xl text-fluid-body leading-relaxed text-[#6B5B4D]">
             Unify turnstiles, automated WhatsApp renewal sequences, and member strength programming. Set up your dedicated gym workspace in minutes with zero disruption to daily floor operations.
           </p>
 
@@ -31,7 +31,7 @@ export function CTA() {
             </Link>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-[#8C7A6B]">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-[#6B5B4D]">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-[#8B5E34]" />
               <span>Zero setup fees</span>

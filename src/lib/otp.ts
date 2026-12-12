@@ -100,7 +100,7 @@ export async function generateAndSendEmailOtp(params: {
             <span style="font-family: monospace; font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #8B5E34;">${otp}</span>
           </div>
           
-          <p style="font-size: 12px; color: #8C7A6B; line-height: 1.5;">This verification code will expire in <strong>10 minutes</strong>. Never share this code with anyone. If you did not initiate this request, please change your password immediately.</p>
+          <p style="font-size: 12px; color: #6B5B4D; line-height: 1.5;">This verification code will expire in <strong>10 minutes</strong>. Never share this code with anyone. If you did not initiate this request, please change your password immediately.</p>
         </div>
       `,
     });

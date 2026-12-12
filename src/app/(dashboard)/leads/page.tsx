@@ -52,7 +52,7 @@ export default async function LeadsPage({
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold text-[#33281E]">Leads</h1>
-        <p className="mt-1.5 text-sm text-[#8C7A6B]">
+        <p className="mt-1.5 text-sm text-[#6B5B4D]">
           Track prospective gym visitors, trial bookings, and convert inquiries into paying members.
         </p>
       </div>

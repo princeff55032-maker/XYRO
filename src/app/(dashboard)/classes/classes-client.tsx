@@ -109,7 +109,7 @@ export function ClassesClient({
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer font-mono ${
               selectedDay === "ALL"
                 ? "bg-[#8B5E34] text-white shadow-xs"
-                : "text-[#8C7A6B] hover:text-[#33281E]"
+                : "text-[#6B5B4D] hover:text-[#33281E]"
             }`}
           >
             All Days
@@ -121,7 +121,7 @@ export function ClassesClient({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer font-mono ${
                 selectedDay === d
                   ? "bg-[#8B5E34] text-white shadow-xs"
-                  : "text-[#8C7A6B] hover:text-[#33281E]"
+                  : "text-[#6B5B4D] hover:text-[#33281E]"
               }`}
             >
               {d}
@@ -146,7 +146,7 @@ export function ClassesClient({
             <Flame className="h-7 w-7" />
           </div>
           <h3 className="font-display text-lg font-bold text-[#33281E]">No classes scheduled</h3>
-          <p className="max-w-sm text-xs text-[#8C7A6B]">
+          <p className="max-w-sm text-xs text-[#6B5B4D]">
             Create high-energy group fitness classes like CrossFit, Zumba, Yoga, and HIIT slots for your members.
           </p>
           <Button
@@ -180,7 +180,7 @@ export function ClassesClient({
                     <button
                       onClick={() => handleDeleteClass(c.id)}
                       disabled={deleteLoadingId === c.id}
-                      className="text-[#8C7A6B] hover:text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer p-1.5"
+                      className="text-[#6B5B4D] hover:text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer p-1.5"
                       title="Delete class"
                     >
                       {deleteLoadingId === c.id ? (
@@ -192,7 +192,7 @@ export function ClassesClient({
                   </div>
 
                   {c.description && (
-                    <p className="mt-2 text-xs leading-relaxed text-[#8C7A6B] line-clamp-2">
+                    <p className="mt-2 text-xs leading-relaxed text-[#6B5B4D] line-clamp-2">
                       {c.description}
                     </p>
                   )}
@@ -206,8 +206,8 @@ export function ClassesClient({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 font-medium text-[#8C7A6B]">
-                      <UserCheck className="h-3.5 w-3.5 text-[#8C7A6B]" />
+                    <div className="flex items-center gap-2 font-medium text-[#6B5B4D]">
+                      <UserCheck className="h-3.5 w-3.5 text-[#6B5B4D]" />
                       <span>Coach: {c.trainer?.user.name || "Open Floor"}</span>
                     </div>
                   </div>
@@ -216,7 +216,7 @@ export function ClassesClient({
                 {/* Capacity Progress */}
                 <div className="mt-6 border-t border-[#E5D9C5] pt-4">
                   <div className="flex justify-between text-xs mb-2 font-mono">
-                    <span className="text-[#8C7A6B] text-[11px]">Class Occupancy</span>
+                    <span className="text-[#6B5B4D] text-[11px]">Class Occupancy</span>
                     <span className="font-bold text-[#33281E] text-[11px]">
                       {booked} / {cap} booked
                     </span>
@@ -245,7 +245,7 @@ export function ClassesClient({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#33281E]/40 backdrop-blur-sm animate-fade-up">
           <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-2xl">
             <h3 className="font-display text-lg font-bold text-[#33281E]">Schedule New Group Class</h3>
-            <p className="mt-1 text-xs text-[#8C7A6B]">
+            <p className="mt-1 text-xs text-[#6B5B4D]">
               Add recurring workout slots and assign coaching staff.
             </p>
 
@@ -257,7 +257,7 @@ export function ClassesClient({
 
             <form onSubmit={handleAddClass} className="mt-4 space-y-3.5">
               <div>
-                <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Class Name
                 </label>
                 <input
@@ -272,7 +272,7 @@ export function ClassesClient({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Day of Week
                   </label>
                   <select
@@ -289,7 +289,7 @@ export function ClassesClient({
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Max Capacity
                   </label>
                   <input
@@ -307,7 +307,7 @@ export function ClassesClient({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Start Time
                   </label>
                   <input
@@ -320,7 +320,7 @@ export function ClassesClient({
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     End Time
                   </label>
                   <input
@@ -334,7 +334,7 @@ export function ClassesClient({
               </div>
 
               <div>
-                <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Assigned Coach / Trainer
                 </label>
                 <select
@@ -352,7 +352,7 @@ export function ClassesClient({
               </div>
 
               <div>
-                <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Description / Gear Required
                 </label>
                 <textarea
@@ -368,7 +368,7 @@ export function ClassesClient({
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="h-10 px-4 text-xs text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer font-semibold"
+                  className="h-10 px-4 text-xs text-[#6B5B4D] hover:text-[#33281E] transition cursor-pointer font-semibold"
                 >
                   Cancel
                 </button>

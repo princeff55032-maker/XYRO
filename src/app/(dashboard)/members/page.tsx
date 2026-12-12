@@ -118,7 +118,7 @@ export default async function MembersPage({
               {totalCount} / {config.maxMembers === 999999 ? "∞" : config.maxMembers} ({config.badge})
             </Badge>
           </div>
-          <p className="mt-0.5 text-xs text-[#8C7A6B]">
+          <p className="mt-0.5 text-xs text-[#6B5B4D]">
             {totalCount} registered member{totalCount === 1 ? "" : "s"} across active and paused tiers
           </p>
         </div>
@@ -163,7 +163,7 @@ export default async function MembersPage({
       {members.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#E5D9C5] bg-white py-16 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)] px-4">
           <p className="font-display text-base font-bold text-[#33281E]">No members enrolled yet</p>
-          <p className="max-w-sm text-xs text-[#8C7A6B]">
+          <p className="max-w-sm text-xs text-[#6B5B4D]">
             Import your existing members from Excel or enroll your first member to assign a dynamic QR pass.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
@@ -177,14 +177,14 @@ export default async function MembersPage({
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6]">
-                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#8C7A6B] text-[10px]">Member</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#8C7A6B] text-[10px]">Member ID</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#8C7A6B] text-[10px]">Contact</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#8C7A6B] text-[10px]">Active Plan</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#8C7A6B] text-[10px]">Validity</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#8C7A6B] text-[10px]">Coach</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#8C7A6B] text-[10px]">Status</th>
-                  <th className="h-10 px-4 text-right font-mono font-bold uppercase tracking-wider text-[#8C7A6B] text-[10px]">Actions</th>
+                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Member</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Member ID</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Contact</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Active Plan</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Validity</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Coach</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Status</th>
+                  <th className="h-10 px-4 text-right font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5D9C5]">
@@ -201,7 +201,7 @@ export default async function MembersPage({
                           <div>
                             <p className="font-bold text-[#33281E]">{m.user?.name || "Member"}</p>
                             <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                              <span className="font-mono text-[10px] text-[#8C7A6B]">Joined {formatDate(m.joinDate)}</span>
+                              <span className="font-mono text-[10px] text-[#6B5B4D]">Joined {formatDate(m.joinDate)}</span>
                               {m.timeSlot && (
                                 <span className="inline-flex items-center gap-1 rounded-md border border-[#E5D9C5] bg-[#F9F8F6] px-1.5 py-0.5 text-[9px] font-semibold text-[#8B5E34]">
                                   <Clock className="h-2.5 w-2.5" />
@@ -215,7 +215,7 @@ export default async function MembersPage({
                       <td className="px-3 py-3 font-mono font-bold text-[#8B5E34]">{m.memberId}</td>
                       <td className="px-3 py-3 text-[11px]">
                         <p className="text-[#33281E]">{m.user?.email || "—"}</p>
-                        <p className="font-mono text-[10px] text-[#8C7A6B]">{m.user?.phone || "—"}</p>
+                        <p className="font-mono text-[10px] text-[#6B5B4D]">{m.user?.phone || "—"}</p>
                       </td>
                       <td className="px-3 py-3">
                         {active ? (
@@ -223,22 +223,22 @@ export default async function MembersPage({
                             {active.plan?.name || "Plan"}
                           </Badge>
                         ) : (
-                          <span className="text-[#8C7A6B] text-[11px]">No active plan</span>
+                          <span className="text-[#6B5B4D] text-[11px]">No active plan</span>
                         )}
                       </td>
                       <td className="px-3 py-3 text-[11px]">
                         {active ? (
                           <div>
                             <p className="font-mono font-semibold text-[#33281E]">{formatDate(active.endDate)}</p>
-                            <p className={`font-mono text-[10px] ${days <= 7 ? "text-red-600 font-bold" : "text-[#8C7A6B]"}`}>
+                            <p className={`font-mono text-[10px] ${days <= 7 ? "text-red-600 font-bold" : "text-[#6B5B4D]"}`}>
                               {days > 0 ? `${days}d remaining` : "Expired"}
                             </p>
                           </div>
                         ) : (
-                          <span className="text-[#8C7A6B]">—</span>
+                          <span className="text-[#6B5B4D]">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-[11px] text-[#8C7A6B]">
+                      <td className="px-3 py-3 text-[11px] text-[#6B5B4D]">
                         {m.assignedTrainer?.user?.name ? m.assignedTrainer.user.name : <span className="text-gray-400">Unassigned</span>}
                       </td>
                       <td className="px-3 py-3">

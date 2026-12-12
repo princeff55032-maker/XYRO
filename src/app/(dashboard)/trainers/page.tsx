@@ -92,7 +92,7 @@ export default async function TrainersPage() {
               {trainers.length} / {config.maxTrainers === 999999 ? "∞" : config.maxTrainers} ({config.badge})
             </Badge>
           </div>
-          <p className="mt-1 text-xs text-[#8C7A6B]">
+          <p className="mt-1 text-xs text-[#6B5B4D]">
             {trainers.length} certified coach{trainers.length === 1 ? "" : "es"} assigned across strength and conditioning
           </p>
         </div>
@@ -102,7 +102,7 @@ export default async function TrainersPage() {
       {trainers.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#E5D9C5] bg-white py-20 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <p className="font-display text-base font-bold text-[#33281E]">No coaches registered yet</p>
-          <p className="max-w-sm text-xs text-[#8C7A6B]">
+          <p className="max-w-sm text-xs text-[#6B5B4D]">
             Onboard your coaching staff to assign personal training athletes, progressive overload logs, and diet regimes.
           </p>
         </div>
@@ -121,7 +121,7 @@ export default async function TrainersPage() {
                   <h3 className="truncate font-display text-base font-bold text-[#33281E]">
                     {t.user?.name || "Trainer"}
                   </h3>
-                  <p className="truncate text-xs text-[#8C7A6B]">{t.user?.email || "—"}</p>
+                  <p className="truncate text-xs text-[#6B5B4D]">{t.user?.email || "—"}</p>
                 </div>
                 <Badge
                   variant={t.isActive ? "success" : "secondary"}
@@ -148,7 +148,7 @@ export default async function TrainersPage() {
               </div>
 
               {t.bio && (
-                <p className="mt-4 line-clamp-2 text-xs leading-relaxed text-[#8C7A6B]">
+                <p className="mt-4 line-clamp-2 text-xs leading-relaxed text-[#6B5B4D]">
                   {t.bio}
                 </p>
               )}

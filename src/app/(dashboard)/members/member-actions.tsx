@@ -275,7 +275,7 @@ export function MemberActions({
   const chosenPlan = plans.find((p) => p.id === selectedPlanId);
 
   const inputCls =
-    "h-9 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none focus:border-[#8B5E34] focus:bg-white transition";
+    "h-9 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none focus:border-[#8B5E34] focus:bg-white transition";
 
   return (
     <>
@@ -374,7 +374,7 @@ export function MemberActions({
           <form onSubmit={handleSaveEdit} className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Full Name
                 </label>
                 <input
@@ -386,7 +386,7 @@ export function MemberActions({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Phone
                 </label>
                 <input
@@ -399,7 +399,7 @@ export function MemberActions({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Email
                 </label>
                 <input
@@ -414,7 +414,7 @@ export function MemberActions({
 
             {/* Time Slot Selector */}
             <div>
-              <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Workout Time Slot
               </label>
               <Select
@@ -445,7 +445,7 @@ export function MemberActions({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Gender
                 </label>
                 <Select
@@ -464,7 +464,7 @@ export function MemberActions({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Address
                 </label>
                 <input
@@ -477,7 +477,7 @@ export function MemberActions({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Admin Notes
               </label>
               <textarea
@@ -485,7 +485,7 @@ export function MemberActions({
                 onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
                 placeholder="Health constraints, fitness goals, or locker preferences"
                 rows={2}
-                className="w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-2 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none focus:border-[#8B5E34] focus:bg-white transition"
+                className="w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-2 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none focus:border-[#8B5E34] focus:bg-white transition"
               />
             </div>
 
@@ -532,7 +532,7 @@ export function MemberActions({
 
           <form onSubmit={handleAssignPlan} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Select Membership Plan *
               </label>
               <Select
@@ -553,7 +553,7 @@ export function MemberActions({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Payment Collection Method
               </label>
               <Select
@@ -574,14 +574,14 @@ export function MemberActions({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
-                Notes / Reference ID <span className="text-[#8C7A6B] font-normal">(optional)</span>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
+                Notes / Reference ID <span className="text-[#6B5B4D] font-normal">(optional)</span>
               </label>
               <input
                 value={planNotes}
                 onChange={(e) => setPlanNotes(e.target.value)}
                 placeholder="e.g. In-person counter payment or promo code"
-                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
+                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
               />
             </div>
 
@@ -594,7 +594,7 @@ export function MemberActions({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] font-mono font-bold uppercase text-[#8C7A6B]">Discount Mode</label>
+                    <label className="text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">Discount Mode</label>
                     <Select
                       value={discountType}
                       onValueChange={(v) => setDiscountType(v as "NONE" | "FIXED" | "PERCENTAGE")}
@@ -612,7 +612,7 @@ export function MemberActions({
 
                   {discountType !== "NONE" && (
                     <div>
-                      <label className="text-[10px] font-mono font-bold uppercase text-[#8C7A6B]">
+                      <label className="text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
                         {discountType === "PERCENTAGE" ? "Discount (%)" : "Discount (₹)"}
                       </label>
                       <input
@@ -629,7 +629,7 @@ export function MemberActions({
 
                 {discountType !== "NONE" && discountValue && (
                   <div className="flex items-center justify-between border-t border-[#E5D9C5] pt-2 text-xs font-mono">
-                    <span className="text-[#8C7A6B]">Net Payable Amount:</span>
+                    <span className="text-[#6B5B4D]">Net Payable Amount:</span>
                     <span className="font-bold text-emerald-800 text-sm">
                       {formatCurrency(
                         Math.max(
@@ -656,7 +656,7 @@ export function MemberActions({
                 type="button"
                 variant="outline"
                 onClick={() => setShowAssignPlan(false)}
-                className="h-9 px-4 text-xs font-semibold text-[#8C7A6B]"
+                className="h-9 px-4 text-xs font-semibold text-[#6B5B4D]"
               >
                 Cancel
               </Button>
@@ -694,7 +694,7 @@ export function MemberActions({
 
           <form onSubmit={handleSaveModifyMembership} className="space-y-3.5">
             <div>
-              <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Membership Plan
               </label>
               <Select
@@ -715,7 +715,7 @@ export function MemberActions({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Membership Status
               </label>
               <Select
@@ -736,7 +736,7 @@ export function MemberActions({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Start Date
                 </label>
                 <input
@@ -748,7 +748,7 @@ export function MemberActions({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Expiry / End Date
                 </label>
                 <input
@@ -762,7 +762,7 @@ export function MemberActions({
 
             {/* Quick extension helper */}
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[10px] font-mono text-[#8C7A6B]">Quick Extend:</span>
+              <span className="text-[10px] font-mono text-[#6B5B4D]">Quick Extend:</span>
               <button
                 type="button"
                 onClick={() => {
@@ -799,7 +799,7 @@ export function MemberActions({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Admin Notes (Optional)
               </label>
               <textarea
@@ -848,14 +848,14 @@ export function MemberActions({
                 <p className="mt-1 text-xs leading-relaxed text-[#33281E]">
                   Are you sure you want to remove <strong className="text-[#33281E]">{memberName}</strong> from your gym?
                 </p>
-                <p className="mt-2 text-[11px] text-[#8C7A6B]">
+                <p className="mt-2 text-[11px] text-[#6B5B4D]">
                   Their attendance logs and membership records will be archived, and they will no longer be listed as an active athlete.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowConfirm(false)}
-                className="rounded-full p-1 text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
+                className="rounded-full p-1 text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

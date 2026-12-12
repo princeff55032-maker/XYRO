@@ -95,7 +95,7 @@ export default async function MemberPortalPage() {
         <p className="font-display text-xl font-bold text-[#33281E]">
           Member Profile Not Found
         </p>
-        <p className="max-w-sm text-xs text-[#8C7A6B]">
+        <p className="max-w-sm text-xs text-[#6B5B4D]">
           Your account is not linked to any active gym member record yet. Please contact
           your gym administrator to register your pass.
         </p>
@@ -130,7 +130,7 @@ export default async function MemberPortalPage() {
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
               Membership Status
             </span>
             <Badge variant={isPassValid ? "success" : "destructive"}>
@@ -140,7 +140,7 @@ export default async function MemberPortalPage() {
           <p className="mt-3 font-display text-xl font-bold text-[#33281E]">
             {activeMembership?.plan?.name || "Expired"}
           </p>
-          <p className="mt-1 text-xs text-[#8C7A6B]">
+          <p className="mt-1 text-xs text-[#6B5B4D]">
             {activeMembership
               ? `Valid until ${formatDate(activeMembership.endDate)}`
               : "Contact reception to renew"}
@@ -158,7 +158,7 @@ export default async function MemberPortalPage() {
 
         <div className="rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
               Days Remaining
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-800">
@@ -168,14 +168,14 @@ export default async function MemberPortalPage() {
           <p className="mt-3 font-display text-2xl font-bold text-[#8B5E34]">
             {daysLeft} Days
           </p>
-          <p className="mt-1 text-xs text-[#8C7A6B]">
+          <p className="mt-1 text-xs text-[#6B5B4D]">
             {daysLeft <= 7 && daysLeft > 0 ? "Renewal due soon" : "Active & in good standing"}
           </p>
         </div>
 
         <div className="rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
               Total Check-ins
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#8B5E34]/10 text-[#8B5E34]">
@@ -185,12 +185,12 @@ export default async function MemberPortalPage() {
           <p className="mt-3 font-display text-2xl font-bold text-[#33281E]">
             {member.attendance.length} Visits
           </p>
-          <p className="mt-1 text-xs text-[#8C7A6B]">Recent attendance records</p>
+          <p className="mt-1 text-xs text-[#6B5B4D]">Recent attendance records</p>
         </div>
 
         <div className="rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
               Coach &amp; Time Slot
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-800">
@@ -222,7 +222,7 @@ export default async function MemberPortalPage() {
                 <h3 className="font-display text-lg font-bold text-[#33281E]">
                   {currentWorkout ? currentWorkout.name : "My Workout Routine"}
                 </h3>
-                <p className="text-xs text-[#8C7A6B]">
+                <p className="text-xs text-[#6B5B4D]">
                   Custom training split tailored for you
                 </p>
               </div>
@@ -248,24 +248,24 @@ export default async function MemberPortalPage() {
                         {ex.exerciseName}
                       </p>
                     </div>
-                    <p className="mt-1 text-xs text-[#8C7A6B]">
+                    <p className="mt-1 text-xs text-[#6B5B4D]">
                       {ex.muscleGroup ? `${ex.muscleGroup} • ` : ""}
                       {ex.sets} Sets × {ex.reps} Reps
                       {ex.weight ? ` @ ${ex.weight}` : ""}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs font-mono text-[#8C7A6B]">
+                  <span className="shrink-0 text-xs font-mono text-[#6B5B4D]">
                     {ex.restSeconds}s rest
                   </span>
                 </div>
               ))
             ) : (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5D9C5] py-12 text-center bg-[#F9F8F6]">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#E5D9C5] text-[#8C7A6B] mb-2">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#E5D9C5] text-[#6B5B4D] mb-2">
                   <Dumbbell className="h-6 w-6" />
                 </div>
                 <p className="text-sm font-bold text-[#33281E]">No active workout split</p>
-                <p className="text-xs text-[#8C7A6B] max-w-xs mt-1">
+                <p className="text-xs text-[#6B5B4D] max-w-xs mt-1">
                   Your trainer or gym floor coach will assign a customized workout program
                   for your goals.
                 </p>
@@ -285,7 +285,7 @@ export default async function MemberPortalPage() {
                 <h3 className="font-display text-lg font-bold text-[#33281E]">
                   {currentDiet ? currentDiet.name : "My Nutrition Plan"}
                 </h3>
-                <p className="text-xs text-[#8C7A6B]">Daily meal schedule and intake goals</p>
+                <p className="text-xs text-[#6B5B4D]">Daily meal schedule and intake goals</p>
               </div>
             </div>
             {currentDiet?.totalCalories && (
@@ -305,24 +305,24 @@ export default async function MemberPortalPage() {
                       {meal.mealType}
                     </span>
                     {meal.time && (
-                      <span className="text-xs font-mono text-[#8C7A6B]">
+                      <span className="text-xs font-mono text-[#6B5B4D]">
                         {meal.time}
                       </span>
                     )}
                   </div>
                   <p className="text-sm font-semibold text-[#33281E]">{meal.foodItems}</p>
                   {meal.calories && (
-                    <p className="text-xs text-[#8C7A6B]">Approx {meal.calories} kcal</p>
+                    <p className="text-xs text-[#6B5B4D]">Approx {meal.calories} kcal</p>
                   )}
                 </div>
               ))
             ) : (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5D9C5] py-12 text-center bg-[#F9F8F6]">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#E5D9C5] text-[#8C7A6B] mb-2">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#E5D9C5] text-[#6B5B4D] mb-2">
                   <Salad className="h-6 w-6" />
                 </div>
                 <p className="text-sm font-bold text-[#33281E]">No active diet plan</p>
-                <p className="text-xs text-[#8C7A6B] max-w-xs mt-1">
+                <p className="text-xs text-[#6B5B4D] max-w-xs mt-1">
                   Ask your trainer for a customized macro-balanced meal schedule.
                 </p>
               </div>
@@ -352,7 +352,7 @@ export default async function MemberPortalPage() {
                       <p className="font-semibold text-[#33281E]">
                         {formatDate(att.date, "long")}
                       </p>
-                      <p className="text-[11px] text-[#8C7A6B]">
+                      <p className="text-[11px] text-[#6B5B4D]">
                         Check-in at {att.checkIn ? new Date(att.checkIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Recently"}
                       </p>
                     </div>
@@ -363,7 +363,7 @@ export default async function MemberPortalPage() {
                 </div>
               ))
             ) : (
-              <p className="py-8 text-center text-xs text-[#8C7A6B]">
+              <p className="py-8 text-center text-xs text-[#6B5B4D]">
                 No check-in records logged yet. Use your QR pass to check in!
               </p>
             )}
@@ -389,7 +389,7 @@ export default async function MemberPortalPage() {
                       <p className="font-semibold text-[#33281E]">
                         {formatCurrency(p.totalAmount)}
                       </p>
-                      <p className="text-[11px] text-[#8C7A6B]">
+                      <p className="text-[11px] text-[#6B5B4D]">
                         Paid via {p.method} • {formatDate(p.createdAt)}
                       </p>
                     </div>
@@ -400,7 +400,7 @@ export default async function MemberPortalPage() {
                 </div>
               ))
             ) : (
-              <p className="py-8 text-center text-xs text-[#8C7A6B]">
+              <p className="py-8 text-center text-xs text-[#6B5B4D]">
                 No past transactions recorded.
               </p>
             )}

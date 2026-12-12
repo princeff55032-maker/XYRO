@@ -85,7 +85,7 @@ export function Pricing() {
           Transparent Investment.{" "}
           <span className="text-[#8B5E34]">Zero Hidden Markups.</span>
         </h2>
-        <p className="mt-5 text-fluid-body leading-relaxed text-[#8C7A6B]">
+        <p className="mt-5 text-fluid-body leading-relaxed text-[#6B5B4D]">
           Scale effortlessly from a single fitness gym to a multi-city franchise. All plans include automated daily cloud backups and zero per-transaction gateway cuts.
         </p>
       </div>
@@ -113,17 +113,17 @@ export function Pricing() {
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-lg font-bold text-[#33281E]">{p.name}</h3>
                 {!p.featured && (
-                  <span className="text-[10px] font-mono font-semibold tracking-wider text-[#8C7A6B] uppercase">
+                  <span className="text-[10px] font-mono font-semibold tracking-wider text-[#6B5B4D] uppercase">
                     {p.badge}
                   </span>
                 )}
               </div>
 
-              <p className="mt-2 text-xs leading-relaxed text-[#8C7A6B]">{p.tagline}</p>
+              <p className="mt-2 text-xs leading-relaxed text-[#6B5B4D]">{p.tagline}</p>
 
               <div className="mt-6 flex items-baseline gap-1 border-y border-[#E5D9C5] py-4">
                 <span className="font-display text-4xl font-bold text-[#33281E] tracking-tight">{p.price}</span>
-                <span className="text-xs text-[#8C7A6B]">{p.period}</span>
+                <span className="text-xs text-[#6B5B4D]">{p.period}</span>
               </div>
 
               <ul className="mt-6 flex flex-1 flex-col gap-3">

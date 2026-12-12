@@ -282,7 +282,7 @@ function LoginForm() {
               className={`flex flex-col items-center justify-center gap-1.5 rounded-xl py-3 px-2 text-center transition-all cursor-pointer ${
                 activeRole === "GYM"
                   ? "bg-[#8B5E34] text-white font-semibold shadow-md"
-                  : "text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E]"
+                  : "text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E]"
               }`}
             >
               <Building2 className="h-4.5 w-4.5" />
@@ -298,7 +298,7 @@ function LoginForm() {
               className={`flex flex-col items-center justify-center gap-1.5 rounded-xl py-3 px-2 text-center transition-all cursor-pointer ${
                 activeRole === "TRAINER"
                   ? "bg-[#8B5E34] text-white font-semibold shadow-md"
-                  : "text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E]"
+                  : "text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E]"
               }`}
             >
               <Dumbbell className="h-4.5 w-4.5" />
@@ -314,7 +314,7 @@ function LoginForm() {
               className={`flex flex-col items-center justify-center gap-1.5 rounded-xl py-3 px-2 text-center transition-all cursor-pointer ${
                 activeRole === "MEMBER"
                   ? "bg-[#8B5E34] text-white font-semibold shadow-md"
-                  : "text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E]"
+                  : "text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E]"
               }`}
             >
               <User className="h-4.5 w-4.5" />
@@ -351,7 +351,7 @@ function LoginForm() {
               </>
             )}
           </h1>
-          <p className="mt-1.5 text-xs text-[#8C7A6B]">
+          <p className="mt-1.5 text-xs text-[#6B5B4D]">
             {authMethod === "OTP" && otpStep === "VERIFY" ? (
               <>
                 We sent a 6-digit login code to{" "}
@@ -408,7 +408,7 @@ function LoginForm() {
               className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-bold transition-all cursor-pointer ${
                 authMethod === "PASSWORD"
                   ? "bg-white text-[#8B5E34] shadow-xs border border-[#E5D9C5]"
-                  : "text-[#8C7A6B] hover:text-[#33281E]"
+                  : "text-[#6B5B4D] hover:text-[#33281E]"
               }`}
             >
               <Lock className="h-3.5 w-3.5" />
@@ -425,7 +425,7 @@ function LoginForm() {
               className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-bold transition-all cursor-pointer ${
                 authMethod === "OTP"
                   ? "bg-white text-[#8B5E34] shadow-xs border border-[#E5D9C5]"
-                  : "text-[#8C7A6B] hover:text-[#33281E]"
+                  : "text-[#6B5B4D] hover:text-[#33281E]"
               }`}
             >
               <KeyRound className="h-3.5 w-3.5" />
@@ -447,9 +447,9 @@ function LoginForm() {
               </label>
               <div className="relative">
                 {activeRole === "MEMBER" ? (
-                  <IdCard className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+                  <IdCard className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
                 ) : (
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
                 )}
                 <input
                   id="identifier"
@@ -465,11 +465,11 @@ function LoginForm() {
                       ? "coach@gym.com or +91 98765 43210"
                       : "GYM_001-M-000001 or member@email.com"
                   }
-                  className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-4 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+                  className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-4 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
                 />
               </div>
               {activeRole === "MEMBER" && (
-                <p className="mt-1 text-[11px] text-[#8C7A6B]">
+                <p className="mt-1 text-[11px] text-[#6B5B4D]">
                   Tip: You can use your Member ID printed on your gym slip / welcome card.
                 </p>
               )}
@@ -482,13 +482,13 @@ function LoginForm() {
                 </label>
                 <Link
                   href="/forgot-password"
-                  className="text-[11px] font-medium text-[#8C7A6B] transition-colors hover:text-[#8B5E34]"
+                  className="text-[11px] font-medium text-[#6B5B4D] transition-colors hover:text-[#8B5E34]"
                 >
                   Forgot password?
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -497,12 +497,12 @@ function LoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+                  className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8C7A6B] hover:text-[#33281E] cursor-pointer"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B5B4D] hover:text-[#33281E] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -533,9 +533,9 @@ function LoginForm() {
               </label>
               <div className="relative">
                 {activeRole === "MEMBER" ? (
-                  <IdCard className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+                  <IdCard className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
                 ) : (
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
                 )}
                 <input
                   id="otp-identifier"
@@ -551,10 +551,10 @@ function LoginForm() {
                       ? "coach@gym.com or +91 98765 43210"
                       : "GYM_001-M-000001 or member@email.com"
                   }
-                  className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-4 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+                  className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-4 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
                 />
               </div>
-              <p className="mt-1.5 text-[11px] text-[#8C7A6B]">
+              <p className="mt-1.5 text-[11px] text-[#6B5B4D]">
                 We will send an instant 6-digit login code to your registered email address.
               </p>
             </div>
@@ -581,7 +581,7 @@ function LoginForm() {
                 setOtpStep("REQUEST");
                 setError(null);
               }}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-[#8C7A6B] hover:text-[#8B5E34] cursor-pointer"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-[#6B5B4D] hover:text-[#8B5E34] cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Change email / identifier
@@ -589,7 +589,7 @@ function LoginForm() {
 
             {/* 6-Digit OTP Box Grid */}
             <div>
-              <label className="mb-2 block text-center text-xs font-semibold uppercase tracking-wider text-[#8C7A6B]">
+              <label className="mb-2 block text-center text-xs font-semibold uppercase tracking-wider text-[#6B5B4D]">
                 6-Digit Login Code
               </label>
               <div
@@ -631,7 +631,7 @@ function LoginForm() {
             {/* Resend Code Section */}
             <div className="text-center">
               {countdown > 0 ? (
-                <p className="text-xs text-[#8C7A6B]">
+                <p className="text-xs text-[#6B5B4D]">
                   Resend login code in{" "}
                   <strong className="font-mono text-[#33281E]">{countdown}s</strong>
                 </p>
@@ -667,7 +667,7 @@ function LoginForm() {
                 <div className="w-full border-t border-[#E5D9C5]" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-[10px] font-mono font-bold text-[#8C7A6B]">
+                <span className="bg-white px-2 text-[10px] font-mono font-bold text-[#6B5B4D]">
                   Or continue with
                 </span>
               </div>
@@ -702,7 +702,7 @@ function LoginForm() {
         )}
 
         {activeRole === "GYM" && !(authMethod === "OTP" && otpStep === "VERIFY") && (
-          <p className="mt-6 text-center text-xs text-[#8C7A6B]">
+          <p className="mt-6 text-center text-xs text-[#6B5B4D]">
             New facility owner?{" "}
             <Link
               href="/register"

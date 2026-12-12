@@ -75,7 +75,7 @@ export function DesktopTitleBar({
       {/* Center: Command Bar Quick Search */}
       <div className="hidden md:flex items-center gap-2 max-w-xs w-full mx-4">
         <div className="relative w-full">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8C7A6B]" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-[#6B5B4D]" />
           <input
             type="text"
             readOnly
@@ -84,7 +84,7 @@ export function DesktopTitleBar({
               const el = document.querySelector('input[type="text"]:not([readonly])') as HTMLInputElement;
               if (el) el.focus();
             }}
-            className="h-6 w-full rounded-md border border-[#E5D9C5] bg-[#F9F8F6] pl-8 pr-2 text-[11px] text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none cursor-pointer hover:border-[#8B5E34] hover:bg-white transition-colors"
+            className="h-6 w-full rounded-md border border-[#E5D9C5] bg-[#F9F8F6] pl-8 pr-2 text-[11px] text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none cursor-pointer hover:border-[#8B5E34] hover:bg-white transition-colors"
           />
         </div>
       </div>
@@ -97,21 +97,21 @@ export function DesktopTitleBar({
           <div className="flex items-center -mr-3 h-9">
             <button
               onClick={handleMinimize}
-              className="flex h-9 w-11 items-center justify-center text-[#8C7A6B] transition-colors hover:bg-[#F3EFEA] hover:text-[#33281E] active:bg-[#EAE4DC] cursor-pointer"
+              className="flex h-9 w-11 items-center justify-center text-[#6B5B4D] transition-colors hover:bg-[#F3EFEA] hover:text-[#33281E] active:bg-[#EAE4DC] cursor-pointer"
               title="Minimize"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={handleMaximize}
-              className="flex h-9 w-11 items-center justify-center text-[#8C7A6B] transition-colors hover:bg-[#F3EFEA] hover:text-[#33281E] active:bg-[#EAE4DC] cursor-pointer"
+              className="flex h-9 w-11 items-center justify-center text-[#6B5B4D] transition-colors hover:bg-[#F3EFEA] hover:text-[#33281E] active:bg-[#EAE4DC] cursor-pointer"
               title={isMaximized ? "Restore Down" : "Maximize"}
             >
               <Square className="h-3 w-3" />
             </button>
             <button
               onClick={handleClose}
-              className="flex h-9 w-11 items-center justify-center text-[#8C7A6B] transition-colors hover:bg-red-500 hover:text-white active:bg-red-600 cursor-pointer"
+              className="flex h-9 w-11 items-center justify-center text-[#6B5B4D] transition-colors hover:bg-red-500 hover:text-white active:bg-red-600 cursor-pointer"
               title="Close"
             >
               <X className="h-3.5 w-3.5" />

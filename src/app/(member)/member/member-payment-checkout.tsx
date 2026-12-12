@@ -96,14 +96,14 @@ export function MemberPaymentCheckout({
                   <h3 className="font-display text-sm font-bold text-[#33281E]">
                     XYRO Instant Checkout
                   </h3>
-                  <p className="text-[10px] text-[#8C7A6B]">{gymName}</p>
+                  <p className="text-[10px] text-[#6B5B4D]">{gymName}</p>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="text-[#8C7A6B] hover:text-[#33281E] hover:bg-[#F3EFEA] rounded-lg transition cursor-pointer p-1"
+                className="text-[#6B5B4D] hover:text-[#33281E] hover:bg-[#F3EFEA] rounded-lg transition cursor-pointer p-1"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -119,23 +119,23 @@ export function MemberPaymentCheckout({
                   <h4 className="font-display text-xl font-bold text-[#33281E]">
                     Payment Successful!
                   </h4>
-                  <p className="text-xs text-[#8C7A6B] leading-relaxed">
+                  <p className="text-xs text-[#6B5B4D] leading-relaxed">
                     Thank you, <strong className="text-[#33281E]">{memberName}</strong>. Your membership for{" "}
                     <strong className="text-[#8B5E34]">{currentPlanName || "Gym Plan"}</strong> has been renewed.
                   </p>
 
                   <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 text-xs space-y-1.5 text-left">
-                    <div className="flex justify-between text-[#8C7A6B]">
+                    <div className="flex justify-between text-[#6B5B4D]">
                       <span>Amount Paid:</span>
                       <strong className="text-[#33281E] font-mono">₹{price.toLocaleString()}</strong>
                     </div>
-                    <div className="flex justify-between text-[#8C7A6B]">
+                    <div className="flex justify-between text-[#6B5B4D]">
                       <span>Transaction Reference:</span>
                       <span className="text-[#8B5E34] font-mono font-semibold">
                         {txnId || "TXN-VERIFIED"}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[#8C7A6B]">
+                    <div className="flex justify-between text-[#6B5B4D]">
                       <span>Status:</span>
                       <Badge variant="success" className="text-[10px]">
                         PAID &amp; VERIFIED
@@ -167,7 +167,7 @@ export function MemberPaymentCheckout({
                       </h4>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] text-[#8C7A6B]">Total Due</span>
+                      <span className="text-[10px] text-[#6B5B4D]">Total Due</span>
                       <p className="font-display text-xl font-bold text-[#33281E]">
                         ₹{price.toLocaleString()}
                       </p>
@@ -182,7 +182,7 @@ export function MemberPaymentCheckout({
                       className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
                         method === "UPI"
                           ? "bg-[#8B5E34] text-white shadow-xs"
-                          : "text-[#8C7A6B] hover:text-[#33281E]"
+                          : "text-[#6B5B4D] hover:text-[#33281E]"
                       }`}
                     >
                       <Smartphone className="h-3.5 w-3.5" />
@@ -195,7 +195,7 @@ export function MemberPaymentCheckout({
                       className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
                         method === "CARD"
                           ? "bg-[#8B5E34] text-white shadow-xs"
-                          : "text-[#8C7A6B] hover:text-[#33281E]"
+                          : "text-[#6B5B4D] hover:text-[#33281E]"
                       }`}
                     >
                       <CreditCard className="h-3.5 w-3.5" />
@@ -210,7 +210,7 @@ export function MemberPaymentCheckout({
                         {/* Dynamic Stylized QR Placeholder */}
                         <div className="flex flex-col items-center justify-center h-38 bg-[#F9F8F6] rounded-xl border border-[#E5D9C5]">
                           <QrCode className="h-28 w-28 text-[#33281E]" />
-                          <span className="text-[9px] font-mono text-[#8C7A6B] font-semibold">
+                          <span className="text-[9px] font-mono text-[#6B5B4D] font-semibold">
                             Scan with GPay / PhonePe
                           </span>
                         </div>
@@ -241,7 +241,7 @@ export function MemberPaymentCheckout({
                     /* Card Mode */
                     <div className="space-y-3">
                       <div>
-                        <label className="text-[10px] uppercase font-mono font-bold text-[#8C7A6B] tracking-wider">
+                        <label className="text-[10px] uppercase font-mono font-bold text-[#6B5B4D] tracking-wider">
                           Card Number
                         </label>
                         <input
@@ -253,7 +253,7 @@ export function MemberPaymentCheckout({
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] uppercase font-mono font-bold text-[#8C7A6B] tracking-wider">
+                          <label className="text-[10px] uppercase font-mono font-bold text-[#6B5B4D] tracking-wider">
                             Expiry
                           </label>
                           <input
@@ -264,7 +264,7 @@ export function MemberPaymentCheckout({
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] uppercase font-mono font-bold text-[#8C7A6B] tracking-wider">
+                          <label className="text-[10px] uppercase font-mono font-bold text-[#6B5B4D] tracking-wider">
                             CVV
                           </label>
                           <input
@@ -304,7 +304,7 @@ export function MemberPaymentCheckout({
                     )}
                   </Button>
 
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] text-[#8C7A6B] pt-1">
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] text-[#6B5B4D] pt-1">
                     <ShieldCheck className="h-3 w-3 text-emerald-700" />
                     <span>256-Bit Encrypted Secure Checkout</span>
                   </div>

@@ -52,7 +52,7 @@ export default async function MemberPortalLayout({
               <span className="text-xs font-bold text-[#33281E]">
                 {member?.gym?.name || "Member Portal"}
               </span>
-              <span className="rounded-md bg-[#F3EFEA] px-2 py-0.5 font-mono text-[10px] font-medium text-[#8C7A6B]">
+              <span className="rounded-md bg-[#F3EFEA] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B5B4D]">
                 {member?.gym?.gymCode || "XYRO-001"}
               </span>
             </div>

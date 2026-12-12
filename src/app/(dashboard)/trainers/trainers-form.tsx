@@ -102,7 +102,7 @@ Check your email for a link to set your password. Then select "Login as Trainer"
   };
 
   const inputCls =
-    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -123,21 +123,21 @@ Check your email for a link to set your password. Then select "Login as Trainer"
               <DialogTitle className="mt-3 font-display text-xl font-bold text-[#33281E]">
                 Coach Inducted Successfully!
               </DialogTitle>
-              <DialogDescription className="mt-1 text-xs text-[#8C7A6B]">
+              <DialogDescription className="mt-1 text-xs text-[#6B5B4D]">
                 Trainer account created. A one-time link to set the password was sent to their email.
               </DialogDescription>
             </div>
 
             <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4 space-y-3.5">
               <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-2.5">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Coach Name</span>
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">Coach Name</span>
                 <span className="font-bold text-sm text-[#33281E]">
                   {createdCredentials.name}
                 </span>
               </div>
 
               <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-2.5">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Login Email</span>
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">Login Email</span>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xs font-bold text-[#33281E]">
                     {createdCredentials.email}
@@ -147,8 +147,9 @@ Check your email for a link to set your password. Then select "Login as Trainer"
                     onClick={() =>
                       copyToClipboard(createdCredentials.email, "email")
                     }
-                    className="p-1 text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer"
+                    className="p-1 text-[#6B5B4D] hover:text-[#33281E] transition cursor-pointer"
                     title="Copy Email"
+                    aria-label="Copy trainer email"
                   >
                     {copiedField === "email" ? (
                       <Check className="h-3.5 w-3.5 text-emerald-700" />
@@ -160,7 +161,7 @@ Check your email for a link to set your password. Then select "Login as Trainer"
               </div>
 
               <div className="flex items-start justify-between gap-4">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Password Setup</span>
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">Password Setup</span>
                 <span
                   className={
                     createdCredentials.setupEmailSent
@@ -225,10 +226,11 @@ Check your email for a link to set your password. Then select "Login as Trainer"
             <form onSubmit={onSubmit} className="grid gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="trainer-name" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Full Name *
                   </label>
                   <input
+                    id="trainer-name"
                     required
                     value={form.name}
                     onChange={(e) =>
@@ -239,10 +241,11 @@ Check your email for a link to set your password. Then select "Login as Trainer"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="trainer-email" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Email Address *
                   </label>
                   <input
+                    id="trainer-email"
                     required
                     type="email"
                     value={form.email}
@@ -254,10 +257,11 @@ Check your email for a link to set your password. Then select "Login as Trainer"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="trainer-phone" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Phone *
                   </label>
                   <input
+                    id="trainer-phone"
                     required
                     type="tel"
                     value={form.phone}
@@ -269,10 +273,11 @@ Check your email for a link to set your password. Then select "Login as Trainer"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="trainer-specialization" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Specialization
                   </label>
                   <input
+                    id="trainer-specialization"
                     value={form.specialization}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, specialization: e.target.value }))
@@ -282,10 +287,11 @@ Check your email for a link to set your password. Then select "Login as Trainer"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="trainer-experience" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Experience
                   </label>
                   <input
+                    id="trainer-experience"
                     value={form.experience}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, experience: e.target.value }))
@@ -295,17 +301,18 @@ Check your email for a link to set your password. Then select "Login as Trainer"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="trainer-bio" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Professional Bio
                   </label>
                   <textarea
+                    id="trainer-bio"
                     value={form.bio}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, bio: e.target.value }))
                     }
                     rows={2}
                     placeholder="Certified in progressive overload and Olympic weightlifting protocols…"
-                    className="w-full rounded-xl border border-[#E5D9C5] bg-white px-3 py-2 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34]"
+                    className="w-full rounded-xl border border-[#E5D9C5] bg-white px-3 py-2 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34]"
                   />
                 </div>
               </div>

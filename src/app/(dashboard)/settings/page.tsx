@@ -109,7 +109,7 @@ export default async function SettingsPage() {
         <p className="font-display text-lg font-bold text-[#33281E]">
           Workspace not found
         </p>
-        <p className="max-w-sm text-xs text-[#8C7A6B]">
+        <p className="max-w-sm text-xs text-[#6B5B4D]">
           Your current gym profile could not be retrieved. Please try logging in again.
         </p>
       </div>

@@ -17,7 +17,7 @@ const buttonVariants = cva(
         secondary:
           "bg-[#F9F8F6] text-[#33281E] border border-[#E5D9C5] hover:bg-[#F3EFEA] hover:text-[#33281E] active:bg-[#EAE4DC]",
         ghost:
-          "text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E]",
+          "text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E]",
         link:
           "text-[#8B5E34] underline-offset-4 hover:underline hover:translate-y-0",
         success:

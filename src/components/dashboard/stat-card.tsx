@@ -23,7 +23,7 @@ export function StatCard({
       )}
     >
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[10px] font-bold tracking-widest text-[#8C7A6B] uppercase">
+        <span className="font-mono text-[10px] font-bold tracking-widest text-[#6B5B4D] uppercase">
           {label}
         </span>
         <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#F9F8F6] border border-[#E5D9C5] text-[#8B5E34] shadow-xs">
@@ -33,7 +33,7 @@ export function StatCard({
       <div className="mt-2 font-display text-2xl font-bold tracking-tight text-[#33281E] tabular">
         {value}
       </div>
-      {hint && <p className="mt-1 text-[11px] font-medium text-[#8C7A6B]">{hint}</p>}
+      {hint && <p className="mt-1 text-[11px] font-medium text-[#6B5B4D]">{hint}</p>}
     </div>
   );
 }

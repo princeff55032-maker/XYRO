@@ -116,11 +116,11 @@ export function CustomTimeSlotPicker({ value, onChange }: CustomTimeSlotPickerPr
       {/* Two Clock Inputs */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="mb-1 block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+          <label className="mb-1 block text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
             Start Time (From)
           </label>
           <div className="relative">
-            <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+            <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
             <input
               type="time"
               value={startTime}
@@ -131,11 +131,11 @@ export function CustomTimeSlotPicker({ value, onChange }: CustomTimeSlotPickerPr
         </div>
 
         <div>
-          <label className="mb-1 block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+          <label className="mb-1 block text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
             End Time (To)
           </label>
           <div className="relative">
-            <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+            <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
             <input
               type="time"
               value={endTime}
@@ -148,7 +148,7 @@ export function CustomTimeSlotPicker({ value, onChange }: CustomTimeSlotPickerPr
 
       {/* Quick Duration Preset Chips */}
       <div className="flex items-center gap-1.5 pt-1">
-        <span className="text-[10px] font-mono text-[#8C7A6B] uppercase tracking-wider mr-1">
+        <span className="text-[10px] font-mono text-[#6B5B4D] uppercase tracking-wider mr-1">
           Quick Duration:
         </span>
         <button

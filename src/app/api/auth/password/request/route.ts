@@ -73,7 +73,7 @@ export async function POST(req: Request) {
         <div style="margin: 28px 0; text-align: center;">
           <a href="${link}" style="background-color: #8B5E34; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 14px; display: inline-block;">Reset Password</a>
         </div>
-        <p style="font-size: 12px; color: #8C7A6B; line-height: 1.5;">This link will expire in 15 minutes and can only be used once. If you did not request a password reset, you can safely ignore this email.</p>
+        <p style="font-size: 12px; color: #6B5B4D; line-height: 1.5;">This link will expire in 15 minutes and can only be used once. If you did not request a password reset, you can safely ignore this email.</p>
       </div>
     `,
   });

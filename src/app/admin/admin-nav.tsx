@@ -22,7 +22,7 @@ export function AdminNav({
 
       <button
         onClick={() => signOut({ callbackUrl: "/login" })}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5D9C5] bg-[#F9F8F6] text-[#8C7A6B] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5D9C5] bg-[#F9F8F6] text-[#6B5B4D] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
         title="Sign Out"
       >
         <LogOut className="h-4 w-4" />

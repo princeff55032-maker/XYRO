@@ -139,7 +139,7 @@ export function TrainerActions({
   return (
     <>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D9C5] pt-3.5">
-        <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+        <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
           Coach Controls
         </span>
 
@@ -216,20 +216,20 @@ export function TrainerActions({
 
           {/* Member Search */}
           <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
             <input
               type="text"
               value={memberSearch}
               onChange={(e) => setMemberSearch(e.target.value)}
               placeholder="Search member by name, ID, or email..."
-              className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none focus:border-[#8B5E34] focus:bg-white"
+              className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none focus:border-[#8B5E34] focus:bg-white"
             />
           </div>
 
           {/* Member Selection List */}
           <div className="mt-2 max-h-72 overflow-y-auto space-y-2 pr-1">
             {filteredMembers.length === 0 ? (
-              <div className="py-8 text-center text-xs text-[#8C7A6B]">
+              <div className="py-8 text-center text-xs text-[#6B5B4D]">
                 {allMembers.length === 0
                   ? "No gym members registered yet."
                   : "No members match your search."}
@@ -277,7 +277,7 @@ export function TrainerActions({
                             {member.memberId}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#8C7A6B] truncate">
+                        <p className="text-[11px] text-[#6B5B4D] truncate">
                           {member.email}
                         </p>
                       </div>
@@ -293,7 +293,7 @@ export function TrainerActions({
                           Assigned
                         </span>
                       ) : (
-                        <span className="text-[10px] text-[#8C7A6B] bg-[#F9F8F6] border border-[#E5D9C5] px-2 py-0.5 rounded-md">
+                        <span className="text-[10px] text-[#6B5B4D] bg-[#F9F8F6] border border-[#E5D9C5] px-2 py-0.5 rounded-md">
                           Unassigned
                         </span>
                       )}
@@ -306,7 +306,7 @@ export function TrainerActions({
 
           {/* Footer with Summary & Actions */}
           <div className="flex items-center justify-between border-t border-[#E5D9C5] pt-4 mt-2">
-            <span className="text-xs font-semibold text-[#8C7A6B]">
+            <span className="text-xs font-semibold text-[#6B5B4D]">
               <strong className="text-[#33281E]">{selectedMemberIds.length}</strong> member
               {selectedMemberIds.length === 1 ? "" : "s"} selected
             </span>
@@ -316,7 +316,7 @@ export function TrainerActions({
                 type="button"
                 variant="outline"
                 onClick={() => setShowAssignModal(false)}
-                className="h-9 px-4 text-xs font-semibold text-[#8C7A6B]"
+                className="h-9 px-4 text-xs font-semibold text-[#6B5B4D]"
               >
                 Cancel
               </Button>
@@ -358,7 +358,7 @@ export function TrainerActions({
               <button
                 type="button"
                 onClick={() => setShowConfirm(false)}
-                className="rounded-full p-1 text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
+                className="rounded-full p-1 text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

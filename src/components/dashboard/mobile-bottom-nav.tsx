@@ -71,12 +71,13 @@ export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
                 <h3 className="font-display text-base font-bold text-[#33281E]">
                   Facility Navigation
                 </h3>
-                <p className="text-xs text-[#8C7A6B]">Quick access to all operations</p>
+                <p className="text-xs text-[#6B5B4D]">Quick access to all operations</p>
               </div>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F9F8F6] text-[#8C7A6B] hover:text-[#33281E] cursor-pointer"
+                aria-label="Close menu"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F9F8F6] text-[#6B5B4D] hover:text-[#33281E] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -103,7 +104,7 @@ export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
                       </div>
                       <span className="font-bold text-xs">{item.label}</span>
                     </div>
-                    <span className="mt-1 text-[10px] text-[#8C7A6B] line-clamp-1">{item.desc}</span>
+                    <span className="mt-1 text-[10px] text-[#6B5B4D] line-clamp-1">{item.desc}</span>
                   </Link>
                 );
               })}
@@ -151,7 +152,7 @@ export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
               key={item.href}
               href={item.href}
               className={`flex flex-1 flex-col items-center justify-center py-1 text-center transition-colors ${
-                isActive ? "text-[#8B5E34]" : "text-[#8C7A6B] hover:text-[#33281E]"
+                isActive ? "text-[#8B5E34]" : "text-[#6B5B4D] hover:text-[#33281E]"
               }`}
             >
               <Icon className={`h-4.5 w-4.5 ${isActive ? "stroke-[2.5]" : "stroke-2"}`} />
@@ -166,8 +167,10 @@ export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
+          aria-label="Open more pages"
+          aria-expanded={moreOpen}
           className={`flex flex-1 flex-col items-center justify-center py-1 text-center transition-colors cursor-pointer ${
-            moreOpen ? "text-[#8B5E34]" : "text-[#8C7A6B] hover:text-[#33281E]"
+            moreOpen ? "text-[#8B5E34]" : "text-[#6B5B4D] hover:text-[#33281E]"
           }`}
         >
           <Menu className="h-4.5 w-4.5 stroke-2" />

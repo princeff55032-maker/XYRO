@@ -290,9 +290,9 @@ export function TrainerPlansClient({
   });
 
   const inputCls =
-    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
   const areaCls =
-    "w-full rounded-xl border border-[#E5D9C5] bg-white p-3 font-mono text-xs leading-relaxed text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+    "w-full rounded-xl border border-[#E5D9C5] bg-white p-3 font-mono text-xs leading-relaxed text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
 
   return (
     <div className="space-y-6">
@@ -300,13 +300,13 @@ export function TrainerPlansClient({
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
         <div className="flex flex-1 items-center gap-3 min-w-[240px] max-w-md">
           <div className="relative w-full">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search your assigned athlete..."
-              className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none focus:border-[#8B5E34] focus:bg-white"
+              className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none focus:border-[#8B5E34] focus:bg-white"
             />
           </div>
         </div>
@@ -341,12 +341,12 @@ export function TrainerPlansClient({
             <h3 className="font-display text-lg font-bold text-[#33281E]">
               My Assigned Athletes ({filteredAssigned.length})
             </h3>
-            <p className="text-xs text-[#8C7A6B]">
+            <p className="text-xs text-[#6B5B4D]">
               Athletes assigned to Coach {trainerName}. You can create and update workout protocols and nutrition plans exclusively for your assigned members.
             </p>
           </div>
 
-          <Badge variant="outline" className="border-[#E5D9C5] bg-[#FAF9F7] text-xs text-[#8C7A6B]">
+          <Badge variant="outline" className="border-[#E5D9C5] bg-[#FAF9F7] text-xs text-[#6B5B4D]">
             <Info className="mr-1.5 h-3.5 w-3.5 text-[#8B5E34]" />
             Assigned Members Only
           </Badge>
@@ -354,11 +354,11 @@ export function TrainerPlansClient({
 
         {filteredAssigned.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F9F8F6] border border-[#E5D9C5] text-[#8C7A6B] mb-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F9F8F6] border border-[#E5D9C5] text-[#6B5B4D] mb-3">
               <Users className="h-7 w-7" />
             </div>
             <p className="text-sm font-bold text-[#33281E]">No assigned athletes yet</p>
-            <p className="text-xs text-[#8C7A6B] max-w-sm mt-1">
+            <p className="text-xs text-[#6B5B4D] max-w-sm mt-1">
               Your gym administrator will assign athletes to your coaching roster. Once assigned, you will be able to author personalized workouts and diet schedules for them.
             </p>
           </div>
@@ -384,7 +384,7 @@ export function TrainerPlansClient({
                           <span className="font-mono text-xs font-bold text-[#8B5E34]">
                             {member.memberId}
                           </span>
-                          <span className="text-[11px] text-[#8C7A6B]">
+                          <span className="text-[11px] text-[#6B5B4D]">
                             {member.membershipPlanName || "Standard Pass"}
                           </span>
                         </div>
@@ -400,7 +400,7 @@ export function TrainerPlansClient({
                   </div>
 
                   {/* Contact Info */}
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-[#8C7A6B]">
+                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-[#6B5B4D]">
                     <span>✉️ {member.user.email}</span>
                     {member.user.phone && <span>📞 {member.user.phone}</span>}
                   </div>
@@ -408,7 +408,7 @@ export function TrainerPlansClient({
                   {/* Plan Status Badges */}
                   <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#E5D9C5] pt-3">
                     <div className="rounded-xl border border-[#E5D9C5] bg-white p-2.5">
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#8C7A6B]">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#6B5B4D]">
                         <span className="flex items-center gap-1">
                           <Dumbbell className="h-3 w-3 text-[#8B5E34]" /> Workout
                         </span>
@@ -428,7 +428,7 @@ export function TrainerPlansClient({
                     </div>
 
                     <div className="rounded-xl border border-[#E5D9C5] bg-white p-2.5">
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#8C7A6B]">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#6B5B4D]">
                         <span className="flex items-center gap-1">
                           <Salad className="h-3 w-3 text-emerald-700" /> Diet Plan
                         </span>
@@ -496,7 +496,7 @@ export function TrainerPlansClient({
 
           {/* Preset Template Quick-Picks */}
           <div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
               Quick-Load Preset Template:
             </span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -520,7 +520,7 @@ export function TrainerPlansClient({
           <form onSubmit={handleWorkoutSubmit} className="space-y-4 pt-2">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Assigned Athlete *
                 </label>
                 <select
@@ -539,7 +539,7 @@ export function TrainerPlansClient({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Plan Name *
                 </label>
                 <input
@@ -553,7 +553,7 @@ export function TrainerPlansClient({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Protocol Objective / Notes
               </label>
               <input
@@ -565,7 +565,7 @@ export function TrainerPlansClient({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Exercise Split Matrix (DAY | Exercise | Sets | Reps | Weight) *
               </label>
               <textarea
@@ -576,7 +576,7 @@ export function TrainerPlansClient({
                 placeholder="MON | Bench Press | 4 | 8-10 | 70kg&#10;MON | Incline Dumbbell | 3 | 10-12 | 24kg&#10;TUE | Barbell Squats | 4 | 6-8 | 90kg"
                 className={areaCls}
               />
-              <p className="mt-1 text-[10px] font-mono text-[#8C7A6B]">
+              <p className="mt-1 text-[10px] font-mono text-[#6B5B4D]">
                 Format: <code>DAY | Exercise Name | Sets | Reps | Weight</code> (one exercise per line)
               </p>
             </div>
@@ -585,7 +585,7 @@ export function TrainerPlansClient({
               <button
                 type="button"
                 onClick={() => setWorkoutOpen(false)}
-                className="h-10 px-4 text-xs font-semibold text-[#8C7A6B] hover:text-[#33281E] cursor-pointer"
+                className="h-10 px-4 text-xs font-semibold text-[#6B5B4D] hover:text-[#33281E] cursor-pointer"
               >
                 Cancel
               </button>
@@ -632,7 +632,7 @@ export function TrainerPlansClient({
 
           {/* Preset Template Quick-Picks */}
           <div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
               Quick-Load Nutrition Template:
             </span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -657,7 +657,7 @@ export function TrainerPlansClient({
           <form onSubmit={handleDietSubmit} className="space-y-4 pt-2">
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Assigned Athlete *
                 </label>
                 <select
@@ -676,7 +676,7 @@ export function TrainerPlansClient({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Plan Name *
                 </label>
                 <input
@@ -689,7 +689,7 @@ export function TrainerPlansClient({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Target Calories
                 </label>
                 <input
@@ -702,7 +702,7 @@ export function TrainerPlansClient({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Dietary Notes &amp; Guidelines
               </label>
               <input
@@ -714,7 +714,7 @@ export function TrainerPlansClient({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Daily Meals Matrix (MEAL | Time | Food Items | Calories) *
               </label>
               <textarea
@@ -725,7 +725,7 @@ export function TrainerPlansClient({
                 placeholder="BREAKFAST | 08:00 | 4 Eggs, 2 Toast, 1 Banana | 550&#10;LUNCH | 13:30 | Chicken Breast (200g), Rice (150g), Salad | 650&#10;DINNER | 20:00 | Paneer / Fish (200g), Vegetables, 1 Roti | 450"
                 className={areaCls}
               />
-              <p className="mt-1 text-[10px] font-mono text-[#8C7A6B]">
+              <p className="mt-1 text-[10px] font-mono text-[#6B5B4D]">
                 Format: <code>MEAL_TYPE | HH:MM | Food Items List | Approx Calories</code>
               </p>
             </div>
@@ -734,7 +734,7 @@ export function TrainerPlansClient({
               <button
                 type="button"
                 onClick={() => setDietOpen(false)}
-                className="h-10 px-4 text-xs font-semibold text-[#8C7A6B] hover:text-[#33281E] cursor-pointer"
+                className="h-10 px-4 text-xs font-semibold text-[#6B5B4D] hover:text-[#33281E] cursor-pointer"
               >
                 Cancel
               </button>
@@ -787,11 +787,11 @@ export function TrainerPlansClient({
                       </span>
                       <p className="font-bold text-[#33281E]">{ex.exerciseName}</p>
                     </div>
-                    <p className="mt-1 text-[11px] text-[#8C7A6B]">
+                    <p className="mt-1 text-[11px] text-[#6B5B4D]">
                       {ex.sets} Sets × {ex.reps} Reps {ex.weight ? `@ ${ex.weight}` : ""}
                     </p>
                   </div>
-                  <span className="text-[10px] font-mono text-[#8C7A6B]">
+                  <span className="text-[10px] font-mono text-[#6B5B4D]">
                     {ex.restSeconds}s rest
                   </span>
                 </div>
@@ -836,14 +836,14 @@ export function TrainerPlansClient({
                       {meal.mealType}
                     </span>
                     {meal.time && (
-                      <span className="font-mono text-[10px] text-[#8C7A6B]">
+                      <span className="font-mono text-[10px] text-[#6B5B4D]">
                         {meal.time}
                       </span>
                     )}
                   </div>
                   <p className="font-semibold text-[#33281E]">{meal.foodItems}</p>
                   {meal.calories && (
-                    <p className="text-[11px] text-[#8C7A6B]">Approx {meal.calories} kcal</p>
+                    <p className="text-[11px] text-[#6B5B4D]">Approx {meal.calories} kcal</p>
                   )}
                 </div>
               ))}

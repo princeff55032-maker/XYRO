@@ -64,7 +64,7 @@ export function Features() {
           Engineered for High-Performance Gyms.{" "}
           <span className="text-[#8B5E34]">Nothing Generic.</span>
         </h2>
-        <p className="mt-5 text-fluid-body leading-relaxed text-[#8C7A6B]">
+        <p className="mt-5 text-fluid-body leading-relaxed text-[#6B5B4D]">
           Replace fragmented spreadsheets, paper logs, and manual messaging with a unified operating system built specifically for boutique health gyms, box gyms, and personal training facilities.
         </p>
       </div>
@@ -83,7 +83,7 @@ export function Features() {
                 >
                   <c.icon className="h-5 w-5" />
                 </div>
-                <span className="font-mono text-[10px] font-bold tracking-widest text-[#8C7A6B] uppercase">
+                <span className="font-mono text-[10px] font-bold tracking-widest text-[#6B5B4D] uppercase">
                   {c.tag}
                 </span>
               </div>
@@ -91,7 +91,7 @@ export function Features() {
               <h3 className="mt-6 font-display text-lg font-bold text-[#33281E] leading-snug group-hover:text-[#8B5E34] transition-colors">
                 {c.title}
               </h3>
-              <p className="mt-3 text-xs md:text-sm leading-relaxed text-[#8C7A6B]">
+              <p className="mt-3 text-xs md:text-sm leading-relaxed text-[#6B5B4D]">
                 {c.desc}
               </p>
             </div>

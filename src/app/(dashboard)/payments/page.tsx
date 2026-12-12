@@ -86,7 +86,7 @@ export default async function PaymentsPage({
           <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">
             Payments &amp; Collections Ledger
           </h1>
-          <p className="mt-1 text-xs text-[#8C7A6B]">
+          <p className="mt-1 text-xs text-[#6B5B4D]">
             Reconciled revenue:{" "}
             <span className="font-mono font-bold text-[#8B5E34]">
               {formatCurrency(totals?._sum?.totalAmount ?? 0)}
@@ -117,7 +117,7 @@ export default async function PaymentsPage({
           <p className="font-display text-base font-bold text-[#33281E]">
             No payment transactions recorded yet
           </p>
-          <p className="max-w-sm text-xs text-[#8C7A6B]">
+          <p className="max-w-sm text-xs text-[#6B5B4D]">
             Record your first fee payment via UPI, card, or cash to automatically activate membership validity.
           </p>
         </div>
@@ -127,25 +127,25 @@ export default async function PaymentsPage({
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6]">
-                  <th className="h-10 px-5 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-5 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Member
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Amount
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Payment Method
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Status
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Notes
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Recorded Date
                   </th>
-                  <th className="h-10 px-4 text-right text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-right text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Actions
                   </th>
                 </tr>
@@ -178,8 +178,8 @@ export default async function PaymentsPage({
                         {p.status}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3.5 text-[#8C7A6B]">{p.notes || "—"}</td>
-                    <td className="px-4 py-3.5 font-mono text-[#8C7A6B]">
+                    <td className="px-4 py-3.5 text-[#6B5B4D]">{p.notes || "—"}</td>
+                    <td className="px-4 py-3.5 font-mono text-[#6B5B4D]">
                       {formatDate(p.paidAt || p.createdAt)}
                     </td>
                     <td className="px-4 py-3.5 text-right">

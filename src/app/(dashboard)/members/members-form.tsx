@@ -134,7 +134,7 @@ export function AddMemberDialog({
   };
 
   const inputCls =
-    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -155,21 +155,21 @@ export function AddMemberDialog({
               <DialogTitle className="mt-3 font-display text-xl font-bold text-[#33281E]">
                 Member Enrolled Successfully!
               </DialogTitle>
-              <DialogDescription className="mt-1 text-xs text-[#8C7A6B]">
+              <DialogDescription className="mt-1 text-xs text-[#6B5B4D]">
                 Member created. A one-time link to set the portal password was sent to their email.
               </DialogDescription>
             </div>
 
             <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4 space-y-3.5">
               <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-2.5">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Member Name</span>
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">Member Name</span>
                 <span className="font-bold text-sm text-[#33281E]">
                   {createdCredentials.name}
                 </span>
               </div>
 
               <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-2.5">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Member ID</span>
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">Member ID</span>
                 <div className="flex items-center gap-2">
                   <Badge variant="default" className="font-mono text-xs">
                     {createdCredentials.memberId}
@@ -179,8 +179,9 @@ export function AddMemberDialog({
                     onClick={() =>
                       copyToClipboard(createdCredentials.memberId, "memberId")
                     }
-                    className="p-1 text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer"
+                    className="p-1 text-[#6B5B4D] hover:text-[#33281E] transition cursor-pointer"
                     title="Copy Member ID"
+                    aria-label="Copy member ID"
                   >
                     {copiedField === "memberId" ? (
                       <Check className="h-3.5 w-3.5 text-emerald-700" />
@@ -192,7 +193,7 @@ export function AddMemberDialog({
               </div>
 
               <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-2.5">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Login Email</span>
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">Login Email</span>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xs text-[#33281E]">
                     {createdCredentials.email}
@@ -202,8 +203,9 @@ export function AddMemberDialog({
                     onClick={() =>
                       copyToClipboard(createdCredentials.email, "email")
                     }
-                    className="p-1 text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer"
+                    className="p-1 text-[#6B5B4D] hover:text-[#33281E] transition cursor-pointer"
                     title="Copy Email"
+                    aria-label="Copy login email"
                   >
                     {copiedField === "email" ? (
                       <Check className="h-3.5 w-3.5 text-emerald-700" />
@@ -215,7 +217,7 @@ export function AddMemberDialog({
               </div>
 
               <div className="flex items-start justify-between gap-4">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">
                   Password Setup
                 </span>
                 <span
@@ -274,10 +276,11 @@ export function AddMemberDialog({
             <form onSubmit={onSubmit} className="grid gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-name" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Full Name *
                   </label>
                   <input
+                    id="member-name"
                     required
                     value={form.name}
                     onChange={(e) => set("name", e.target.value)}
@@ -286,10 +289,11 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-email" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Email Address *
                   </label>
                   <input
+                    id="member-email"
                     required
                     type="email"
                     value={form.email}
@@ -299,10 +303,11 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-phone" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Phone *
                   </label>
                   <input
+                    id="member-phone"
                     required
                     type="tel"
                     value={form.phone}
@@ -312,7 +317,7 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Gender
                   </label>
                   <Select
@@ -330,10 +335,11 @@ export function AddMemberDialog({
                   </Select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-dob" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Date of Birth
                   </label>
                   <input
+                    id="member-dob"
                     type="date"
                     value={form.dateOfBirth}
                     onChange={(e) => set("dateOfBirth", e.target.value)}
@@ -341,7 +347,7 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Preferred Time Slot
                   </label>
                   <Select
@@ -370,10 +376,11 @@ export function AddMemberDialog({
                   )}
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-address" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Address
                   </label>
                   <input
+                    id="member-address"
                     value={form.address}
                     onChange={(e) => set("address", e.target.value)}
                     placeholder="Street, locality, city"
@@ -381,9 +388,9 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Membership Plan{" "}
-                    <span className="text-[#8C7A6B] font-normal">
+                    <span className="text-[#6B5B4D] font-normal">
                       (optional — activates immediately)
                     </span>
                   </label>
@@ -413,7 +420,7 @@ export function AddMemberDialog({
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] font-mono font-bold uppercase text-[#8C7A6B]">Discount Mode</label>
+                          <label className="text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">Discount Mode</label>
                           <Select
                             value={form.discountType}
                             onValueChange={(v) => set("discountType", v as "NONE" | "FIXED" | "PERCENTAGE")}
@@ -431,10 +438,11 @@ export function AddMemberDialog({
 
                         {form.discountType !== "NONE" && (
                           <div>
-                            <label className="text-[10px] font-mono font-bold uppercase text-[#8C7A6B]">
+                            <label htmlFor="member-discount" className="text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
                               {form.discountType === "PERCENTAGE" ? "Discount (%)" : "Discount (₹)"}
                             </label>
                             <input
+                              id="member-discount"
                               type="number"
                               step="any"
                               value={form.discountValue}
@@ -448,7 +456,7 @@ export function AddMemberDialog({
 
                       {form.discountType !== "NONE" && form.discountValue && (
                         <div className="flex items-center justify-between border-t border-[#E5D9C5] pt-2 text-xs font-mono">
-                          <span className="text-[#8C7A6B]">Net Payable Amount:</span>
+                          <span className="text-[#6B5B4D]">Net Payable Amount:</span>
                           <span className="font-bold text-emerald-800 text-sm">
                             {formatCurrency(
                               Math.max(

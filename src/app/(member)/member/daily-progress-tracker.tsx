@@ -119,7 +119,7 @@ export function DailyProgressTracker({
   };
 
   const inputCls =
-    "h-9 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none focus:border-[#8B5E34] focus:bg-white transition";
+    "h-9 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none focus:border-[#8B5E34] focus:bg-white transition";
 
   return (
     <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)] space-y-6">
@@ -133,7 +133,7 @@ export function DailyProgressTracker({
             <h3 className="font-display text-lg font-bold text-[#33281E]">
               Daily Progress &amp; Body Metrics
             </h3>
-            <p className="text-xs text-[#8C7A6B]">
+            <p className="text-xs text-[#6B5B4D]">
               Track your daily weigh-ins, body circumference, and hydration logs.
             </p>
           </div>
@@ -156,7 +156,7 @@ export function DailyProgressTracker({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Latest Weight Card */}
         <div className="rounded-2xl border border-[#E5D9C5] bg-[#FAF9F7] p-4">
-          <div className="flex items-center justify-between text-xs text-[#8C7A6B] font-mono font-bold uppercase">
+          <div className="flex items-center justify-between text-xs text-[#6B5B4D] font-mono font-bold uppercase">
             <span>Body Weight</span>
             <Scale className="h-4 w-4 text-[#8B5E34]" />
           </div>
@@ -174,14 +174,14 @@ export function DailyProgressTracker({
               </span>
             )}
           </div>
-          <p className="text-[10px] text-[#8C7A6B] mt-1">
+          <p className="text-[10px] text-[#6B5B4D] mt-1">
             {latest ? `Recorded on ${new Date(latest.date).toLocaleDateString()}` : "No entries logged yet"}
           </p>
         </div>
 
         {/* Body Fat / BMI */}
         <div className="rounded-2xl border border-[#E5D9C5] bg-[#FAF9F7] p-4">
-          <div className="flex items-center justify-between text-xs text-[#8C7A6B] font-mono font-bold uppercase">
+          <div className="flex items-center justify-between text-xs text-[#6B5B4D] font-mono font-bold uppercase">
             <span>Body Fat &amp; BMI</span>
             <Activity className="h-4 w-4 text-sky-700" />
           </div>
@@ -190,17 +190,17 @@ export function DailyProgressTracker({
               {latest?.bodyFat ? `${latest.bodyFat}%` : latest?.bmi ? `BMI ${latest.bmi}` : "—"}
             </span>
             {latest?.bmi && latest.bodyFat && (
-              <span className="text-xs font-mono font-semibold text-[#8C7A6B]">
+              <span className="text-xs font-mono font-semibold text-[#6B5B4D]">
                 BMI {latest.bmi}
               </span>
             )}
           </div>
-          <p className="text-[10px] text-[#8C7A6B] mt-1">Estimated composition index</p>
+          <p className="text-[10px] text-[#6B5B4D] mt-1">Estimated composition index</p>
         </div>
 
         {/* Measurements */}
         <div className="rounded-2xl border border-[#E5D9C5] bg-[#FAF9F7] p-4">
-          <div className="flex items-center justify-between text-xs text-[#8C7A6B] font-mono font-bold uppercase">
+          <div className="flex items-center justify-between text-xs text-[#6B5B4D] font-mono font-bold uppercase">
             <span>Chest / Waist / Arms</span>
             <TrendingUp className="h-4 w-4 text-amber-700" />
           </div>
@@ -217,7 +217,7 @@ export function DailyProgressTracker({
 
         {/* Hydration & Calories */}
         <div className="rounded-2xl border border-[#E5D9C5] bg-[#FAF9F7] p-4">
-          <div className="flex items-center justify-between text-xs text-[#8C7A6B] font-mono font-bold uppercase">
+          <div className="flex items-center justify-between text-xs text-[#6B5B4D] font-mono font-bold uppercase">
             <span>Hydration &amp; Output</span>
             <Droplets className="h-4 w-4 text-blue-600" />
           </div>
@@ -231,25 +231,25 @@ export function DailyProgressTracker({
               </span>
             )}
           </div>
-          <p className="text-[10px] text-[#8C7A6B] mt-1">Daily active lifestyle tracking</p>
+          <p className="text-[10px] text-[#6B5B4D] mt-1">Daily active lifestyle tracking</p>
         </div>
       </div>
 
       {/* Progress History List */}
       <div className="space-y-3">
-        <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+        <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
           Recent Progress History ({records.length})
         </h4>
 
         {records.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#E5D9C5] p-6 text-center text-xs text-[#8C7A6B]">
+          <div className="rounded-2xl border border-dashed border-[#E5D9C5] p-6 text-center text-xs text-[#6B5B4D]">
             No progress entries recorded yet. Click &quot;Log Today&apos;s Metrics&quot; to begin your fitness tracking!
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-[#E5D9C5] bg-[#FAF9F7] text-left text-[10px] font-mono font-bold uppercase text-[#8C7A6B]">
+                <tr className="border-b border-[#E5D9C5] bg-[#FAF9F7] text-left text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
                   <th className="py-2.5 px-3">Date</th>
                   <th className="py-2.5 px-3">Weight</th>
                   <th className="py-2.5 px-3">Body Fat</th>
@@ -271,7 +271,7 @@ export function DailyProgressTracker({
                     <td className="py-2.5 px-3 font-mono">
                       {r.bodyFat ? `${r.bodyFat}%` : r.bmi ? `BMI ${r.bmi}` : "—"}
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-[#8C7A6B]">
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-[#6B5B4D]">
                       {r.chest ? `C:${r.chest} ` : ""}
                       {r.waist ? `W:${r.waist} ` : ""}
                       {r.arms ? `A:${r.arms}` : ""}
@@ -288,7 +288,7 @@ export function DailyProgressTracker({
                         type="button"
                         onClick={() => handleDelete(r.id)}
                         disabled={deletingId === r.id}
-                        className="text-[#8C7A6B] hover:text-red-700 transition cursor-pointer p-1"
+                        className="text-[#6B5B4D] hover:text-red-700 transition cursor-pointer p-1"
                         title="Delete record"
                       >
                         {deletingId === r.id ? (
@@ -328,7 +328,7 @@ export function DailyProgressTracker({
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Weight (kg) *
                 </label>
                 <input
@@ -343,7 +343,7 @@ export function DailyProgressTracker({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Height (cm)
                 </label>
                 <input
@@ -357,7 +357,7 @@ export function DailyProgressTracker({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Body Fat (%)
                 </label>
                 <input
@@ -371,7 +371,7 @@ export function DailyProgressTracker({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Water Intake (L)
                 </label>
                 <input
@@ -387,12 +387,12 @@ export function DailyProgressTracker({
 
             {/* Circumference Measurements */}
             <div className="rounded-2xl border border-[#E5D9C5] bg-[#FAF9F7] p-3 space-y-2.5">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                 Body Measurements (cm) — Optional
               </span>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-[10px] text-[#8C7A6B]">Chest</label>
+                  <label className="text-[10px] text-[#6B5B4D]">Chest</label>
                   <input
                     type="number"
                     step="0.5"
@@ -403,7 +403,7 @@ export function DailyProgressTracker({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-[#8C7A6B]">Waist</label>
+                  <label className="text-[10px] text-[#6B5B4D]">Waist</label>
                   <input
                     type="number"
                     step="0.5"
@@ -414,7 +414,7 @@ export function DailyProgressTracker({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-[#8C7A6B]">Arms</label>
+                  <label className="text-[10px] text-[#6B5B4D]">Arms</label>
                   <input
                     type="number"
                     step="0.5"
@@ -428,7 +428,7 @@ export function DailyProgressTracker({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Workout &amp; Energy Notes
               </label>
               <textarea
@@ -436,7 +436,7 @@ export function DailyProgressTracker({
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 placeholder="Personal records, energy levels, diet adherence, or recovery notes"
                 rows={2}
-                className="w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-2 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none focus:border-[#8B5E34] focus:bg-white transition"
+                className="w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-2 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none focus:border-[#8B5E34] focus:bg-white transition"
               />
             </div>
 

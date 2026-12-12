@@ -36,7 +36,7 @@ export function PlanUpgradeGate({
           Unlock {featureName}
         </h2>
 
-        <p className="text-xs md:text-sm text-[#8C7A6B] leading-relaxed">
+        <p className="text-xs md:text-sm text-[#6B5B4D] leading-relaxed">
           {description}
         </p>
 

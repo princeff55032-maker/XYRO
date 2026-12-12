@@ -98,7 +98,7 @@ export function MemberQrPass({
             {memberName}
           </h2>
 
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5 text-xs text-[#8C7A6B] md:justify-start">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5 text-xs text-[#6B5B4D] md:justify-start">
             <span className="font-mono font-bold text-[#8B5E34]">{memberId}</span>
             <span>•</span>
             <span className="font-semibold text-[#33281E]">
@@ -115,11 +115,11 @@ export function MemberQrPass({
             )}
           </div>
 
-          <p className="mt-4 max-w-sm text-xs leading-relaxed text-[#8C7A6B]">
+          <p className="mt-4 max-w-sm text-xs leading-relaxed text-[#6B5B4D]">
             Present this dynamic digital pass at turnstile gates, biometric scanners, or the front-desk kiosk for instant cryptographic verification.
           </p>
 
-          <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1.5 text-xs text-[#8C7A6B]">
+          <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1.5 text-xs text-[#6B5B4D]">
             <Clock className="h-3.5 w-3.5 text-[#8B5E34]" />
             <span>Cryptographic HMAC-SHA256 Token · Auto-refreshes in </span>
             <strong className="font-mono text-[#33281E]">{secondsRemaining}s</strong>
@@ -144,12 +144,12 @@ export function MemberQrPass({
                 className="h-full w-full object-contain"
               />
             ) : (
-              <QrCode className="h-16 w-16 animate-pulse text-[#8C7A6B]" />
+              <QrCode className="h-16 w-16 animate-pulse text-[#6B5B4D]" />
             )}
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 text-[11px] font-mono font-medium text-[#8C7A6B]">
+            <span className="flex items-center gap-1.5 text-[11px] font-mono font-medium text-[#6B5B4D]">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
               Server-Signed Anti-Forgery Token
             </span>
