@@ -79,8 +79,10 @@ export default async function DashboardPage() {
   const days: { day: string; revenue: number }[] = [];
 
   try {
-    // 1. One aggregate query for the counters and the gym header.
-    const [stats] = await prisma.$queryRaw<DashboardStats[]>`
+    // Run the three query groups in parallel so they cost one round trip.
+    const [statsRows, dailyRevenue, lists] = await Promise.all([
+      // 1. One aggregate query for the counters and the gym header.
+      prisma.$queryRaw<DashboardStats[]>`
       SELECT
         (SELECT "name" FROM "gyms" WHERE "id" = ${gymId}) AS gym_name,
         (SELECT "gymCode" FROM "gyms" WHERE "id" = ${gymId}) AS gym_code,
@@ -92,20 +94,20 @@ export default async function DashboardPage() {
         (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart})::int AS today_checkins,
         (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart} AND "checkIn" >= ${twoHoursAgo} AND "checkOut" IS NULL)::int AS inside_now,
         (SELECT COUNT(*) FROM "memberships" WHERE "gymId" = ${gymId} AND "status" = 'EXPIRED')::int AS overdue_members
-    `;
+      `,
 
-    // 2. One grouped query for the 14-day revenue chart.
-    const dailyRevenue = await prisma.$queryRaw<DailyRevenue[]>`
+      // 2. One grouped query for the 14-day revenue chart.
+      prisma.$queryRaw<DailyRevenue[]>`
       SELECT to_char(date_trunc('day', "paidAt"), 'YYYY-MM-DD') AS day,
              COALESCE(SUM("totalAmount"), 0)::float8 AS revenue
       FROM "payments"
       WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${seriesStart}
       GROUP BY 1
       ORDER BY 1
-    `;
+      `,
 
-    // 3. The three small lists in one round trip.
-    const [expiringSoonRes, recentMembersRes, recentPaymentsRes] = await prisma.$transaction([
+      // 3. The three small lists in one round trip.
+      prisma.$transaction([
       prisma.membership.findMany({
         where: {
           gymId,
@@ -131,7 +133,11 @@ export default async function DashboardPage() {
         orderBy: { paidAt: "desc" },
         take: 5,
       }),
+      ]),
     ]);
+
+    const stats = statsRows[0];
+    const [expiringSoonRes, recentMembersRes, recentPaymentsRes] = lists;
 
     if (stats) {
       gym = { name: stats.gym_name || "Gym Workspace", gymCode: stats.gym_code || "XYRO-001" };
