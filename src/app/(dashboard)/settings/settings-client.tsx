@@ -16,7 +16,6 @@ import {
   Mail,
   Phone,
   Smartphone,
-  MessageSquare,
   QrCode,
   AlertCircle,
   CheckCircle2,
@@ -217,7 +216,7 @@ export function SettingsClient({
   const [enterpriseForm, setEnterpriseForm] = useState({
     branches: "2-5",
     phone: gym.phone || "",
-    features: ["Biometrics & Turnstiles", "Multi-Branch Sync"],
+    features: ["Dedicated onboarding", "Priority support"],
     notes: "",
   });
 
@@ -330,7 +329,7 @@ export function SettingsClient({
               </Badge>
             </div>
             <p className="mt-2 max-w-xl text-xs text-[#6B5B4D]">
-              Configure your health club profile, operational schedules, automated WhatsApp renewal sequences,
+              Configure your health club profile, operational schedules, automated email renewal reminders,
               and subscription tier.
             </p>
           </div>
@@ -410,7 +409,7 @@ export function SettingsClient({
             className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#6B5B4D] font-mono"
           >
             <BellRing className="h-3.5 w-3.5" />
-            Automations &amp; WhatsApp
+            Automations &amp; Alerts
           </TabsTrigger>
           <TabsTrigger
             value="subscription"
@@ -802,7 +801,7 @@ export function SettingsClient({
                 Member Check-in & Automated Reminders
               </h3>
               <p className="text-xs text-[#6B5B4D]">
-                Configure touchless attendance, WhatsApp & email notifications, and renewal alerts.
+                Configure touchless attendance, email notifications, and renewal alerts.
               </p>
             </div>
 
@@ -827,33 +826,6 @@ export function SettingsClient({
                     checked={ops.enableQrCheckin}
                     onCheckedChange={(v) =>
                       setOps((o) => ({ ...o, enableQrCheckin: v }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
-                      <MessageSquare className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="text-xs font-bold text-[#33281E]">
-                          WhatsApp Automation
-                        </p>
-                        <Badge variant="info" className="text-[10px]">
-                          BETA
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-[#6B5B4D]">
-                        Send welcome messages and receipt links via WhatsApp
-                      </p>
-                    </div>
-                  </div>
-                  <Switch
-                    checked={ops.enableWhatsapp}
-                    onCheckedChange={(v) =>
-                      setOps((o) => ({ ...o, enableWhatsapp: v }))
                     }
                   />
                 </div>
@@ -1064,7 +1036,7 @@ export function SettingsClient({
               <h4 className="font-display text-base font-bold text-[#33281E] mb-4">
                 Available Subscription Tiers
               </h4>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   {
                     plan: "FREE",
@@ -1080,7 +1052,7 @@ export function SettingsClient({
                     price: "₹1,499",
                     period: "/mo",
                     badge: "STARTER",
-                    features: ["Max 300 Members", "3 Coaches", "GST Invoicing", "WhatsApp Sequences", "Revenue Analytics"],
+                    features: ["Max 300 Members", "3 Coaches", "GST Invoicing", "Email Reminders", "Revenue Analytics"],
                   },
                   {
                     plan: "PRO",
@@ -1089,14 +1061,6 @@ export function SettingsClient({
                     period: "/mo",
                     badge: "PRO",
                     features: ["Unlimited Members", "Unlimited Coaches", "Strength & Diet Builders", "Group Classes", "Staff RBAC"],
-                  },
-                  {
-                    plan: "BUSINESS",
-                    name: "Enterprise Chain",
-                    price: "₹7,999",
-                    period: "/mo",
-                    badge: "ENTERPRISE",
-                    features: ["Multi-Branch Roaming", "Turnstile Hardware API", "Biometric Webhooks", "Priority SLA"],
                   },
                 ].map((tier) => {
                   const isCurrent = (subscription?.plan || "FREE") === tier.plan;
@@ -1445,7 +1409,7 @@ export function SettingsClient({
 
                     <div>
                       <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
-                        Contact Phone / WhatsApp
+                        Contact Phone
                       </label>
                       <input
                         type="text"
@@ -1466,12 +1430,11 @@ export function SettingsClient({
                     </label>
                     <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
                       {[
-                        "Biometrics & Turnstiles",
-                        "Multi-Branch Sync",
+                        "Dedicated onboarding",
                         "Custom Domain White-labeling",
-                        "WhatsApp Verified API",
+                        "Priority support",
                         "Dedicated Database Region",
-                        "Custom SLA 99.99%",
+                        "Custom SLA 99.9%",
                       ].map((feat) => {
                         const checked = enterpriseForm.features.includes(feat);
                         return (

@@ -56,7 +56,7 @@ export function AddPlanDialog() {
             Create Membership Plan
           </DialogTitle>
           <DialogDescription>
-            Athletes can be assigned this tier on signup, upgrades, or automated WhatsApp renewal.
+            Members can be assigned this tier on signup, upgrade, or renewal.
           </DialogDescription>
         </DialogHeader>
 

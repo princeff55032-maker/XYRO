@@ -29,7 +29,7 @@ const plans = [
       "Up to 300 active athletes",
       "Dynamic sub-second QR check-in",
       "Automated GST invoicing & UPI links",
-      "7-Day renewal radar over WhatsApp",
+      "7-day renewal reminder emails",
       "Real-time floor occupancy gauge",
       "Cash flow & revenue charts",
     ],
@@ -47,29 +47,12 @@ const plans = [
       "Trainer commission & payout ledger",
       "RPE strength & nutrition builder",
       "Gym class scheduling & waitlisting",
-      "Multi-stage automated WhatsApp nudges",
+      "Automated expiry reminder emails",
       "Cohort churn & retention analytics",
       "Staff RBAC (Admins, Trainers, Reception)",
     ],
     cta: "Get Started",
     featured: true,
-  },
-  {
-    name: "Enterprise Chain (Business)",
-    price: "₹7,999",
-    period: "/month",
-    badge: "MULTI-LOCATION",
-    tagline: "For multi-branch gym franchises and health networks.",
-    features: [
-      "Everything in Performance Gym",
-      "Multi-branch consolidated ledger",
-      "Cross-facility athlete roaming check-in",
-      "Turnstile relay hardware API & webhooks",
-      "Dedicated facility onboarding lead",
-      "Priority SLA phone & WhatsApp support",
-    ],
-    cta: "Get Started",
-    featured: false,
   },
 ];
 
@@ -86,12 +69,12 @@ export function Pricing() {
           <span className="text-[#8B5E34]">Zero Hidden Markups.</span>
         </h2>
         <p className="mt-5 text-fluid-body leading-relaxed text-[#6B5B4D]">
-          Scale effortlessly from a single fitness gym to a multi-city franchise. All plans include automated daily cloud backups and zero per-transaction gateway cuts.
+          Pick the tier that fits your floor. Every plan runs one gym workspace with member records, invoices, attendance and renewal reminders.
         </p>
       </div>
 
       {/* Asymmetric 4-Tier Pricing Grid */}
-      <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
+      <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
         {plans.map((p) => (
           <div
             key={p.name}

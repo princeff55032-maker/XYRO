@@ -12,6 +12,17 @@ export function RouteError({
 }) {
   useEffect(() => {
     console.error(error);
+    // Best-effort report; the endpoint logs it and forwards to the monitoring
+    // webhook when one is configured.
+    void fetch("/api/monitoring/report", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        message: error.message,
+        digest: error.digest,
+        path: typeof window !== "undefined" ? window.location.pathname : undefined,
+      }),
+    }).catch(() => {});
   }, [error]);
 
   return (

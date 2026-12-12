@@ -35,17 +35,21 @@ Steps to deploy this Next.js + Prisma app to production on **Vercel** with a hos
 
 ## 2. Apply the Database Schema
 
-Run this locally with your production `DATABASE_URL`:
+The migration history is in `prisma/migrations`. Apply it with your production
+`DATABASE_URL`:
 
 ```bash
-DATABASE_URL="your-production-url" npx prisma db push
+DATABASE_URL="your-production-url" npx prisma migrate deploy
 ```
 
-Or set it in your `.env` temporarily, then run:
+If the database already has the tables from an earlier `prisma db push`, mark the baseline
+once instead, then use `migrate deploy` for later changes:
 
 ```bash
-npx prisma db push
+DATABASE_URL="your-production-url" npx prisma migrate resolve --applied 20261212000000_init
 ```
+
+Local development continues to use `npm run db:push`.
 
 ---
 
@@ -71,8 +75,10 @@ Copy the output — this becomes your `AUTH_SECRET`.
 | `AUTH_SECRET` | The 32-char hex from step 3 |
 | `AUTH_URL` | `https://your-app.vercel.app` (or custom domain) |
 | `NEXTAUTH_URL` | Same as `AUTH_URL` |
-| `NEXT_PUBLIC_APP_NAME` | `XYRO` |
 | `NEXT_PUBLIC_APP_URL` | Same as `AUTH_URL` |
+| `PAYMENT_WEBHOOK_SECRET` | Secret used to verify payment webhook signatures |
+| `CRON_SECRET` | Bearer token for `/api/cron/reminders` |
+| `ERROR_MONITORING_WEBHOOK_URL` | Optional JSON error-report endpoint |
 
 ### Optional (enable when ready):
 
@@ -80,9 +86,10 @@ Copy the output — this becomes your `AUTH_SECRET`.
 |----------|-------|
 | `GOOGLE_CLIENT_ID` | From Google Cloud Console |
 | `GOOGLE_CLIENT_SECRET` | From Google Cloud Console |
-| `EMAIL_PROVIDER` | `resend` |
-| `EMAIL_API_KEY` | From [resend.com](https://resend.com) |
+| `EMAIL_PROVIDER` | `resend` or `smtp` |
+| `RESEND_API_KEY` | From [resend.com](https://resend.com) |
 | `EMAIL_FROM` | `noreply@yourdomain.com` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | SMTP delivery |
 | `PAYMENT_PROVIDER` | `razorpay` |
 | `PAYMENT_PROVIDER_KEY` | From Razorpay Dashboard |
 | `PAYMENT_PROVIDER_SECRET` | From Razorpay Dashboard |
@@ -91,15 +98,18 @@ Copy the output — this becomes your `AUTH_SECRET`.
 development fallback values, and keep all secrets in the hosting provider's
 secret manager rather than committing them to the repository.
 
-4. Click **Deploy** — Vercel runs `npm run build` automatically
+4. Click **Deploy** — Vercel runs `npm run build` automatically. `vercel.json` schedules
+   `/api/cron/reminders` daily at 03:00 UTC; Vercel sends `CRON_SECRET` as a bearer token.
 
 Before switching production traffic, verify the deployment has:
 
-- A successful `npm run lint`, `npx tsc --noEmit`, and `npm run build`
+- A successful `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`
+- `GET /api/health` returns 200 with `"database":"up"`
 - Working login, password reset, email delivery, payment webhook, and QR access flows
 - Automated database backups and a tested restore procedure
 - A rollback target (the previous known-good deployment)
-- Monitoring for 5xx responses, failed webhooks, authentication failures, and database errors
+- `ERROR_MONITORING_WEBHOOK_URL` set to a collector if you want client errors forwarded
+- Alerts for 5xx responses, failed webhooks, authentication failures, and database errors
 
 ---
 

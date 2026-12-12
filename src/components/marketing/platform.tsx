@@ -11,7 +11,7 @@ const steps = [
     num: "02",
     tag: "DISTRIBUTION",
     title: "Deploy Digital QR",
-    desc: "Generate branded Apple/Google Wallet compatible digital passes. Members receive instant credentials over WhatsApp with dynamic anti-screenshot protection.",
+    desc: "Generate branded digital passes with short-lived rotating QR codes. Members receive their login credentials by email.",
   },
   {
     num: "03",

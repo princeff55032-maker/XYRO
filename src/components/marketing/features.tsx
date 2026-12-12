@@ -12,14 +12,14 @@ const capabilities = [
     icon: CreditCard,
     tag: "FINANCIAL AUTOMATION",
     title: "GST Invoicing & Dynamic UPI Reconciliations",
-    desc: "Generate tax-compliant PDF invoices with dynamic UPI QR codes. Receipts auto-dispatch to WhatsApp and mark accounts as active the moment funds clear.",
+    desc: "Generate tax-compliant invoices with dynamic UPI QR codes. Receipts email to the member and accounts activate the moment funds clear.",
     accent: "#8B5E34",
   },
   {
     icon: BellRing,
     tag: "RETENTION ENGINE",
     title: "Automated Renewal Radar (7D & 24H)",
-    desc: "Proactively engage members nearing renewal dates with automated WhatsApp sequences, eliminating manual receptionist phone calls and recovering recurring revenue.",
+    desc: "Proactively engage members nearing renewal dates with automated email reminders, eliminating manual receptionist phone calls and recovering recurring revenue.",
     accent: "#8B5E34",
   },
   {

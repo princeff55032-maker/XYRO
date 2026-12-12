@@ -33,7 +33,7 @@ export default async function PlansPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">Membership Plans &amp; Commercial Tiers</h1>
           <p className="mt-1 text-xs text-[#6B5B4D]">
-            {plans.length} configured tier{plans.length === 1 ? "" : "s"} with automated WhatsApp renewal sequences
+            {plans.length} configured tier{plans.length === 1 ? "" : "s"} with automated email renewal reminders
           </p>
         </div>
         <AddPlanDialog />

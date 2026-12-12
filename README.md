@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# XYRO
 
-## Getting Started
+Gym management platform for a single facility: members, memberships, plans, payments and
+invoices, attendance, leads, trainers, classes, workouts, diets and gym settings. Built with
+Next.js 16 (App Router), Prisma 7, PostgreSQL and Auth.js.
 
-First, run the development server:
+## Scope
+
+- One gym per owner account. There is no branch switching.
+- WhatsApp, equipment and expenses are data models only. They are not shown in the UI.
+- Member and trainer accounts sign in to their own portal; staff use role-based permissions.
+
+## Local setup
 
 ```bash
+cp .env.example .env        # fill in the required values
+npm install
+npm run db:start            # embedded PostgreSQL on 127.0.0.1:5432
+npm run db:push             # create the schema
+npm run db:seed             # owner, gym, settings and one plan from SEED_* env vars
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Required environment variables: `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_APP_URL`.
+See `.env.example` for email, payments, cron, seeding, monitoring and OAuth options.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Script | Purpose |
+|--------|---------|
+| `npm run dev` | Development server |
+| `npm run build` | `prisma generate` and production build |
+| `npm run start` | Serve the production build |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest unit tests |
+| `npm run db:start` / `db:stop` | Local embedded PostgreSQL |
+| `npm run db:push` | Push the Prisma schema to the database |
+| `npm run db:seed` | Seed an owner, gym, settings and plan |
+| `npm run audit:production` | Production dependency audit |
 
-To learn more about Next.js, take a look at the following resources:
+## Tests
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Unit tests live in `tests/` and cover the permission matrix, OTP logging and 2FA tokens,
+the rate limiter fallback, payment webhook auth and idempotency, and invoice number
+uniqueness. They need no database:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm test
+```
 
-## Deploy on Vercel
+CI (`.github/workflows/ci.yml`) runs install, `prisma generate`, typecheck, lint, tests and
+build on every push and pull request.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Database changes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Local development: edit `prisma/schema.prisma`, then `npm run db:push`.
+- Deployed databases: use the migration history in `prisma/migrations` with
+  `npx prisma migrate deploy`. For a database created earlier with `db push`, mark the
+  baseline once with `npx prisma migrate resolve --applied 20261212000000_init`.
+
+## Scheduled reminders
+
+`GET /api/cron/reminders` sends expiry reminder emails for the windows enabled in gym
+settings (30, 15, 7, 3 and 1 days). It requires `CRON_SECRET` as
+`Authorization: Bearer <secret>` or `x-cron-secret`. On Vercel, `vercel.json` schedules it
+daily at 03:00 UTC and Vercel sends the `CRON_SECRET` bearer token automatically.
+
+## Health and monitoring
+
+- `GET /api/health` checks the database and returns 200 or 503 as JSON.
+- Client errors are reported to `/api/monitoring/report`, logged on the server, and posted
+  to `ERROR_MONITORING_WEBHOOK_URL` when it is set.
+
+## Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for Vercel and hosted PostgreSQL steps.

@@ -12,7 +12,7 @@ export function CTA() {
           </h2>
           
           <p className="mx-auto mt-5 max-w-2xl text-fluid-body leading-relaxed text-[#6B5B4D]">
-            Unify turnstiles, automated WhatsApp renewal sequences, and member strength programming. Set up your dedicated gym workspace in minutes with zero disruption to daily floor operations.
+            Run members, invoices, attendance and automated email renewal reminders in one workspace. Set up your gym in minutes with zero disruption to daily floor operations.
           </p>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">

@@ -20,7 +20,7 @@ const keyOutcomes = [
   {
     label: "AUTO-FOLLOWUPS",
     title: "Zero Lapsed Dues",
-    subtext: "Automated WhatsApp sequences nudge members 7d, 3d, and 1d before expiry.",
+    subtext: "Automated email reminders nudge members 30d, 7d, 3d and 1d before expiry.",
     icon: BellRing,
   },
 ];
@@ -47,7 +47,7 @@ export function Hero() {
 
         {/* Outcome-oriented copywriting */}
         <p className="mx-auto mt-6 max-w-2xl text-fluid-body leading-relaxed text-[#6B5B4D]">
-          Know exactly who walked into your gym with short-lived dynamic QR passes, collect member payments without messy spreadsheets, and automatically retain expiring athletes via WhatsApp.
+          Know exactly who walked into your gym with short-lived dynamic QR passes, collect member payments without messy spreadsheets, and keep expiring members informed with automatic email reminders.
         </p>
 
         {/* Action CTAs */}

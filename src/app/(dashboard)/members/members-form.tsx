@@ -9,7 +9,6 @@ import {
   Check,
   Copy,
   Sparkles,
-  MessageSquare,
 } from "lucide-react";
 import {
   Dialog,
@@ -116,13 +115,17 @@ export function AddMemberDialog({
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  const getWhatsAppShareUrl = () => {
-    if (!createdCredentials) return "#";
-    const cleanPhone = createdCredentials.phone.replace(/[^0-9]/g, "");
-    const msg = encodeURIComponent(
-      `🏋️ Hi ${createdCredentials.name}, welcome to ${createdCredentials.gymName}!\n\nHere are your XYRO Member Portal details:\n• Member ID: ${createdCredentials.memberId}\n• Email: ${createdCredentials.email}\n• Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}/login\n\nCheck your email for a link to set your password. Then log in to view your touchless QR pass, workout plans, and membership details!`
+  const getShareMessage = () => {
+    if (!createdCredentials) return "";
+    return encodeURIComponent(
+      `🏋️ Hi ${createdCredentials.name}, welcome to ${createdCredentials.gymName}!\n\nHere are your XYRO Member Portal details:\n• Member ID: ${createdCredentials.memberId}\n• Email: ${createdCredentials.email}\n• Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}/login\n\nCheck your email for a link to set your password. Then log in to view your QR pass, workout plans, and membership details!`
     );
-    return `https://wa.me/${cleanPhone}?text=${msg}`;
+  };
+
+  const copyShareMessage = () => {
+    navigator.clipboard.writeText(decodeURIComponent(getShareMessage()));
+    setCopiedField("share");
+    setTimeout(() => setCopiedField(null), 2000);
   };
 
   const handleClose = (newOpen: boolean) => {
@@ -235,15 +238,18 @@ export function AddMemberDialog({
             </div>
 
             <div className="flex flex-col gap-2.5 pt-1 sm:flex-row">
-              <a
-                href={getWhatsAppShareUrl()}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
+              <button
+                type="button"
+                onClick={copyShareMessage}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-2.5 text-xs font-bold text-[#33281E] hover:bg-[#F3EFEA] transition cursor-pointer"
               >
-                <MessageSquare className="h-4 w-4" />
-                <span>Send WhatsApp Welcome</span>
-              </a>
+                {copiedField === "share" ? (
+                  <Check className="h-4 w-4 text-emerald-700" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+                <span>{copiedField === "share" ? "Welcome message copied" : "Copy Welcome Message"}</span>
+              </button>
 
               <Button
                 variant="outline"
