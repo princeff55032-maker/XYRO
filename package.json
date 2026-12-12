@@ -12,6 +12,8 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "audit:production": "npm audit --omit=dev --audit-level=high",
     "db:start": "node scripts/db.js start",
     "db:stop": "node scripts/db.js stop",

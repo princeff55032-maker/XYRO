@@ -14,7 +14,7 @@ const inMemoryStore = new Map<string, { count: number; expiresAt: number }>();
 
 // Periodic in-memory cleanup
 if (typeof setInterval !== "undefined") {
-  setInterval(() => {
+  const cleanupTimer = setInterval(() => {
     const now = Date.now();
     for (const [key, val] of inMemoryStore.entries()) {
       if (val.expiresAt < now) {
@@ -22,6 +22,8 @@ if (typeof setInterval !== "undefined") {
       }
     }
   }, 60_000);
+  // Do not keep a short-lived process (tests, scripts) alive for the timer.
+  (cleanupTimer as unknown as { unref?: () => void }).unref?.();
 }
 
 /**

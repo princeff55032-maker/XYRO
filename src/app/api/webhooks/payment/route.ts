@@ -82,7 +82,7 @@ export async function POST(req: Request) {
         ? payload.type
         : typeof payload.event === "string"
           ? payload.event
-          : "PAYMENT_SUCCESS";
+          : "";
     const data =
       payload.data && typeof payload.data === "object"
         ? (payload.data as Record<string, unknown>)
