@@ -55,19 +55,18 @@ export async function POST(req: Request) {
       req.headers.get("x-webhook-timestamp") ||
       req.headers.get("x-cashfree-timestamp");
 
-    const webhookSecret =
-      process.env.PAYMENT_WEBHOOK_SECRET ||
-      process.env.CASHFREE_CLIENT_SECRET ||
-      process.env.AUTH_SECRET ||
-      "";
+    const webhookSecret = process.env.PAYMENT_WEBHOOK_SECRET?.trim() || "";
 
-    // 1. Verify Cryptographic Webhook Signature
-    if (process.env.NODE_ENV === "production" || webhookSecret) {
-      const isValidSig = verifyWebhookSignature(rawBody, signature, timestamp, webhookSecret);
-      if (!isValidSig) {
-        console.warn("[Payment Webhook]: Invalid signature rejected.");
-        return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
-      }
+    // 1. Verify the signature. No secret configured means no accepted webhooks.
+    if (!webhookSecret) {
+      console.error("[Payment Webhook]: PAYMENT_WEBHOOK_SECRET is not configured.");
+      return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
+    }
+
+    const isValidSig = verifyWebhookSignature(rawBody, signature, timestamp, webhookSecret);
+    if (!isValidSig) {
+      console.warn("[Payment Webhook]: Invalid signature rejected.");
+      return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }
 
     let payload: Record<string, unknown>;

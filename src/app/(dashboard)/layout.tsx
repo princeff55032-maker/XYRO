@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireTenant } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { Sidebar } from "./sidebar";
@@ -15,6 +16,15 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const session = await requireTenant();
+
+  // Staff with a temporary password must set a new one before using the app.
+  const account = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { forcePasswordChange: true },
+  });
+  if (account?.forcePasswordChange) {
+    redirect("/change-password");
+  }
 
   let gym: { name: string; gymCode: string } | null = null;
   if (session?.user?.gymId) {

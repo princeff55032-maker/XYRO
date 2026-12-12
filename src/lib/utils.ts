@@ -39,6 +39,14 @@ export function generateInvoiceNumber(gymCode: string, sequence: number): string
   return `${gymCode}-INV-${year}-${String(sequence).padStart(5, "0")}`;
 }
 
+/**
+ * Stable, unique invoice number for a payment.
+ * The full payment ID is used, so two payments can never share a number.
+ */
+export function invoiceNumberFor(paymentId: string): string {
+  return `INV-${paymentId.replace(/[^a-zA-Z0-9]/g, "").toUpperCase()}`;
+}
+
 export function daysRemaining(endDate?: Date | string | null): number {
   if (!endDate) return 0;
   const end = new Date(endDate);

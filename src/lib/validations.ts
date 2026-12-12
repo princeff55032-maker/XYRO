@@ -109,7 +109,7 @@ export const membershipPlanSchema = z.object({
 export const paymentSchema = z.object({
   memberId: z.string().min(1, "Member is required"),
   membershipId: z.string().optional(),
-  amount: z.number().min(0),
+  amount: z.number().min(0.01, "Amount must be at least 0.01").max(10000000, "Amount is too large"),
   tax: z.number().min(0).default(0),
   discount: z.number().min(0).default(0),
   method: z.enum(["CASH", "UPI", "CARD", "BANK_TRANSFER", "ONLINE"]),

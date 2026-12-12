@@ -37,7 +37,7 @@ import {
   voidPaymentAction,
   sendPaymentInvoiceEmailAction,
 } from "../actions";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, invoiceNumberFor } from "@/lib/utils";
 
 export function RecordPaymentDialog({
   members,
@@ -369,7 +369,7 @@ export function ModifyPaymentDialog({
             </DialogTitle>
             <DialogDescription className="text-left">
               Member: <strong className="text-[#33281E]">{payment.memberName}</strong> · Record ID:{" "}
-              <span className="font-mono">{payment.id.slice(-6).toUpperCase()}</span>
+              <span className="font-mono">{invoiceNumberFor(payment.id)}</span>
             </DialogDescription>
           </DialogHeader>
 

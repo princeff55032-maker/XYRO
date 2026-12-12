@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
-import { createClient } from "@/lib/supabase/server";
 import { hasPermission, type Permission } from "@/lib/permissions";
 import type { Session } from "next-auth";
 import type { UserRole, User, Gym, GymSettings, GymSubscription } from "@prisma/client";
@@ -60,54 +59,18 @@ export async function requirePagePermission(permission: Permission) {
 
 
 /**
- * Fetch the gym for the session, verifying it still exists and is active.
- */
-export async function getSessionGym() {
-  const session = await auth();
-  if (!session?.user?.id || !session.user.gymId) return null;
-
-  const gym = await prisma.gym.findFirst({
-    where: { id: session.user.gymId, deletedAt: null },
-    include: {
-      settings: true,
-      subscription: true,
-    },
-  });
-  if (!gym) return null;
-  return { session: session as Session, gym };
-}
-
-/**
- * Ensures the caller has confirmed their email in Supabase Auth and database.
+ * Ensures the caller has confirmed their email.
+ * The database is the single source of truth. Pending accounts are blocked.
  */
 export async function requireVerifiedEmail(userEmail?: string) {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user: supabaseUser },
-    } = await supabase.auth.getUser();
-
-    // If Supabase user session exists, check confirmation timestamp
-    if (supabaseUser) {
-      if (!supabaseUser.email_confirmed_at) {
-        throw new Error("EmailUnverified: Please verify your email before performing this action");
-      }
-      return true;
-    }
-  } catch (e) {
-    if (e instanceof Error && e.message.startsWith("EmailUnverified")) {
-      throw e;
-    }
+  if (!userEmail) {
+    throw new Error("EmailUnverified: Please verify your email before performing this action");
   }
 
-  // Fallback to database email verification check if email provided
-  if (userEmail) {
-    const dbUser = await prisma.user.findUnique({ where: { email: userEmail } });
-    if (dbUser && dbUser.status === "PENDING_VERIFICATION") {
-      throw new Error("EmailUnverified: Please verify your email before performing this action");
-    }
+  const dbUser = await prisma.user.findUnique({ where: { email: userEmail } });
+  if (!dbUser || dbUser.deletedAt || dbUser.status === "PENDING_VERIFICATION") {
+    throw new Error("EmailUnverified: Please verify your email before performing this action");
   }
-
   return true;
 }
 

@@ -1,6 +1,6 @@
 import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, invoiceNumberFor } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { RecordPaymentDialog, ModifyPaymentDialog, EmailInvoiceButton } from "./payments-form";
 import { ExportPaymentsButton } from "./export-payments-button";
@@ -83,7 +83,7 @@ export default async function PaymentsPage() {
           <ExportPaymentsButton
             data={payments.map((p) => ({
               id: p.id,
-              invoiceNumber: `INV-${p.id.slice(-6).toUpperCase()}`,
+              invoiceNumber: invoiceNumberFor(p.id),
               memberName: p.member?.user?.name || "Direct Counter / Walk-in",
               amount: p.amount,
               tax: p.tax,

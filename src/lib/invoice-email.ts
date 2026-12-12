@@ -1,6 +1,6 @@
 import prisma from "@/lib/db";
 import { sendAppEmail } from "@/lib/email";
-import { formatDate } from "@/lib/utils";
+import { formatDate, invoiceNumberFor } from "@/lib/utils";
 
 interface SendInvoiceEmailParams {
   gymId: string;
@@ -492,7 +492,7 @@ export async function sendMemberInvoiceEmail(
       endDate = new Date(startDate.getTime() + durationDays * 86400000);
     }
 
-    const invoiceNumber = `INV-${payment.id.slice(-6).toUpperCase()}`;
+    const invoiceNumber = invoiceNumberFor(payment.id);
     const paymentDateStr = formatDate(payment.paidAt || payment.createdAt);
     const startDateStr = formatDate(startDate);
     const endDateStr = formatDate(endDate);
@@ -531,8 +531,14 @@ export async function sendMemberInvoiceEmail(
         },
       });
     } catch (invErr) {
-      // Don't halt email delivery if invoice table upsert encounters duplicate or constraint
-      console.warn("[Invoice Record Note]:", invErr);
+      const code = (invErr as { code?: string } | null)?.code;
+      if (code === "P2002") {
+        // The invoice already exists for this payment. That is safe to ignore.
+        console.warn("[Invoice Record Note]: Invoice already exists for this payment.");
+      } else {
+        console.error("[Invoice Record Error]:", invErr);
+        throw invErr;
+      }
     }
 
     // 6. Generate HTML & Plain text
