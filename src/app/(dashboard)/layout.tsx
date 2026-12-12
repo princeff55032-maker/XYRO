@@ -58,7 +58,7 @@ export default async function DashboardLayout({
 
         {/* Dense Native Workspace Content Area */}
         <main className="flex-1 overflow-y-auto bg-[#F9F8F6] p-4 md:p-6 pb-20 md:pb-8 select-text">
-          <LiveRefresh intervalMs={10000} />
+          <LiveRefresh />
           {children}
         </main>
       </div>

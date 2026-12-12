@@ -308,6 +308,9 @@ model Member {
 
   @@index([gymId])
   @@index([memberId])
+  @@index([gymId, createdAt])
+  @@index([gymId, isActive])
+  @@index([gymId, deletedAt])
   @@map("members")
 }
 
@@ -424,6 +427,8 @@ model Payment {
   @@index([gymId])
   @@index([memberId])
   @@index([status])
+  @@index([gymId, paidAt])
+  @@index([gymId, status])
   @@map("payments")
 }
 
@@ -485,6 +490,7 @@ model Attendance {
   @@index([gymId])
   @@index([memberId])
   @@index([date])
+  @@index([gymId, date])
   @@map("attendance")
 }
 
@@ -920,6 +926,7 @@ model Lead {
 
   @@index([gymId])
   @@index([status])
+  @@index([gymId, createdAt])
   @@map("leads")
 }
 

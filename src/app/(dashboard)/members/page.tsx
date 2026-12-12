@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { getGymSubscription } from "@/lib/subscriptions";
 import { formatDate, daysRemaining, getInitials } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Clock } from "lucide-react";
 import { AddMemberDialog } from "./members-form";
 import { MemberActions } from "./member-actions";
@@ -26,13 +28,40 @@ type MemberConfig = { maxMembers: number; badge: string };
 
 export const metadata = { title: "Members" };
 
-export default async function MembersPage() {
+const PAGE_SIZE = 25;
+
+export default async function MembersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; page?: string }>;
+}) {
   const session = await requirePagePermission("members.view");
   const gymId = session.user.gymId!;
+
+  const params = await searchParams;
+  const q = (params.q || "").trim();
+  const page = Math.max(1, Number.parseInt(params.page || "1", 10) || 1);
+
+  const where: Prisma.MemberWhereInput = {
+    gymId,
+    deletedAt: null,
+    ...(q
+      ? {
+          OR: [
+            { memberId: { contains: q, mode: "insensitive" as const } },
+            { user: { name: { contains: q, mode: "insensitive" as const } } },
+            { user: { email: { contains: q, mode: "insensitive" as const } } },
+            { user: { phone: { contains: q, mode: "insensitive" as const } } },
+          ],
+        }
+      : {}),
+  };
 
   let config: MemberConfig = { maxMembers: 50, badge: "FREE" };
   let members: MemberRow[] = [];
   let plans: PlanRow[] = [];
+  let totalCount = 0;
+  let filteredCount = 0;
 
   try {
     const subRes = await getGymSubscription(gymId);
@@ -40,7 +69,7 @@ export default async function MembersPage() {
 
     const results = await Promise.all([
       prisma.member.findMany({
-        where: { gymId, deletedAt: null },
+        where,
         include: {
           user: { select: { name: true, email: true, phone: true } },
           memberships: {
@@ -51,18 +80,33 @@ export default async function MembersPage() {
           assignedTrainer: { include: { user: { select: { name: true } } } },
         },
         orderBy: { createdAt: "desc" },
+        take: PAGE_SIZE,
+        skip: (page - 1) * PAGE_SIZE,
       }),
       prisma.membershipPlan.findMany({
         where: { gymId, deletedAt: null, isActive: true },
         select: { id: true, name: true, price: true, durationDays: true },
         orderBy: { sortOrder: "asc" },
       }),
+      prisma.member.count({ where: { gymId, deletedAt: null } }),
+      prisma.member.count({ where }),
     ]);
     members = results[0];
     plans = results[1];
+    totalCount = results[2];
+    filteredCount = results[3];
   } catch (err) {
     console.error("[MembersPage Fetch Error]:", err);
   }
+
+  const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+  const pageHref = (target: number) => {
+    const query = new URLSearchParams();
+    if (q) query.set("q", q);
+    if (target > 1) query.set("page", String(target));
+    const suffix = query.toString();
+    return suffix ? `/members?${suffix}` : "/members";
+  };
 
   return (
     <div className="space-y-6">
@@ -71,14 +115,29 @@ export default async function MembersPage() {
           <div className="flex items-center gap-2">
             <h1 className="font-display text-2xl font-bold tracking-tight text-[#33281E]">Member Directory</h1>
             <Badge variant="outline" className="font-mono text-[10px] border-[#E5D9C5] bg-white text-[#8B5E34]">
-              {members.length} / {config.maxMembers === 999999 ? "∞" : config.maxMembers} ({config.badge})
+              {totalCount} / {config.maxMembers === 999999 ? "∞" : config.maxMembers} ({config.badge})
             </Badge>
           </div>
           <p className="mt-0.5 text-xs text-[#8C7A6B]">
-            {members.length} registered member{members.length === 1 ? "" : "s"} across active and paused tiers
+            {totalCount} registered member{totalCount === 1 ? "" : "s"} across active and paused tiers
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <form action="/members" className="flex items-center gap-2">
+            <label htmlFor="member-search" className="sr-only">
+              Search members
+            </label>
+            <input
+              id="member-search"
+              name="q"
+              defaultValue={q}
+              placeholder="Search name, phone or member ID"
+              className="h-9.5 w-56 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
+            />
+            <Button type="submit" variant="outline" className="h-9.5 rounded-xl border-[#E5D9C5] text-xs">
+              Search
+            </Button>
+          </form>
           <ExportMembersButton
             data={members.map((m) => {
               const active = m.memberships[0];
@@ -221,6 +280,32 @@ export default async function MembersPage() {
               </tbody>
             </table>
           </div>
+
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5D9C5] px-4 py-3 text-xs">
+              <span className="text-[#6B5B4D]">
+                Page {page} of {totalPages} · {filteredCount} matching member{filteredCount === 1 ? "" : "s"}
+              </span>
+              <div className="flex items-center gap-2">
+                {page > 1 && (
+                  <Link
+                    href={pageHref(page - 1)}
+                    className="rounded-xl border border-[#E5D9C5] bg-white px-3 py-1.5 font-semibold text-[#33281E] hover:bg-[#F3EFEA]"
+                  >
+                    Previous
+                  </Link>
+                )}
+                {page < totalPages && (
+                  <Link
+                    href={pageHref(page + 1)}
+                    className="rounded-xl border border-[#E5D9C5] bg-white px-3 py-1.5 font-semibold text-[#33281E] hover:bg-[#F3EFEA]"
+                  >
+                    Next
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

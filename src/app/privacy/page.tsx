@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: "Privacy Policy — XYRO Gym Management Platform",
   description:
     "How XYRO Fitness Technologies collects, encrypts, processes, and safeguards gym facility data, member records, and biometric telemetry.",
+  alternates: { canonical: "/privacy" },
+  openGraph: { title: "Privacy Policy — XYRO", url: "/privacy" },
 };
 
 export default function PrivacyPage() {

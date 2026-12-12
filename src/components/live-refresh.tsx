@@ -4,28 +4,25 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 /**
- * LiveRefresh — Automatically re-fetches server component data at a fixed interval.
- * Drop this into any layout to make all child pages refresh in real-time.
- *
- * @param intervalMs — Polling interval in milliseconds (default: 15000 = 15s)
+ * Refreshes server component data when the tab regains focus or visibility.
+ * There is no polling timer, so idle tabs do not query the database.
  */
-export function LiveRefresh({ intervalMs = 15000 }: { intervalMs?: number }) {
+export function LiveRefresh() {
   const router = useRouter();
 
   useEffect(() => {
-    const id = setInterval(() => {
-      router.refresh();
-    }, intervalMs);
+    const refresh = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
 
-    // Also refresh when the tab regains focus (user switches back)
-    const onFocus = () => router.refresh();
-    window.addEventListener("focus", onFocus);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
 
     return () => {
-      clearInterval(id);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [router, intervalMs]);
+  }, [router]);
 
   return null;
 }

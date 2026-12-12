@@ -20,6 +20,21 @@ import { Badge } from "@/components/ui/badge";
 
 export const metadata = { title: "Overview" };
 
+type DashboardStats = {
+  gym_name: string | null;
+  gym_code: string | null;
+  active_members: number;
+  total_members: number;
+  new_members: number;
+  month_revenue: number;
+  today_revenue: number;
+  today_checkins: number;
+  inside_now: number;
+  overdue_members: number;
+};
+
+type DailyRevenue = { day: string; revenue: number };
+
 export default async function DashboardPage() {
   const session = await requireTenant();
   const gymId = session.user.gymId;
@@ -32,6 +47,7 @@ export default async function DashboardPage() {
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+  const seriesStart = new Date(todayStart.getTime() - 13 * 86400000);
 
   let gym: { name: string; gymCode: string } | null = null;
   let activeMembers = 0;
@@ -63,65 +79,38 @@ export default async function DashboardPage() {
   const days: { day: string; revenue: number }[] = [];
 
   try {
-    const [
-      gymRes,
-      activeMembersRes,
-      totalMembersRes,
-      newMembersThisMonthRes,
-      monthRevenueRes,
-      todayRevenueRes,
-      todayCheckinsRes,
-      currentlyInsideRes,
-      expiringSoonRes,
-      overdueMembersRes,
-      recentMembersRes,
-      recentPaymentsRes,
-      payments14dRes,
-    ] = await Promise.all([
-      prisma.gym.findUnique({ where: { id: gymId }, select: { name: true, gymCode: true } }),
-      prisma.member.count({ where: { gymId, isActive: true, deletedAt: null } }),
-      prisma.member.count({ where: { gymId, deletedAt: null } }),
-      prisma.member.count({
-        where: { gymId, deletedAt: null, createdAt: { gte: monthStart } },
-      }),
-      prisma.payment.aggregate({
-        where: {
-          gymId,
-          status: "PAID",
-          paidAt: { gte: monthStart },
-        },
-        _sum: { totalAmount: true },
-      }),
-      prisma.payment.aggregate({
-        where: {
-          gymId,
-          status: "PAID",
-          paidAt: { gte: todayStart },
-        },
-        _sum: { totalAmount: true },
-      }),
-      prisma.attendance.count({
-        where: {
-          gymId,
-          date: { gte: todayStart },
-        },
-      }),
-      prisma.attendance.count({
-        where: {
-          gymId,
-          date: { gte: todayStart },
-          checkIn: { gte: twoHoursAgo },
-          checkOut: null,
-        },
-      }),
+    // 1. One aggregate query for the counters and the gym header.
+    const [stats] = await prisma.$queryRaw<DashboardStats[]>`
+      SELECT
+        (SELECT "name" FROM "gyms" WHERE "id" = ${gymId}) AS gym_name,
+        (SELECT "gymCode" FROM "gyms" WHERE "id" = ${gymId}) AS gym_code,
+        (SELECT COUNT(*) FROM "members" WHERE "gymId" = ${gymId} AND "isActive" = true AND "deletedAt" IS NULL)::int AS active_members,
+        (SELECT COUNT(*) FROM "members" WHERE "gymId" = ${gymId} AND "deletedAt" IS NULL)::int AS total_members,
+        (SELECT COUNT(*) FROM "members" WHERE "gymId" = ${gymId} AND "deletedAt" IS NULL AND "createdAt" >= ${monthStart})::int AS new_members,
+        (SELECT COALESCE(SUM("totalAmount"), 0) FROM "payments" WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${monthStart})::float8 AS month_revenue,
+        (SELECT COALESCE(SUM("totalAmount"), 0) FROM "payments" WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${todayStart})::float8 AS today_revenue,
+        (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart})::int AS today_checkins,
+        (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart} AND "checkIn" >= ${twoHoursAgo} AND "checkOut" IS NULL)::int AS inside_now,
+        (SELECT COUNT(*) FROM "memberships" WHERE "gymId" = ${gymId} AND "status" = 'EXPIRED')::int AS overdue_members
+    `;
+
+    // 2. One grouped query for the 14-day revenue chart.
+    const dailyRevenue = await prisma.$queryRaw<DailyRevenue[]>`
+      SELECT to_char(date_trunc('day', "paidAt"), 'YYYY-MM-DD') AS day,
+             COALESCE(SUM("totalAmount"), 0)::float8 AS revenue
+      FROM "payments"
+      WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${seriesStart}
+      GROUP BY 1
+      ORDER BY 1
+    `;
+
+    // 3. The three small lists in one round trip.
+    const [expiringSoonRes, recentMembersRes, recentPaymentsRes] = await prisma.$transaction([
       prisma.membership.findMany({
         where: {
           gymId,
           status: "ACTIVE",
-          endDate: {
-            gte: now,
-            lte: new Date(Date.now() + 7 * 86400000),
-          },
+          endDate: { gte: now, lte: new Date(Date.now() + 7 * 86400000) },
         },
         include: {
           member: { include: { user: { select: { name: true, email: true, phone: true } } } },
@@ -129,12 +118,6 @@ export default async function DashboardPage() {
         },
         orderBy: { endDate: "asc" },
         take: 6,
-      }),
-      prisma.membership.count({
-        where: {
-          gymId,
-          status: "EXPIRED",
-        },
       }),
       prisma.member.findMany({
         where: { gymId, deletedAt: null },
@@ -148,39 +131,34 @@ export default async function DashboardPage() {
         orderBy: { paidAt: "desc" },
         take: 5,
       }),
-      prisma.payment.findMany({
-        where: {
-          gymId,
-          status: "PAID",
-          paidAt: { gte: new Date(Date.now() - 13 * 86400000) },
-        },
-        select: { totalAmount: true, paidAt: true },
-      }),
     ]);
 
-    gym = gymRes;
-    activeMembers = activeMembersRes;
-    totalMembers = totalMembersRes;
-    newMembersThisMonth = newMembersThisMonthRes;
-    monthlyInflow = monthRevenueRes?._sum?.totalAmount ?? 0;
-    todayInflow = todayRevenueRes?._sum?.totalAmount ?? 0;
-    todayCheckins = todayCheckinsRes;
-    currentlyInside = currentlyInsideRes;
-    expiringSoon = expiringSoonRes || [];
-    overdueMembers = overdueMembersRes;
-    recentMembers = recentMembersRes || [];
-    recentPayments = recentPaymentsRes || [];
+    if (stats) {
+      gym = { name: stats.gym_name || "Gym Workspace", gymCode: stats.gym_code || "XYRO-001" };
+      activeMembers = Number(stats.active_members);
+      totalMembers = Number(stats.total_members);
+      newMembersThisMonth = Number(stats.new_members);
+      monthlyInflow = Number(stats.month_revenue);
+      todayInflow = Number(stats.today_revenue);
+      todayCheckins = Number(stats.today_checkins);
+      currentlyInside = Number(stats.inside_now);
+      overdueMembers = Number(stats.overdue_members);
+    }
 
-    // 14-Day revenue series
+    expiringSoon = expiringSoonRes;
+    recentMembers = recentMembersRes;
+    recentPayments = recentPaymentsRes;
+
+    const revenueByDay = new Map(dailyRevenue.map((row) => [row.day, Number(row.revenue)]));
     for (let i = 13; i >= 0; i--) {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - i);
-      const next = new Date(d.getTime() + 86400000);
-      const sum = (payments14dRes || [])
-        .filter((p) => p.paidAt && p.paidAt >= d && p.paidAt < next)
-        .reduce((acc, p) => acc + (p.totalAmount || 0), 0);
-      days.push({ day: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }), revenue: sum });
+      const d = new Date(todayStart.getTime() - i * 86400000);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+        d.getDate()
+      ).padStart(2, "0")}`;
+      days.push({
+        day: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+        revenue: revenueByDay.get(key) ?? 0,
+      });
     }
   } catch (err) {
     console.error("[DashboardPage Data Load Error]:", err);

@@ -68,7 +68,7 @@ export default async function MemberPortalLayout({
       {/* Main Content Area */}
       <div className="relative min-h-[calc(100vh-65px)]">
         <main className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6">
-          <LiveRefresh intervalMs={10000} />
+          <LiveRefresh />
           {children}
         </main>
       </div>

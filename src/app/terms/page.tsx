@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: "Terms of Service — XYRO Gym Management Platform",
   description:
     "Institutional terms of service, acceptable use policy, and subscription agreements for gym owners, administrators, and fitness facilities using XYRO.",
+  alternates: { canonical: "/terms" },
+  openGraph: { title: "Terms of Service — XYRO", url: "/terms" },
 };
 
 export default function TermsPage() {

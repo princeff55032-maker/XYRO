@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { formatCurrency, formatDate, invoiceNumberFor } from "@/lib/utils";
@@ -19,14 +20,23 @@ type PaymentTotals = { _sum: { totalAmount: number | null }; _count: number };
 
 export const metadata = { title: "Payments" };
 
-export default async function PaymentsPage() {
+const PAGE_SIZE = 25;
+
+export default async function PaymentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const session = await requirePagePermission("payments.view");
   const gymId = session.user.gymId!;
+  const params = await searchParams;
+  const page = Math.max(1, Number.parseInt(params.page || "1", 10) || 1);
 
   let payments: PaymentRow[] = [];
   let members: MemberRow[] = [];
   let plans: PlanRow[] = [];
   let totals: PaymentTotals | null = null;
+  let ledgerCount = 0;
 
   try {
     const results = await Promise.all([
@@ -34,7 +44,8 @@ export default async function PaymentsPage() {
         where: { gymId },
         include: { member: { include: { user: { select: { name: true } } } } },
         orderBy: { createdAt: "desc" },
-        take: 100,
+        take: PAGE_SIZE,
+        skip: (page - 1) * PAGE_SIZE,
       }),
       prisma.member.findMany({
         where: { gymId, isActive: true },
@@ -50,14 +61,18 @@ export default async function PaymentsPage() {
         _sum: { totalAmount: true },
         _count: true,
       }),
+      prisma.payment.count({ where: { gymId } }),
     ]);
     payments = results[0];
     members = results[1];
     plans = results[2];
     totals = results[3];
+    ledgerCount = results[4];
   } catch (err) {
     console.error("[PaymentsPage Fetch Error]:", err);
   }
+
+  const totalPages = Math.max(1, Math.ceil(ledgerCount / PAGE_SIZE));
 
   const memberOptions = members.map((m) => ({
     id: m.id,
@@ -188,6 +203,32 @@ export default async function PaymentsPage() {
               </tbody>
             </table>
           </div>
+
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5D9C5] px-4 py-3 text-xs">
+              <span className="text-[#6B5B4D]">
+                Page {page} of {totalPages} · {ledgerCount} transaction{ledgerCount === 1 ? "" : "s"}
+              </span>
+              <div className="flex items-center gap-2">
+                {page > 1 && (
+                  <Link
+                    href={page === 2 ? "/payments" : `/payments?page=${page - 1}`}
+                    className="rounded-xl border border-[#E5D9C5] bg-white px-3 py-1.5 font-semibold text-[#33281E] hover:bg-[#F3EFEA]"
+                  >
+                    Previous
+                  </Link>
+                )}
+                {page < totalPages && (
+                  <Link
+                    href={`/payments?page=${page + 1}`}
+                    className="rounded-xl border border-[#E5D9C5] bg-white px-3 py-1.5 font-semibold text-[#33281E] hover:bg-[#F3EFEA]"
+                  >
+                    Next
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
