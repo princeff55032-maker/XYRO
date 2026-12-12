@@ -176,6 +176,8 @@ export async function resetPasswordWithOtpAction(input: {
       where: { id: user.id },
       data: {
         password: passwordHash,
+        // End sessions that were issued before the reset.
+        sessionVersion: { increment: 1 },
         forcePasswordChange: false,
         loginAttempts: 0,
         lockedUntil: null,

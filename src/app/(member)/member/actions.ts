@@ -3,6 +3,7 @@
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { generateMemberQrToken } from "@/lib/qr-token";
+import type { RazorpayCheckout } from "@/lib/payments/razorpay";
 
 export type QrPassActionResult =
   | {
@@ -91,6 +92,8 @@ export type OnlineRenewalResult =
       paymentId: string;
       transactionId: string;
       message: string;
+      /** Present only when the payment provider is configured. */
+      checkout?: RazorpayCheckout;
     }
   | {
       ok: false;
@@ -99,7 +102,7 @@ export type OnlineRenewalResult =
 
 /**
  * Server Action for online member renewal.
- * Automatically extends membership and records PAID transaction in the ledger.
+ * It records a PENDING request only. A verified payment webhook activates it.
  */
 export async function renewMemberPlanOnlineAction(params?: {
   planId?: string;
@@ -236,6 +239,45 @@ export async function renewMemberPlanOnlineAction(params?: {
       },
     });
 
+    // When the provider is configured, open a real checkout for this payment.
+    // The amount and the order id come from the server only.
+    let checkout: RazorpayCheckout | undefined;
+    const { isRazorpayConfigured, createRazorpayOrder, getRazorpayKeyId } = await import(
+      "@/lib/payments/razorpay"
+    );
+
+    if (isRazorpayConfigured()) {
+      const order = await createRazorpayOrder({
+        amountInRupees: plan.price,
+        receipt: paymentId,
+        notes: { paymentId, planId: plan.id, memberId: member.id },
+      });
+
+      if (!order.ok) {
+        return { ok: false as const, error: order.error };
+      }
+
+      await prisma.payment.update({
+        where: { id: paymentId },
+        data: { transactionId: order.order.id },
+      });
+      transactionId = order.order.id;
+
+      const gym = await prisma.gym.findUnique({
+        where: { id: member.gymId },
+        select: { name: true },
+      });
+
+      checkout = {
+        keyId: getRazorpayKeyId() as string,
+        orderId: order.order.id,
+        amount: order.order.amount,
+        currency: order.order.currency,
+        gymName: gym?.name || "XYRO Gym",
+        description: `Renewal — ${plan.name}`,
+      };
+    }
+
     return {
       ok: true,
       status: "PENDING",
@@ -243,6 +285,7 @@ export async function renewMemberPlanOnlineAction(params?: {
       amount: plan.price,
       paymentId,
       transactionId,
+      checkout,
       message:
         "Payment request recorded. Your plan stays the same until the gym confirms the payment.",
     };

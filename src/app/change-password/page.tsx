@@ -48,7 +48,7 @@ function ChangePasswordForm() {
           ok: true,
           message: token
             ? "Password updated. You can sign in now."
-            : "Password updated. You can continue to your dashboard.",
+            : "Password updated. Please sign in again with your new password.",
         });
         setPassword("");
         setConfirmPassword("");

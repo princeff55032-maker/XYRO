@@ -18,6 +18,33 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { renewMemberPlanOnlineAction } from "./actions";
 
+type ProviderCheckout = {
+  keyId: string;
+  orderId: string;
+  amount: number;
+  currency: string;
+  gymName: string;
+  description: string;
+};
+
+let checkoutScriptPromise: Promise<boolean> | null = null;
+
+function loadCheckoutScript(): Promise<boolean> {
+  if (typeof window !== "undefined" && window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+    return Promise.resolve(false);
+  }
+  if (checkoutScriptPromise) return checkoutScriptPromise;
+  checkoutScriptPromise = new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+  return checkoutScriptPromise;
+}
+
 export function MemberPaymentCheckout({
   memberName,
   gymName,
@@ -49,6 +76,40 @@ export function MemberPaymentCheckout({
     setTimeout(() => setCopiedUpi(false), 2000);
   };
 
+  const openProviderCheckout = async (checkout: ProviderCheckout): Promise<boolean> => {
+    const loaded = await loadCheckoutScript();
+    if (!loaded) return false;
+
+    const RazorpayCtor = (
+      window as unknown as {
+        Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+      }
+    ).Razorpay;
+    if (!RazorpayCtor) return false;
+
+    const instance = new RazorpayCtor({
+      key: checkout.keyId,
+      order_id: checkout.orderId,
+      amount: checkout.amount,
+      currency: checkout.currency,
+      name: checkout.gymName,
+      description: checkout.description,
+      theme: { color: "#8B5E34" },
+      // The browser never activates the plan. The signed webhook does that.
+      handler: () => {
+        setIsOpen(false);
+        router.refresh();
+      },
+      modal: {
+        ondismiss: () =>
+          setErrorMessage("Payment window closed. Your request stays pending until you pay."),
+      },
+    });
+
+    instance.open();
+    return true;
+  };
+
   const handleRequestRenewal = async () => {
     setIsProcessing(true);
     setErrorMessage(null);
@@ -59,6 +120,14 @@ export function MemberPaymentCheckout({
       });
 
       if (res.ok) {
+        if (res.checkout) {
+          const opened = await openProviderCheckout(res.checkout);
+          if (!opened) {
+            setErrorMessage(
+              "Could not open the secure payment window. Your request is recorded as pending."
+            );
+          }
+        }
         setPendingRequest({ transactionId: res.transactionId, amount: res.amount });
       } else {
         setErrorMessage(res.error || "Could not record the renewal request. Please try again.");

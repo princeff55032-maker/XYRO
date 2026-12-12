@@ -37,6 +37,8 @@ model User {
   phone           String?       @unique
   phoneVerified   DateTime?
   password        String?
+  // Bumped on every password change. Older session tokens stop working.
+  sessionVersion  Int           @default(0)
   forcePasswordChange Boolean @default(false)
   resetToken      String?
   resetTokenExpires DateTime?
