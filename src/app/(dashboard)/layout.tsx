@@ -64,7 +64,7 @@ export default async function DashboardLayout({
       </div>
 
       {/* Mobile Bottom Navigation for Gym Owners */}
-      <MobileBottomNav />
+      <MobileBottomNav userRole={session.user.role} />
     </div>
   );
 }

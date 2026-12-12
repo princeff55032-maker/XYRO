@@ -19,26 +19,39 @@ import {
   Settings,
   LogOut,
   } from "lucide-react";
+import { hasPermission, type Permission } from "@/lib/permissions";
 
-export function MobileBottomNav() {
+type MobileNavItem = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  permission: Permission;
+  highlight?: boolean;
+  desc?: string;
+};
+
+export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const mainNavItems = [
-    { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-    { href: "/members", label: "Members", icon: Users },
-    { href: "/attendance", label: "Scan QR", icon: ScanLine, highlight: true },
-    { href: "/payments", label: "Payments", icon: CreditCard },
+  const allMainNavItems: MobileNavItem[] = [
+    { href: "/dashboard", label: "Overview", icon: LayoutDashboard, permission: "analytics.view" },
+    { href: "/members", label: "Members", icon: Users, permission: "members.view" },
+    { href: "/attendance", label: "Scan QR", icon: ScanLine, highlight: true, permission: "members.view" },
+    { href: "/payments", label: "Payments", icon: CreditCard, permission: "payments.view" },
   ];
 
-  const moreItems = [
-    { href: "/leads", label: "Leads", icon: UserPlus, desc: "Trial inquiries & pipeline" },
-    { href: "/classes", label: "Classes & Schedule", icon: Calendar, desc: "Timetables & capacities" },
-    { href: "/plans", label: "Membership Plans", icon: BadgePercent, desc: "Pricing rate cards" },
-    { href: "/trainers", label: "Trainers & Coaches", icon: Dumbbell, desc: "Staff & assignments" },
-    { href: "/workouts", label: "Workouts & Diets", icon: Salad, desc: "Training splits & nutrition" },
-    { href: "/settings", label: "Gym Settings", icon: Settings, desc: "Branding, UPI & security" },
+  const allMoreItems: MobileNavItem[] = [
+    { href: "/leads", label: "Leads", icon: UserPlus, desc: "Trial inquiries & pipeline", permission: "leads.manage" },
+    { href: "/classes", label: "Classes & Schedule", icon: Calendar, desc: "Timetables & capacities", permission: "classes.manage" },
+    { href: "/plans", label: "Membership Plans", icon: BadgePercent, desc: "Pricing rate cards", permission: "settings.manage" },
+    { href: "/trainers", label: "Trainers & Coaches", icon: Dumbbell, desc: "Staff & assignments", permission: "trainers.view" },
+    { href: "/workouts", label: "Workouts & Diets", icon: Salad, desc: "Training splits & nutrition", permission: "workouts.manage" },
+    { href: "/settings", label: "Gym Settings", icon: Settings, desc: "Branding, UPI & security", permission: "settings.manage" },
   ];
+
+  const mainNavItems = allMainNavItems.filter((item) => hasPermission(userRole ?? undefined, item.permission));
+  const moreItems = allMoreItems.filter((item) => hasPermission(userRole ?? undefined, item.permission));
 
   return (
     <>

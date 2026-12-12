@@ -18,31 +18,42 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
+import { hasPermission, type Permission } from "@/lib/permissions";
+import type { LucideIcon } from "lucide-react";
 
-const navSections = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  permission: Permission;
+};
+
+type NavSection = { title: string; items: NavItem[] };
+
+const navSections: NavSection[] = [
   {
     title: "OPERATIONS",
     items: [
-      { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-      { href: "/members", label: "Members", icon: Users },
-      { href: "/leads", label: "Leads", icon: UserPlus },
-      { href: "/classes", label: "Classes & Schedule", icon: Calendar },
+      { href: "/dashboard", label: "Overview", icon: LayoutDashboard, permission: "analytics.view" },
+      { href: "/members", label: "Members", icon: Users, permission: "members.view" },
+      { href: "/leads", label: "Leads", icon: UserPlus, permission: "leads.manage" },
+      { href: "/classes", label: "Classes & Schedule", icon: Calendar, permission: "classes.manage" },
     ],
   },
   {
     title: "RECORDS & COMMERCE",
     items: [
-      { href: "/plans", label: "Membership Plans", icon: BadgePercent },
-      { href: "/payments", label: "Payments Ledger", icon: CreditCard },
-      { href: "/attendance", label: "Attendance Logs", icon: ScanLine },
+      { href: "/plans", label: "Membership Plans", icon: BadgePercent, permission: "settings.manage" },
+      { href: "/payments", label: "Payments Ledger", icon: CreditCard, permission: "payments.view" },
+      { href: "/attendance", label: "Attendance Logs", icon: ScanLine, permission: "members.view" },
     ],
   },
   {
     title: "COACHING & SYSTEM",
     items: [
-      { href: "/trainers", label: "Trainers", icon: Dumbbell },
-      { href: "/workouts", label: "Workouts & Diets", icon: Salad },
-      { href: "/settings", label: "Gym Settings", icon: Settings },
+      { href: "/trainers", label: "Trainers", icon: Dumbbell, permission: "trainers.view" },
+      { href: "/workouts", label: "Workouts & Diets", icon: Salad, permission: "workouts.manage" },
+      { href: "/settings", label: "Gym Settings", icon: Settings, permission: "settings.manage" },
     ],
   },
 ];
@@ -59,6 +70,14 @@ export function Sidebar({
   userRole?: string | null;
 }) {
   const pathname = usePathname();
+
+  // Only show the pages this role can open.
+  const visibleSections = navSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => hasPermission(userRole ?? undefined, item.permission)),
+    }))
+    .filter((section) => section.items.length > 0);
 
   return (
     <aside className="hidden md:flex w-56 shrink-0 flex-col border-r border-[#E5D9C5] bg-white select-none shadow-[2px_0_10px_rgba(51,40,30,0.02)]">
@@ -87,7 +106,7 @@ export function Sidebar({
 
       {/* Navigation View List */}
       <nav className="flex-1 space-y-3 overflow-y-auto px-2.5 py-2">
-        {navSections.map((section) => (
+        {visibleSections.map((section) => (
           <div key={section.title} className="space-y-1">
             <p className="px-2 pt-1 font-mono text-[10px] font-bold tracking-widest text-[#8C7A6B] uppercase">
               {section.title}
