@@ -5,7 +5,6 @@ export type FeatureKey =
   | "dynamic_qr"
   | "cash_ledger"
   | "gst_invoicing"
-  | "whatsapp_automations"
   | "trainer_management"
   | "workouts_and_diets"
   | "group_classes"
@@ -36,7 +35,6 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
       dynamic_qr: true,
       cash_ledger: true,
       gst_invoicing: false,
-      whatsapp_automations: false,
       trainer_management: true,
       workouts_and_diets: false,
       group_classes: false,
@@ -56,7 +54,6 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
       dynamic_qr: true,
       cash_ledger: true,
       gst_invoicing: true,
-      whatsapp_automations: true,
       trainer_management: true,
       workouts_and_diets: false,
       group_classes: false,
@@ -76,7 +73,6 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
       dynamic_qr: true,
       cash_ledger: true,
       gst_invoicing: true,
-      whatsapp_automations: true,
       trainer_management: true,
       workouts_and_diets: true,
       group_classes: true,
@@ -98,7 +94,6 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
       dynamic_qr: true,
       cash_ledger: true,
       gst_invoicing: true,
-      whatsapp_automations: true,
       trainer_management: true,
       workouts_and_diets: true,
       group_classes: true,
@@ -107,6 +102,9 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
     },
   },
 };
+
+/** Tiers a gym can buy today. BUSINESS stays only for legacy rows. */
+export const SELLABLE_PLANS: readonly SubscriptionPlan[] = ["FREE", "STARTER", "PRO"];
 
 /**
  * Retrieves the effective subscription for a gym workspace.

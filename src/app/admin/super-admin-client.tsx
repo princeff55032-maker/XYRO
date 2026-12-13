@@ -1126,7 +1126,9 @@ export function SuperAdminClient({
                               <option value="FREE">FREE (₹0)</option>
                               <option value="STARTER">STARTER (₹1,499/mo)</option>
                               <option value="PRO">PRO (₹3,499/mo)</option>
-                              <option value="BUSINESS">BUSINESS (₹7,999/mo)</option>
+                              {g.subscription?.plan === "BUSINESS" && (
+                                <option value="BUSINESS">BUSINESS (₹7,999/mo)</option>
+                              )}
                             </select>
                           </td>
                           <td className="py-4 px-3">

@@ -1762,7 +1762,6 @@ export async function updateGymPreferencesAction(input: {
   closingTime?: string;
   workingDays?: string[];
   enableQrCheckin?: boolean;
-  enableWhatsapp?: boolean;
   enableEmail?: boolean;
   enableSms?: boolean;
   expiryReminder30Days?: boolean;
@@ -1778,10 +1777,6 @@ export async function updateGymPreferencesAction(input: {
       { requireEmailVerified: true }
     );
     requirePermission(ctx, "settings.manage");
-
-    if (input.enableWhatsapp) {
-      await assertPlanFeature(ctx.gym.id, "whatsapp_automations");
-    }
 
     await prisma.gymSettings.upsert({
       where: { gymId: ctx.gym.id },

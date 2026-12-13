@@ -65,7 +65,6 @@ interface SettingsClientProps {
     openingTime: string;
     closingTime: string;
     enableQrCheckin: boolean;
-    enableWhatsapp: boolean;
     enableEmail: boolean;
     enableSms: boolean;
     expiryReminder30Days: boolean;
@@ -197,7 +196,6 @@ export function SettingsClient({
       "SAT",
     ],
     enableQrCheckin: initialSettings?.enableQrCheckin ?? true,
-    enableWhatsapp: initialSettings?.enableWhatsapp ?? false,
     enableEmail: initialSettings?.enableEmail ?? true,
     enableSms: initialSettings?.enableSms ?? false,
     expiryReminder30Days: initialSettings?.expiryReminder30Days ?? true,
