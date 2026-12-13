@@ -101,6 +101,10 @@ describe("payment webhook", () => {
     const body = JSON.stringify({ order_id: "order_1", payment_id: "pay_1", payment_status: "SUCCESS" });
     const res = await POST(request(body, sign(body)));
     expect(res.status).toBe(404);
+    // No note or id search: only the stored order id is trusted.
+    expect(payment.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { transactionId: "order_1" } })
+    );
   });
 
   it("is idempotent for an already paid order", async () => {
@@ -206,6 +210,88 @@ describe("payment webhook", () => {
     });
     const res = await POST(request(body, sign(body)));
     expect(res.status).toBe(200);
+  });
+
+  it("accepts a real Razorpay captured payload", async () => {
+    payment.findFirst.mockResolvedValue({
+      id: "pay_row_1",
+      status: "PENDING",
+      membershipId: null,
+      totalAmount: 1500,
+      gymId: "gym_1",
+      notes: "Online self-renewal request",
+      member: { userId: "user_1", memberId: "GYM_001-M-000001" },
+    });
+    payment.updateMany.mockResolvedValue({ count: 1 });
+
+    const body = JSON.stringify({
+      event: "payment.captured",
+      payload: {
+        payment: {
+          entity: {
+            id: "pay_rzp_1",
+            order_id: "order_rzp_1",
+            amount: 150000,
+            currency: "INR",
+            status: "captured",
+          },
+        },
+        order: { entity: { id: "order_rzp_1", amount: 150000, currency: "INR" } },
+      },
+    });
+    const res = await POST(request(body, sign(body)));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ status: "SUCCESS" });
+
+    // The lookup uses the provider order id only.
+    expect(payment.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { transactionId: "order_rzp_1" } })
+    );
+
+    // The order id stays on the row, so later events can find it again.
+    const update = payment.updateMany.mock.calls[0][0] as {
+      data: { transactionId?: string; notes?: string; status?: string };
+    };
+    expect(update.data.transactionId).toBeUndefined();
+    expect(update.data.status).toBe("PAID");
+    expect(update.data.notes).toContain("pay_rzp_1");
+  });
+
+  it("ignores a Razorpay event that is not a payment result", async () => {
+    const body = JSON.stringify({
+      event: "payment.authorized",
+      payload: {
+        payment: {
+          entity: { id: "pay_rzp_1", order_id: "order_rzp_1", amount: 150000 },
+        },
+      },
+    });
+    const res = await POST(request(body, sign(body)));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ignored: true });
+    expect(payment.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("rejects a captured payment that reports no amount", async () => {
+    payment.findFirst.mockResolvedValue({
+      id: "pay_row_1",
+      status: "PENDING",
+      membershipId: null,
+      totalAmount: 1500,
+      gymId: "gym_1",
+      member: { userId: "user_1", memberId: "GYM_001-M-000001" },
+    });
+
+    const body = JSON.stringify({
+      event: "payment.captured",
+      payload: { payment: { entity: { id: "pay_rzp_1", order_id: "order_rzp_1" } } },
+    });
+    const res = await POST(request(body, sign(body)));
+
+    expect(res.status).toBe(400);
+    expect(payment.updateMany).not.toHaveBeenCalled();
   });
 
   it("closes a pending payment when the provider reports failure", async () => {

@@ -5,7 +5,10 @@ import { logAuditEvent } from "@/lib/audit";
 import { sendMemberInvoiceEmail } from "@/lib/invoice-email";
 
 /**
- * Validates cryptographic webhook signatures (Cashfree / Razorpay / Stripe standard)
+ * Validates cryptographic webhook signatures.
+ * - Razorpay signs the raw body with hex HMAC-SHA256.
+ * - Cashfree signs `${timestamp}${rawBody}` with base64 HMAC-SHA256. The
+ *   timestamp scheme is only tried when the timestamp header is present.
  */
 function verifyWebhookSignature(
   rawBody: string,
@@ -15,7 +18,6 @@ function verifyWebhookSignature(
 ): boolean {
   if (!signatureHeader || !secret) return false;
 
-  // 1. Cashfree Signature Scheme: HMAC-SHA256(timestamp + rawBody, secret)
   if (timestampHeader) {
     const computed = crypto
       .createHmac("sha256", secret)
@@ -29,19 +31,13 @@ function verifyWebhookSignature(
     }
   }
 
-  // 2. Standard HMAC-SHA256 hex signature scheme
-  const hexComputed = crypto
-    .createHmac("sha256", secret)
-    .update(rawBody)
-    .digest("hex");
-
+  const hexComputed = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
   const sigHexBuffer = Buffer.from(signatureHeader);
   const compHexBuffer = Buffer.from(hexComputed);
-  if (sigHexBuffer.length === compHexBuffer.length && crypto.timingSafeEqual(sigHexBuffer, compHexBuffer)) {
-    return true;
-  }
-
-  return false;
+  return (
+    sigHexBuffer.length === compHexBuffer.length &&
+    crypto.timingSafeEqual(sigHexBuffer, compHexBuffer)
+  );
 }
 
 /** How old a signed webhook may be before we treat it as a replay. */
@@ -49,15 +45,106 @@ export const WEBHOOK_MAX_AGE_SECONDS = 5 * 60;
 
 const FAILURE_STATUSES = new Set(["FAILED", "FAILURE", "CANCELLED", "CANCELED", "EXPIRED"]);
 
+type PaymentResult = "SUCCESS" | "FAILURE" | "IGNORE";
+
+type NormalisedWebhook = {
+  orderId: string;
+  paymentId: string;
+  reportedAmount: number | null;
+  amountUnit: "paise" | "rupees" | "either";
+  currency: string;
+  result: PaymentResult;
+};
+
+function pickEntity(source: unknown): Record<string, unknown> {
+  if (!source || typeof source !== "object") return {};
+  const entity = (source as Record<string, unknown>).entity;
+  return entity && typeof entity === "object" ? (entity as Record<string, unknown>) : {};
+}
+
+function toAmount(value: unknown): number | null {
+  if (value === undefined || value === null || value === "") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : null;
+}
+
 /**
- * The stored amount is in rupees. Providers send either rupees (Cashfree
- * order_amount) or paise (Razorpay amount). Accept both with no rounding slack.
+ * Reads both payload shapes:
+ * - Razorpay: { event, payload: { payment: { entity }, order: { entity } } }
+ * - Flat:    { type | event, order_id, payment_id, amount, payment_status }
  */
-function amountMatches(expected: number, reported: number): boolean {
-  if (expected <= 0 || reported <= 0) return true;
-  return (
-    Math.abs(expected - reported) <= 0.005 || Math.abs(expected - reported / 100) <= 0.005
-  );
+function normalisePayload(payload: Record<string, unknown>): NormalisedWebhook {
+  const nested = payload.payload;
+
+  if (nested && typeof nested === "object") {
+    const container = nested as Record<string, unknown>;
+    const payment = pickEntity(container.payment);
+    const order = pickEntity(container.order);
+    const event = String(payload.event ?? "").toLowerCase();
+    const status = String(payment.status ?? order.status ?? "").toLowerCase();
+
+    const orderId = String(payment.order_id ?? order.id ?? "");
+    const paymentId = String(payment.id ?? orderId ?? "");
+
+    let result: PaymentResult = "IGNORE";
+    if (event === "payment.captured" || event === "order.paid" || status === "captured") {
+      result = "SUCCESS";
+    } else if (event === "payment.failed" || status === "failed") {
+      result = "FAILURE";
+    }
+
+    return {
+      orderId,
+      paymentId,
+      reportedAmount: toAmount(payment.amount ?? order.amount),
+      amountUnit: "paise",
+      currency: String(payment.currency ?? order.currency ?? "INR").toUpperCase(),
+      result,
+    };
+  }
+
+  // Flat payloads (Cashfree and older integrations).
+  const eventType =
+    typeof payload.type === "string"
+      ? payload.type
+      : typeof payload.event === "string"
+        ? payload.event
+        : "";
+  const orderId = String(payload.order_id ?? payload.orderId ?? payload.paymentId ?? "");
+  const paymentId = String(payload.payment_id ?? payload.transactionId ?? payload.referenceId ?? orderId);
+  const paymentStatus = String(payload.payment_status ?? payload.status ?? "").toUpperCase();
+
+  let result: PaymentResult = "IGNORE";
+  if (paymentStatus === "SUCCESS" || eventType === "PAYMENT_SUCCESS") {
+    result = "SUCCESS";
+  } else if (
+    FAILURE_STATUSES.has(paymentStatus) ||
+    /FAILED|CANCELLED|CANCELED|EXPIRED/.test(eventType.toUpperCase())
+  ) {
+    result = "FAILURE";
+  }
+
+  return {
+    orderId,
+    paymentId,
+    reportedAmount: toAmount(payload.order_amount ?? payload.amount),
+    // A flat order_amount is rupees. A bare amount may be rupees or paise.
+    amountUnit: payload.order_amount !== undefined ? "rupees" : "either",
+    currency: String(payload.order_currency ?? payload.currency ?? "INR").toUpperCase(),
+    result,
+  };
+}
+
+/** Exact comparison, in paise. No rounding slack. */
+function amountIsExact(
+  expectedRupees: number,
+  reported: number,
+  unit: "paise" | "rupees" | "either"
+): boolean {
+  const expectedPaise = Math.round(expectedRupees * 100);
+  if (unit === "paise") return Math.round(reported) === expectedPaise;
+  if (unit === "rupees") return Math.round(reported * 100) === expectedPaise;
+  return Math.round(reported) === expectedPaise || Math.round(reported * 100) === expectedPaise;
 }
 
 export async function POST(req: Request) {
@@ -68,8 +155,7 @@ export async function POST(req: Request) {
       req.headers.get("x-cashfree-signature") ||
       req.headers.get("x-razorpay-signature");
     const timestamp =
-      req.headers.get("x-webhook-timestamp") ||
-      req.headers.get("x-cashfree-timestamp");
+      req.headers.get("x-webhook-timestamp") || req.headers.get("x-cashfree-timestamp");
 
     const webhookSecret = process.env.PAYMENT_WEBHOOK_SECRET?.trim() || "";
 
@@ -79,8 +165,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
     }
 
-    const isValidSig = verifyWebhookSignature(rawBody, signature, timestamp, webhookSecret);
-    if (!isValidSig) {
+    if (!verifyWebhookSignature(rawBody, signature, timestamp, webhookSecret)) {
       console.warn("[Payment Webhook]: Invalid signature rejected.");
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }
@@ -102,45 +187,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Malformed payload" }, { status: 400 });
     }
 
-    // Support Cashfree & Generic Payload formats
-    const eventType =
-      typeof payload.type === "string"
-        ? payload.type
-        : typeof payload.event === "string"
-          ? payload.event
-          : "";
-    const data =
-      payload.data && typeof payload.data === "object"
-        ? (payload.data as Record<string, unknown>)
-        : payload;
+    const event = normalisePayload(payload);
+    const { orderId, paymentId, reportedAmount, amountUnit, currency, result } = event;
 
-    const orderId = String(data.order_id || data.orderId || data.paymentId || "");
-    const transactionId = String(data.payment_id || data.transactionId || data.referenceId || orderId);
-    const reportedAmount = Number(data.order_amount ?? data.amount ?? 0);
-    const currency = String(data.order_currency || data.currency || "INR").toUpperCase();
-    const paymentStatus = String(data.payment_status || data.status || "").toUpperCase();
-
-    if (!orderId || !transactionId) {
+    if (!orderId || !paymentId) {
       return NextResponse.json({ error: "Missing order or transaction ID" }, { status: 400 });
     }
 
-    const isSuccess = paymentStatus === "SUCCESS" || eventType === "PAYMENT_SUCCESS";
-    const isFailure =
-      FAILURE_STATUSES.has(paymentStatus) || /FAILED|CANCELLED|CANCELED|EXPIRED/.test(eventType.toUpperCase());
-
-    if (!isSuccess && !isFailure) {
-      return NextResponse.json({ received: true, ignored: true, reason: "Event is not a payment result" });
+    if (result === "IGNORE") {
+      return NextResponse.json({
+        received: true,
+        ignored: true,
+        reason: "Event is not a payment result",
+      });
     }
 
-    // 3. Lookup existing Payment record by order ID or ID
+    // 3. The server stored the provider order id in transactionId when it
+    // created the order. Look up only by that id, so one gym cannot match
+    // another gym's payment through free-text notes.
     const existingPayment = await prisma.payment.findFirst({
-      where: {
-        OR: [
-          { id: orderId },
-          { transactionId: transactionId },
-          { notes: { contains: orderId } },
-        ],
-      },
+      where: { transactionId: orderId },
       include: {
         gym: true,
         member: { include: { user: true } },
@@ -152,35 +218,46 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    // 4. Idempotency guards. A paid payment is final, and a failed one stays failed.
+    // 4. A paid payment is final. A repeat webhook for the same order is a
+    // duplicate, not a second charge.
     if (existingPayment.status === "PAID") {
       return NextResponse.json({ received: true, status: "ALREADY_PROCESSED" });
     }
-    if (isFailure && existingPayment.status !== "PENDING") {
+    if (result === "FAILURE" && existingPayment.status !== "PENDING") {
       return NextResponse.json({ received: true, status: "ALREADY_PROCESSED" });
     }
 
-    // 5. Amount and Currency Sanity Validation (success events only)
-    if (
-      isSuccess &&
-      Number(existingPayment.totalAmount) > 0 &&
-      reportedAmount > 0 &&
-      !amountMatches(Number(existingPayment.totalAmount), reportedAmount)
-    ) {
-      console.error(
-        `[Payment Webhook]: Amount mismatch on order ${orderId}. Expected ${existingPayment.totalAmount}, got ${reportedAmount}.`
-      );
-      return NextResponse.json({ error: "Amount mismatch" }, { status: 400 });
+    // 5. Money check. A success needs a positive amount and an exact match.
+    if (result === "SUCCESS") {
+      const expectedRupees = Number(existingPayment.totalAmount);
+      if (
+        reportedAmount === null ||
+        reportedAmount <= 0 ||
+        !Number.isFinite(expectedRupees) ||
+        expectedRupees <= 0
+      ) {
+        console.error(
+          `[Payment Webhook]: Missing or invalid amount on order ${orderId}. Expected ${existingPayment.totalAmount}, got ${reportedAmount}.`
+        );
+        return NextResponse.json({ error: "Missing or invalid amount" }, { status: 400 });
+      }
+
+      if (!amountIsExact(expectedRupees, reportedAmount, amountUnit)) {
+        console.error(
+          `[Payment Webhook]: Amount mismatch on order ${orderId}. Expected ${expectedRupees}, got ${reportedAmount} (${amountUnit}).`
+        );
+        return NextResponse.json({ error: "Amount mismatch" }, { status: 400 });
+      }
     }
 
     // 6. Failure path: close the request and free the pending membership.
-    if (isFailure) {
+    if (result === "FAILURE") {
       const closed = await prisma.$transaction(async (tx) => {
         const paymentUpdate = await tx.payment.updateMany({
           where: { id: existingPayment.id, status: "PENDING" },
           data: {
             status: "FAILED",
-            notes: `Provider reported ${paymentStatus || eventType} for order ${orderId}.`,
+            notes: `Provider reported a failed payment for order ${orderId} (payment ${paymentId}).`,
           },
         });
 
@@ -206,15 +283,15 @@ export async function POST(req: Request) {
         action: "PAYMENT_ONLINE_FAILED",
         resource: "payment",
         resourceId: existingPayment.id,
-        metadata: { orderId, transactionId, reportedStatus: paymentStatus || eventType },
+        metadata: { orderId, paymentId },
       });
 
       return NextResponse.json({ received: true, status: "FAILED" });
     }
 
-    // 7. Execute Atomic State Transition
+    // 7. Execute the state transition. transactionId keeps the order id, so a
+    // later refund or replay can still find this row.
     const transitioned = await prisma.$transaction(async (tx) => {
-      // Mark Payment as PAID
       const paymentUpdate = await tx.payment.updateMany({
         where: {
           id: existingPayment.id,
@@ -222,9 +299,11 @@ export async function POST(req: Request) {
         },
         data: {
           status: "PAID",
-          transactionId: String(transactionId),
           paidAt: new Date(),
           method: "ONLINE",
+          notes: existingPayment.notes
+            ? `${existingPayment.notes}\nProvider payment ${paymentId} captured.`
+            : `Provider payment ${paymentId} captured.`,
         },
       });
 
@@ -232,7 +311,7 @@ export async function POST(req: Request) {
         return false;
       }
 
-      // Activate or Extend Membership
+      // Activate or extend the membership.
       if (existingPayment.membershipId) {
         const membership = await tx.membership.findUnique({
           where: { id: existingPayment.membershipId },
@@ -262,7 +341,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ received: true, status: "ALREADY_PROCESSED" });
     }
 
-    // 8. Record Audit Log
+    // 8. Record an audit log.
     await logAuditEvent({
       userId: existingPayment.member.userId,
       gymId: existingPayment.gymId,
@@ -271,14 +350,14 @@ export async function POST(req: Request) {
       resourceId: existingPayment.id,
       metadata: {
         orderId,
-        transactionId,
+        paymentId,
         amount: reportedAmount,
         currency,
         memberId: existingPayment.member.memberId,
       },
     });
 
-    // 9. Trigger Branded Tax Invoice Email (Non-blocking)
+    // 9. Trigger the invoice email (non-blocking).
     sendMemberInvoiceEmail({
       gymId: existingPayment.gymId,
       memberId: existingPayment.memberId,
