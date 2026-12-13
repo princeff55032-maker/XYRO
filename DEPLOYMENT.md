@@ -98,6 +98,11 @@ set. With the keys set, the member action asks Razorpay for an order and opens
 the Razorpay checkout. `PAYMENT_WEBHOOK_SECRET` must match the Razorpay webhook
 secret, because the webhook is the only path that activates a plan.
 
+The Content-Security-Policy in `next.config.ts` allows `checkout.razorpay.com`
+for the script, `api.razorpay.com` and `lumberjack.razorpay.com` for network
+calls, and `api.razorpay.com` for frames. Update these values if you change
+payment provider.
+
 ### Not wired in the UI
 
 These features exist in the database and in the API, but have no screen:
@@ -107,8 +112,16 @@ sales material until a screen exists.
 ### Audit log retention
 
 Audit records are append-only and never edited by the app. Keep them for at
-least 12 months, then delete older rows with a scheduled job. The composite
-indexes on `(gymId, createdAt)` and `(userId, createdAt)` keep the screens fast.
+least 12 months. A monthly Vercel cron calls `/api/cron/retention` on the first
+day of each month at 04:00 UTC. It sends `CRON_SECRET` as a bearer token and
+deletes rows older than 12 months. The composite indexes on `(gymId, createdAt)`
+and `(userId, createdAt)` keep the screens fast.
+
+You can also run the same delete by hand:
+
+```sql
+DELETE FROM "AuditLog" WHERE "createdAt" < NOW() - INTERVAL '12 months';
+```
 
 ### Migrations
 
@@ -122,7 +135,8 @@ development fallback values, and keep all secrets in the hosting provider's
 secret manager rather than committing them to the repository.
 
 4. Click **Deploy** — Vercel runs `npm run build` automatically. `vercel.json` schedules
-   `/api/cron/reminders` daily at 03:00 UTC; Vercel sends `CRON_SECRET` as a bearer token.
+   `/api/cron/reminders` daily at 03:00 UTC and `/api/cron/retention` monthly at
+   04:00 UTC on the first day. Vercel sends `CRON_SECRET` as a bearer token.
 
 Before switching production traffic, verify the deployment has:
 
