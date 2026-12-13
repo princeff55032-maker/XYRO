@@ -2,18 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  CreditCard,
-  QrCode,
-  CheckCircle2,
-  Loader2,
-  Sparkles,
-  ShieldCheck,
-  Smartphone,
-  Copy,
-  Check,
-  X,
-} from "lucide-react";
+import { CheckCircle2, CreditCard, Loader2, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { renewMemberPlanOnlineAction } from "./actions";
@@ -30,7 +19,12 @@ type ProviderCheckout = {
 let checkoutScriptPromise: Promise<boolean> | null = null;
 
 function loadCheckoutScript(): Promise<boolean> {
-  if (typeof window !== "undefined" && window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+  if (
+    typeof window !== "undefined" &&
+    window.location.protocol !== "https:" &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1"
+  ) {
     return Promise.resolve(false);
   }
   if (checkoutScriptPromise) return checkoutScriptPromise;
@@ -58,25 +52,19 @@ export function MemberPaymentCheckout({
 }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const [method, setMethod] = useState<"UPI" | "CARD">("UPI");
   const [isProcessing, setIsProcessing] = useState(false);
   const [pendingRequest, setPendingRequest] = useState<{
     transactionId: string;
     amount: number;
   } | null>(null);
-  const [copiedUpi, setCopiedUpi] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const price = planPrice || 2499;
-  const upiId = "xyro.fitness@okaxis";
+  const price = planPrice && planPrice > 0 ? planPrice : null;
 
-  const handleCopyUpi = () => {
-    navigator.clipboard.writeText(upiId);
-    setCopiedUpi(true);
-    setTimeout(() => setCopiedUpi(false), 2000);
-  };
-
-  const openProviderCheckout = async (checkout: ProviderCheckout): Promise<boolean> => {
+  const openProviderCheckout = async (
+    checkout: ProviderCheckout,
+    onPaid: () => void
+  ): Promise<boolean> => {
     const loaded = await loadCheckoutScript();
     if (!loaded) return false;
 
@@ -97,12 +85,13 @@ export function MemberPaymentCheckout({
       theme: { color: "#8B5E34" },
       // The browser never activates the plan. The signed webhook does that.
       handler: () => {
-        setIsOpen(false);
-        router.refresh();
+        onPaid();
       },
       modal: {
         ondismiss: () =>
-          setErrorMessage("Payment window closed. Your request stays pending until you pay."),
+          setErrorMessage(
+            "Payment window closed. No payment was taken. Try again when you are ready."
+          ),
       },
     });
 
@@ -115,25 +104,25 @@ export function MemberPaymentCheckout({
     setErrorMessage(null);
 
     try {
-      const res = await renewMemberPlanOnlineAction({
-        paymentMethod: method === "UPI" ? "UPI" : "CARD",
+      const res = await renewMemberPlanOnlineAction();
+
+      if (!res.ok) {
+        setErrorMessage(res.error || "Could not start the online payment. Please try again.");
+        return;
+      }
+
+      const opened = await openProviderCheckout(res.checkout!, () => {
+        setPendingRequest({ transactionId: res.transactionId, amount: res.amount });
+        router.refresh();
       });
 
-      if (res.ok) {
-        if (res.checkout) {
-          const opened = await openProviderCheckout(res.checkout);
-          if (!opened) {
-            setErrorMessage(
-              "Could not open the secure payment window. Your request is recorded as pending."
-            );
-          }
-        }
-        setPendingRequest({ transactionId: res.transactionId, amount: res.amount });
-      } else {
-        setErrorMessage(res.error || "Could not record the renewal request. Please try again.");
+      if (!opened) {
+        setErrorMessage(
+          "Could not open the secure payment window. Pay at the front desk or try again."
+        );
       }
     } catch {
-      setErrorMessage("Network error recording the renewal request. Please try again.");
+      setErrorMessage("Network error starting the online payment. Please try again.");
     } finally {
       setIsProcessing(false);
     }
@@ -145,6 +134,7 @@ export function MemberPaymentCheckout({
         type="button"
         onClick={() => {
           setPendingRequest(null);
+          setErrorMessage(null);
           setIsOpen(true);
         }}
         className="btn-primary inline-flex items-center gap-2 h-9 px-4 text-xs font-bold text-white cursor-pointer"
@@ -164,7 +154,7 @@ export function MemberPaymentCheckout({
                 </div>
                 <div>
                   <h3 className="font-display text-sm font-bold text-[#33281E]">
-                    XYRO Instant Checkout
+                    Membership renewal
                   </h3>
                   <p className="text-[10px] text-[#6B5B4D]">{gymName}</p>
                 </div>
@@ -173,6 +163,7 @@ export function MemberPaymentCheckout({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
+                aria-label="Close payment window"
                 className="text-[#6B5B4D] hover:text-[#33281E] hover:bg-[#F3EFEA] rounded-lg transition cursor-pointer p-1"
               >
                 <X className="h-4 w-4" />
@@ -187,22 +178,25 @@ export function MemberPaymentCheckout({
                     <CheckCircle2 className="h-7 w-7" />
                   </div>
                   <h4 className="font-display text-xl font-bold text-[#33281E]">
-                    Payment request recorded
+                    Payment received
                   </h4>
                   <p className="text-xs text-[#6B5B4D] leading-relaxed">
-                    Thank you, <strong className="text-[#33281E]">{memberName}</strong>. Your plan{" "}
-                    <strong className="text-[#8B5E34]">{currentPlanName || "Gym Plan"}</strong> has
-                    not changed yet. The gym must confirm your payment before the plan activates.
+                    Thank you, <strong className="text-[#33281E]">{memberName}</strong>. Razorpay
+                    accepted your payment. Your plan{" "}
+                    <strong className="text-[#8B5E34]">{currentPlanName || "Gym Plan"}</strong>{" "}
+                    activates after the payment is confirmed.
                   </p>
 
                   <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 text-xs space-y-1.5 text-left">
                     <div className="flex justify-between text-[#6B5B4D]">
-                      <span>Amount Due:</span>
-                      <strong className="text-[#33281E] font-mono">₹{pendingRequest.amount.toLocaleString()}</strong>
+                      <span>Amount Paid:</span>
+                      <strong className="text-[#33281E] font-mono">
+                        ₹{pendingRequest.amount.toLocaleString()}
+                      </strong>
                     </div>
                     <div className="flex justify-between text-[#6B5B4D]">
-                      <span>Request Reference:</span>
-                      <span className="text-[#8B5E34] font-mono font-semibold">
+                      <span>Payment Reference:</span>
+                      <span className="text-[#8B5E34] font-mono font-semibold break-all">
                         {pendingRequest.transactionId}
                       </span>
                     </div>
@@ -234,128 +228,31 @@ export function MemberPaymentCheckout({
                         Renewal Package
                       </span>
                       <h4 className="font-display text-base font-bold text-[#33281E] mt-0.5">
-                        {currentPlanName || "Standard Membership"}
+                        {currentPlanName || "Gym Plan"}
                       </h4>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] text-[#6B5B4D]">Total Due</span>
+                      <span className="text-[10px] text-[#6B5B4D]">Amount</span>
                       <p className="font-display text-xl font-bold text-[#33281E]">
-                        ₹{price.toLocaleString()}
+                        {price ? `₹${price.toLocaleString()}` : "Set by your plan"}
                       </p>
                     </div>
                   </div>
 
-                  {/* Payment Method Switcher */}
-                  <div className="grid grid-cols-2 gap-2 p-1 bg-[#F9F8F6] rounded-2xl border border-[#E5D9C5]">
-                    <button
-                      type="button"
-                      onClick={() => setMethod("UPI")}
-                      className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                        method === "UPI"
-                          ? "bg-[#8B5E34] text-white shadow-xs"
-                          : "text-[#6B5B4D] hover:text-[#33281E]"
-                      }`}
-                    >
-                      <Smartphone className="h-3.5 w-3.5" />
-                      <span>Instant UPI / QR</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setMethod("CARD")}
-                      className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                        method === "CARD"
-                          ? "bg-[#8B5E34] text-white shadow-xs"
-                          : "text-[#6B5B4D] hover:text-[#33281E]"
-                      }`}
-                    >
-                      <CreditCard className="h-3.5 w-3.5" />
-                      <span>Debit / Card</span>
-                    </button>
-                  </div>
-
-                  {/* UPI QR Mode */}
-                  {method === "UPI" ? (
-                    <div className="space-y-3 text-center">
-                      <div className="mx-auto w-44 rounded-2xl border border-[#E5D9C5] bg-white p-3 shadow-md">
-                        {/* Dynamic Stylized QR Placeholder */}
-                        <div className="flex flex-col items-center justify-center h-38 bg-[#F9F8F6] rounded-xl border border-[#E5D9C5]">
-                          <QrCode className="h-28 w-28 text-[#33281E]" />
-                          <span className="text-[9px] font-mono text-[#6B5B4D] font-semibold">
-                            Scan with GPay / PhonePe
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-2 text-xs">
-                        <span className="font-mono text-[#33281E] text-[11px] font-medium">{upiId}</span>
-                        <button
-                          type="button"
-                          onClick={handleCopyUpi}
-                          className="flex items-center gap-1 text-[#8B5E34] hover:text-[#754E29] text-[11px] font-bold cursor-pointer"
-                        >
-                          {copiedUpi ? (
-                            <>
-                              <Check className="h-3 w-3" />
-                              <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              <span>Copy UPI</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    /* Card Mode */
-                    <div className="space-y-3">
-                      <div>
-                        <label className="text-[10px] uppercase font-mono font-bold text-[#6B5B4D] tracking-wider">
-                          Card Number
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="4111 2222 3333 4444"
-                          defaultValue="•••• •••• •••• 8492"
-                          className="mt-1 h-9 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="text-[10px] uppercase font-mono font-bold text-[#6B5B4D] tracking-wider">
-                            Expiry
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="MM/YY"
-                            defaultValue="12/28"
-                            className="mt-1 h-9 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[10px] uppercase font-mono font-bold text-[#6B5B4D] tracking-wider">
-                            CVV
-                          </label>
-                          <input
-                            type="password"
-                            placeholder="•••"
-                            defaultValue="123"
-                            className="mt-1 h-9 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  <p className="text-xs text-[#6B5B4D] leading-relaxed">
+                    Your payment is processed by Razorpay. The payment window shows the final
+                    amount before you pay. Nothing is charged until you complete it.
+                  </p>
 
                   {errorMessage && (
-                    <div className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 font-medium">
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 font-medium"
+                    >
                       {errorMessage}
                     </div>
                   )}
 
-                  {/* Submit Action */}
                   <Button
                     type="button"
                     disabled={isProcessing}
@@ -365,20 +262,26 @@ export function MemberPaymentCheckout({
                     {isProcessing ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Recording payment request...
+                        Opening secure payment...
                       </>
                     ) : (
                       <>
-                        <Sparkles className="mr-1.5 h-4 w-4" />
-                        Request Renewal Payment of ₹{price.toLocaleString()}
+                        <CreditCard className="mr-1.5 h-4 w-4" />
+                        {price
+                          ? `Pay ₹${price.toLocaleString()} securely`
+                          : "Continue to secure payment"}
                       </>
                     )}
                   </Button>
 
                   <div className="flex items-center justify-center gap-1.5 text-[10px] text-[#6B5B4D] pt-1">
                     <ShieldCheck className="h-3 w-3 text-emerald-700" />
-                    <span>Your plan activates only after the gym confirms the payment.</span>
+                    <span>Your plan activates only after the payment is confirmed.</span>
                   </div>
+
+                  <p className="text-center text-[10px] text-[#6B5B4D]">
+                    Online payment is not available? Pay at the front desk.
+                  </p>
                 </div>
               )}
             </div>

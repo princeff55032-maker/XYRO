@@ -151,6 +151,19 @@ export async function renewMemberPlanOnlineAction(params?: {
 
     const now = new Date();
 
+    // Online renewal needs a configured provider. Without keys we cannot take a
+    // payment, so refuse before creating any rows and never show a fake screen.
+    const { isRazorpayConfigured, createRazorpayOrder, getRazorpayKeyId } = await import(
+      "@/lib/payments/razorpay"
+    );
+
+    if (!isRazorpayConfigured()) {
+      return {
+        ok: false,
+        error: "Online payment is not set up. Pay at the front desk.",
+      };
+    }
+
     // Reuse a recent unpaid request so a double click cannot make many rows.
     const existingPending = await prisma.payment.findFirst({
       where: {
@@ -239,44 +252,37 @@ export async function renewMemberPlanOnlineAction(params?: {
       },
     });
 
-    // When the provider is configured, open a real checkout for this payment.
-    // The amount and the order id come from the server only.
-    let checkout: RazorpayCheckout | undefined;
-    const { isRazorpayConfigured, createRazorpayOrder, getRazorpayKeyId } = await import(
-      "@/lib/payments/razorpay"
-    );
+    // Open a real checkout for this payment. The amount and the order id come
+    // from the server only; the browser never decides what to charge.
+    const order = await createRazorpayOrder({
+      amountInRupees: Number(plan.price),
+      receipt: paymentId,
+      notes: { paymentId, planId: plan.id, memberId: member.id },
+    });
 
-    if (isRazorpayConfigured()) {
-      const order = await createRazorpayOrder({
-        amountInRupees: Number(plan.price),
-        receipt: paymentId,
-        notes: { paymentId, planId: plan.id, memberId: member.id },
-      });
-
-      if (!order.ok) {
-        return { ok: false as const, error: order.error };
-      }
-
-      await prisma.payment.update({
-        where: { id: paymentId },
-        data: { transactionId: order.order.id },
-      });
-      transactionId = order.order.id;
-
-      const gym = await prisma.gym.findUnique({
-        where: { id: member.gymId },
-        select: { name: true },
-      });
-
-      checkout = {
-        keyId: getRazorpayKeyId() as string,
-        orderId: order.order.id,
-        amount: order.order.amount,
-        currency: order.order.currency,
-        gymName: gym?.name || "XYRO Gym",
-        description: `Renewal — ${plan.name}`,
-      };
+    if (!order.ok) {
+      return { ok: false as const, error: order.error };
     }
+
+    await prisma.payment.update({
+      where: { id: paymentId },
+      data: { transactionId: order.order.id },
+    });
+    transactionId = order.order.id;
+
+    const gym = await prisma.gym.findUnique({
+      where: { id: member.gymId },
+      select: { name: true },
+    });
+
+    const checkout: RazorpayCheckout = {
+      keyId: getRazorpayKeyId() as string,
+      orderId: order.order.id,
+      amount: order.order.amount,
+      currency: order.order.currency,
+      gymName: gym?.name || "XYRO Gym",
+      description: `Renewal — ${plan.name}`,
+    };
 
     return {
       ok: true,

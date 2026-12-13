@@ -7,14 +7,20 @@ const session = vi.hoisted(() => ({
 const db = vi.hoisted(() => ({
   member: { findUnique: vi.fn() },
   membershipPlan: { findFirst: vi.fn() },
-  payment: { findFirst: vi.fn(), create: vi.fn() },
+  payment: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
   notification: { create: vi.fn() },
   membership: { create: vi.fn() },
+  gym: { findUnique: vi.fn() },
   $transaction: vi.fn(),
 }));
 
 const sendMemberInvoiceEmail = vi.hoisted(() => vi.fn());
 const logAuditEvent = vi.hoisted(() => vi.fn());
+const razorpay = vi.hoisted(() => ({
+  configured: true,
+  keyId: "rzp_test_key",
+  createOrder: vi.fn(),
+}));
 
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn(async () => ({
@@ -25,6 +31,11 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/db", () => ({ default: db }));
 vi.mock("@/lib/invoice-email", () => ({ sendMemberInvoiceEmail }));
 vi.mock("@/lib/audit", () => ({ logAuditEvent }));
+vi.mock("@/lib/payments/razorpay", () => ({
+  isRazorpayConfigured: () => razorpay.configured,
+  getRazorpayKeyId: () => razorpay.keyId,
+  createRazorpayOrder: razorpay.createOrder,
+}));
 
 import { renewMemberPlanOnlineAction } from "@/app/(member)/member/actions";
 
@@ -58,17 +69,27 @@ beforeEach(() => {
   db.membershipPlan.findFirst.mockReset();
   db.payment.findFirst.mockReset();
   db.payment.create.mockReset();
+  db.payment.update.mockReset();
   db.notification.create.mockReset();
   db.membership.create.mockReset();
+  db.gym.findUnique.mockReset();
   db.$transaction.mockReset();
   sendMemberInvoiceEmail.mockReset();
   logAuditEvent.mockReset();
+  razorpay.configured = true;
+  razorpay.createOrder.mockReset();
+  razorpay.createOrder.mockResolvedValue({
+    ok: true,
+    order: { id: "order_test_1", amount: 150000, currency: "INR" },
+  });
 
   db.member.findUnique.mockResolvedValue(member);
   db.payment.findFirst.mockResolvedValue(null);
   db.membership.create.mockResolvedValue({ id: "membership_pending_1", status: "PENDING" });
   db.payment.create.mockResolvedValue({ id: "payment_pending_1" });
   db.notification.create.mockResolvedValue({ id: "notif_1" });
+  db.payment.update.mockResolvedValue({ id: "payment_pending_1" });
+  db.gym.findUnique.mockResolvedValue({ name: "Iron Forge" });
   db.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
     fn({ membership: { create: db.membership.create }, payment: { create: db.payment.create } })
   );
@@ -150,6 +171,20 @@ describe("member online renewal", () => {
     expect(created.data.status).toBe("PENDING");
     // The paid period would start after the current plan ends, not before.
     expect(created.data.startDate.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("rejects online renewal when the provider is not set up", async () => {
+    razorpay.configured = false;
+
+    const result = await renewMemberPlanOnlineAction();
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBe("Online payment is not set up. Pay at the front desk.");
+    expect(db.payment.findFirst).not.toHaveBeenCalled();
+    expect(db.payment.create).not.toHaveBeenCalled();
+    expect(db.membership.create).not.toHaveBeenCalled();
+    expect(razorpay.createOrder).not.toHaveBeenCalled();
   });
 
   it("rejects a request without a session", async () => {
