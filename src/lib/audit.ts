@@ -1,5 +1,6 @@
 import prisma from "@/lib/db";
 import { headers } from "next/headers";
+import { getClientIp } from "@/lib/ratelimit";
 
 export type AuditEvent = {
   gymId?: string | null;
@@ -25,6 +26,29 @@ const SENSITIVE_KEYS = new Set([
   "refreshtoken",
   "accesstoken",
   "clientsecret",
+  // Personal data. Keep it out of audit records.
+  "phone",
+  "phonenumber",
+  "mobile",
+  "address",
+  "streetaddress",
+  "pincode",
+  "postalcode",
+  "gstin",
+  "gstnumber",
+  "pan",
+  "pannumber",
+  "aadhaar",
+  "aadhaarnumber",
+  "ifsc",
+  "bankaccount",
+  "bankaccountnumber",
+  "accountnumber",
+  "cardnumber",
+  "cvv",
+  "upi",
+  "dateofbirth",
+  "dob",
 ]);
 
 function sanitizeMetadata(obj: unknown): unknown {
@@ -53,17 +77,16 @@ export async function logAuditEvent(event: AuditEvent): Promise<void> {
     let clientIp = event.ipAddress;
     let clientUa = event.userAgent;
 
-    if (!clientIp || !clientUa) {
+    if (!clientIp) {
+      // The shared helper reads only trusted proxy headers, so a caller
+      // cannot fake the address with a made-up x-forwarded-for value.
+      clientIp = await getClientIp();
+    }
+
+    if (!clientUa) {
       try {
         const headerList = await headers();
-        clientIp =
-          clientIp ||
-          headerList.get("x-vercel-proxied-for")?.split(",")[0]?.trim() ||
-          headerList.get("cf-connecting-ip") ||
-          headerList.get("x-real-ip") ||
-          headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-          null;
-        clientUa = clientUa || headerList.get("user-agent") || null;
+        clientUa = headerList.get("user-agent") || null;
       } catch {
         // Headers may not be available in non-request contexts
       }

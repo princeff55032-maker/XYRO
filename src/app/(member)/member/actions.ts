@@ -3,7 +3,8 @@
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { generateMemberQrToken } from "@/lib/qr-token";
-import { sendMemberInvoiceEmail } from "@/lib/invoice-email";
+import { checkRateLimit } from "@/lib/ratelimit";
+import type { RazorpayCheckout } from "@/lib/payments/razorpay";
 
 export type QrPassActionResult =
   | {
@@ -86,10 +87,14 @@ export async function getSignedMemberQrPassAction(): Promise<QrPassActionResult>
 export type OnlineRenewalResult =
   | {
       ok: true;
+      status: "PENDING";
       planName: string;
-      newEndDate: string;
       amount: number;
+      paymentId: string;
       transactionId: string;
+      message: string;
+      /** Present only when the payment provider is configured. */
+      checkout?: RazorpayCheckout;
     }
   | {
       ok: false;
@@ -98,7 +103,7 @@ export type OnlineRenewalResult =
 
 /**
  * Server Action for online member renewal.
- * Automatically extends membership and records PAID transaction in the ledger.
+ * It records a PENDING request only. A verified payment webhook activates it.
  */
 export async function renewMemberPlanOnlineAction(params?: {
   planId?: string;
@@ -126,6 +131,16 @@ export async function renewMemberPlanOnlineAction(params?: {
       return { ok: false, error: "Active member account not found." };
     }
 
+    // A member may try a few times. This stops scripts and stuck retry loops.
+    const limit = await checkRateLimit(`renew:${member.id}`, 5, 15 * 60);
+    if (!limit.success) {
+      const minutes = Math.max(1, Math.ceil(limit.retryAfterSeconds / 60));
+      return {
+        ok: false,
+        error: `Too many renewal attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+      };
+    }
+
     // Determine target plan
     let plan = null;
     if (params?.planId) {
@@ -146,86 +161,172 @@ export async function renewMemberPlanOnlineAction(params?: {
     }
 
     const now = new Date();
-    const transactionId = `TXN-${Math.floor(100000 + Math.random() * 900000)}`;
 
-    const result = await prisma.$transaction(async (tx) => {
-      const existing = member.memberships[0];
-      const startDate = existing && existing.endDate > now ? existing.endDate : now;
-      const endDate = new Date(startDate.getTime() + plan.durationDays * 86400000);
+    // Online renewal needs a configured provider. Without keys we cannot take a
+    // payment, so refuse before creating any rows and never show a fake screen.
+    const { isRazorpayConfigured, createRazorpayOrder, getRazorpayKeyId } = await import(
+      "@/lib/payments/razorpay"
+    );
 
-      const membership = await tx.membership.create({
-        data: {
-          gymId: member.gymId,
-          memberId: member.id,
-          planId: plan.id,
-          status: "ACTIVE",
-          startDate,
-          endDate,
-          daysRemaining: Math.max(0, Math.ceil((endDate.getTime() - now.getTime()) / 86400000)),
-          autoRenew: false,
-        },
-      });
+    if (!isRazorpayConfigured()) {
+      return {
+        ok: false,
+        error: "Online payment is not set up. Pay at the front desk.",
+      };
+    }
 
-      // Automatically record in Payment Ledger
-      const payment = await tx.payment.create({
-        data: {
-          gymId: member.gymId,
-          memberId: member.id,
-          membershipId: membership.id,
-          amount: plan.price,
-          tax: 0,
-          discount: 0,
-          totalAmount: plan.price,
-          status: "PAID",
-          method: "ONLINE",
-          paidAt: now,
-          transactionId,
-          notes: `Online Self-Renewal — ${plan.name} (${params?.paymentMethod || "UPI/Online"})`,
-        },
-      });
-
-      // Create Notification for Member
-      await tx.notification.create({
-        data: {
-          gymId: member.gymId,
-          userId: member.userId,
-          type: "PAYMENT_RECEIVED",
-          title: "Membership Renewed Successfully",
-          message: `Your subscription to ${plan.name} has been renewed until ${endDate.toLocaleDateString()}. Recorded payment: ₹${plan.price.toLocaleString()}.`,
-        },
-      });
-
-      return { membership, paymentId: payment.id, endDate };
+    // Reuse a recent unpaid request so a double click cannot make many rows.
+    const existingPending = await prisma.payment.findFirst({
+      where: {
+        gymId: member.gymId,
+        memberId: member.id,
+        method: "ONLINE",
+        status: "PENDING",
+        createdAt: { gte: new Date(now.getTime() - 15 * 60 * 1000) },
+      },
+      orderBy: { createdAt: "desc" },
     });
 
-    sendMemberInvoiceEmail({
-      gymId: member.gymId,
-      memberId: member.id,
-      paymentId: result.paymentId,
-      membershipId: result.membership.id,
-    }).catch((err) => console.error("[Invoice Email Error]:", err));
+    let paymentId: string;
+    let transactionId: string;
+    let membershipId: string | null = null;
+
+    if (existingPending) {
+      paymentId = existingPending.id;
+      membershipId = existingPending.membershipId;
+      transactionId =
+        existingPending.transactionId || `TXN-${Date.now().toString(36).toUpperCase()}`;
+    } else {
+      transactionId = `TXN-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+
+      const latest = member.memberships[0];
+      const plannedStart = latest && latest.endDate > now ? latest.endDate : now;
+
+      // SECURITY: record a request only. The membership stays PENDING (so it
+      // grants no access) and the payment stays PENDING until a verified
+      // provider callback marks it PAID.
+      const pending = await prisma.$transaction(async (tx) => {
+        const membership = await tx.membership.create({
+          data: {
+            gymId: member.gymId,
+            memberId: member.id,
+            planId: plan.id,
+            status: "PENDING",
+            startDate: plannedStart,
+            endDate: plannedStart,
+            daysRemaining: 0,
+            autoRenew: false,
+          },
+        });
+
+        const payment = await tx.payment.create({
+          data: {
+            gymId: member.gymId,
+            memberId: member.id,
+            membershipId: membership.id,
+            amount: plan.price,
+            tax: 0,
+            discount: 0,
+            totalAmount: plan.price,
+            status: "PENDING",
+            method: "ONLINE",
+            transactionId,
+            notes: `Online self-renewal request — ${plan.name} (${params?.paymentMethod || "UPI/Online"}). Awaiting verified payment.`,
+          },
+        });
+
+        return { paymentId: payment.id, membershipId: membership.id };
+      });
+      paymentId = pending.paymentId;
+      membershipId = pending.membershipId;
+    }
+
+    await prisma.notification.create({
+      data: {
+        gymId: member.gymId,
+        userId: member.userId,
+        type: "PAYMENT_REMINDER",
+        title: "Renewal payment pending",
+        message: `Your request to renew ${plan.name} (₹${Number(plan.price).toLocaleString("en-IN")}) is recorded. Your plan stays the same until the gym confirms the payment.`,
+      },
+    });
 
     const { logAuditEvent } = await import("@/lib/audit");
     await logAuditEvent({
       userId: member.userId,
       gymId: member.gymId,
-      action: "MEMBERSHIP_RENEW_ONLINE",
-      resource: "membership",
-      resourceId: result.membership.id,
+      action: "MEMBERSHIP_RENEWAL_REQUESTED",
+      resource: "payment",
+      resourceId: paymentId,
       metadata: {
         planName: plan.name,
         amount: plan.price,
         transactionId,
-        validUntil: result.endDate.toISOString(),
+        status: "PENDING",
       },
     });
 
+    // Open a real checkout for this payment. The amount and the order id come
+    // from the server only; the browser never decides what to charge.
+    const order = await createRazorpayOrder({
+      amountInRupees: Number(plan.price),
+      receipt: paymentId,
+      notes: { paymentId, planId: plan.id, memberId: member.id },
+    });
+
+    if (!order.ok) {
+      // No provider order means no way to pay. Close the request so it does
+      // not sit in the staff queue as if money were coming.
+      await prisma.$transaction(async (tx) => {
+        await tx.payment.updateMany({
+          where: { id: paymentId, status: "PENDING" },
+          data: {
+            status: "FAILED",
+            notes: "The payment provider did not create an order. No charge was made.",
+          },
+        });
+
+        if (membershipId) {
+          await tx.membership.updateMany({
+            where: { id: membershipId, status: "PENDING" },
+            data: { status: "CANCELLED" },
+          });
+        }
+      });
+
+      return { ok: false as const, error: order.error };
+    }
+
+    await prisma.payment.update({
+      where: { id: paymentId },
+      data: { transactionId: order.order.id },
+    });
+    transactionId = order.order.id;
+
+    const gym = await prisma.gym.findUnique({
+      where: { id: member.gymId },
+      select: { name: true },
+    });
+
+    const checkout: RazorpayCheckout = {
+      keyId: getRazorpayKeyId() as string,
+      orderId: order.order.id,
+      amount: order.order.amount,
+      currency: order.order.currency,
+      gymName: gym?.name || "XYRO Gym",
+      description: `Renewal — ${plan.name}`,
+    };
+
     return {
       ok: true,
+      status: "PENDING",
       planName: plan.name,
-      newEndDate: result.endDate.toISOString(),
-      amount: plan.price,
+      amount: Number(plan.price),
+      paymentId,
       transactionId,
+      checkout,
+      message:
+        "Payment request recorded. Your plan stays the same until the gym confirms the payment.",
     };
   } catch (error) {
     console.error("Failed to renew member plan online:", error);

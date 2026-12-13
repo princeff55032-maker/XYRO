@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { SettingsClient } from "./settings-client";
 import type { Prisma } from "@prisma/client";
@@ -26,7 +26,7 @@ export const metadata = {
 };
 
 export default async function SettingsPage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("settings.manage");
   const gymId = session.user.gymId!;
 
   let gym: GymRow | null = null;
@@ -109,7 +109,7 @@ export default async function SettingsPage() {
         <p className="font-display text-lg font-bold text-[#33281E]">
           Workspace not found
         </p>
-        <p className="max-w-sm text-xs text-[#8C7A6B]">
+        <p className="max-w-sm text-xs text-[#6B5B4D]">
           Your current gym profile could not be retrieved. Please try logging in again.
         </p>
       </div>
@@ -120,7 +120,9 @@ export default async function SettingsPage() {
     <SettingsClient
       gym={gym}
       settings={gym.settings}
-      subscription={gym.subscription}
+      subscription={
+        gym.subscription ? { ...gym.subscription, price: Number(gym.subscription.price) } : null
+      }
       staff={staff}
       auditLogs={auditLogs}
       stats={{

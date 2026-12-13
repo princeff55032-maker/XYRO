@@ -93,7 +93,7 @@ export default async function TrainerPortalPage() {
         <p className="font-display text-xl font-bold text-[#33281E]">
           Trainer Profile Not Found
         </p>
-        <p className="max-w-sm text-xs text-[#8C7A6B]">
+        <p className="max-w-sm text-xs text-[#6B5B4D]">
           Your account is not registered as a trainer in any gym workspace.
         </p>
       </div>
@@ -168,7 +168,7 @@ export default async function TrainerPortalPage() {
                 Active Trainer
               </Badge>
             </div>
-            <p className="mt-2 max-w-xl text-xs text-[#8C7A6B]">
+            <p className="mt-2 max-w-xl text-xs text-[#6B5B4D]">
               Welcome to your Trainer Portal. Author customized workout splits and design macro-balanced nutrition diets exclusively for your assigned athletes.
             </p>
           </div>
@@ -178,7 +178,7 @@ export default async function TrainerPortalPage() {
               {getInitials(trainer.user.name)}
             </div>
             <div>
-              <p className="text-xs text-[#8C7A6B]">Assigned Gym</p>
+              <p className="text-xs text-[#6B5B4D]">Assigned Gym</p>
               <p className="font-bold text-sm text-[#33281E]">{trainer.gym.name}</p>
               <p className="font-mono text-[10px] font-bold text-[#8B5E34]">
                 {trainer.gym.gymCode}
@@ -192,7 +192,7 @@ export default async function TrainerPortalPage() {
       <div className="grid gap-5 sm:grid-cols-3">
         <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
               Assigned Clients
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B5E34]/10 text-[#8B5E34]">
@@ -202,12 +202,12 @@ export default async function TrainerPortalPage() {
           <p className="mt-3 font-display text-3xl font-bold text-[#33281E]">
             {formattedAssignedMembers.length}
           </p>
-          <p className="mt-1 text-xs text-[#8C7A6B]">Members in your coaching roster</p>
+          <p className="mt-1 text-xs text-[#6B5B4D]">Members in your coaching roster</p>
         </div>
 
         <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
               Active Workout Plans
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-800">
@@ -217,12 +217,12 @@ export default async function TrainerPortalPage() {
           <p className="mt-3 font-display text-3xl font-bold text-[#8B5E34]">
             {activeWorkoutsCount}
           </p>
-          <p className="mt-1 text-xs text-[#8C7A6B]">Clients with active workout splits</p>
+          <p className="mt-1 text-xs text-[#6B5B4D]">Clients with active workout splits</p>
         </div>
 
         <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
               Active Diet Charts
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
@@ -232,7 +232,7 @@ export default async function TrainerPortalPage() {
           <p className="mt-3 font-display text-3xl font-bold text-[#33281E]">
             {activeDietsCount}
           </p>
-          <p className="mt-1 text-xs text-[#8C7A6B]">Clients on active meal protocols</p>
+          <p className="mt-1 text-xs text-[#6B5B4D]">Clients on active meal protocols</p>
         </div>
       </div>
 

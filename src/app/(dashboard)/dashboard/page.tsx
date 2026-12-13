@@ -20,6 +20,21 @@ import { Badge } from "@/components/ui/badge";
 
 export const metadata = { title: "Overview" };
 
+type DashboardStats = {
+  gym_name: string | null;
+  gym_code: string | null;
+  active_members: number;
+  total_members: number;
+  new_members: number;
+  month_revenue: number;
+  today_revenue: number;
+  today_checkins: number;
+  inside_now: number;
+  overdue_members: number;
+};
+
+type DailyRevenue = { day: string; revenue: number };
+
 export default async function DashboardPage() {
   const session = await requireTenant();
   const gymId = session.user.gymId;
@@ -32,6 +47,7 @@ export default async function DashboardPage() {
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+  const seriesStart = new Date(todayStart.getTime() - 13 * 86400000);
 
   let gym: { name: string; gymCode: string } | null = null;
   let activeMembers = 0;
@@ -63,65 +79,40 @@ export default async function DashboardPage() {
   const days: { day: string; revenue: number }[] = [];
 
   try {
-    const [
-      gymRes,
-      activeMembersRes,
-      totalMembersRes,
-      newMembersThisMonthRes,
-      monthRevenueRes,
-      todayRevenueRes,
-      todayCheckinsRes,
-      currentlyInsideRes,
-      expiringSoonRes,
-      overdueMembersRes,
-      recentMembersRes,
-      recentPaymentsRes,
-      payments14dRes,
-    ] = await Promise.all([
-      prisma.gym.findUnique({ where: { id: gymId }, select: { name: true, gymCode: true } }),
-      prisma.member.count({ where: { gymId, isActive: true, deletedAt: null } }),
-      prisma.member.count({ where: { gymId, deletedAt: null } }),
-      prisma.member.count({
-        where: { gymId, deletedAt: null, createdAt: { gte: monthStart } },
-      }),
-      prisma.payment.aggregate({
-        where: {
-          gymId,
-          status: "PAID",
-          paidAt: { gte: monthStart },
-        },
-        _sum: { totalAmount: true },
-      }),
-      prisma.payment.aggregate({
-        where: {
-          gymId,
-          status: "PAID",
-          paidAt: { gte: todayStart },
-        },
-        _sum: { totalAmount: true },
-      }),
-      prisma.attendance.count({
-        where: {
-          gymId,
-          date: { gte: todayStart },
-        },
-      }),
-      prisma.attendance.count({
-        where: {
-          gymId,
-          date: { gte: todayStart },
-          checkIn: { gte: twoHoursAgo },
-          checkOut: null,
-        },
-      }),
+    // Run the three query groups in parallel so they cost one round trip.
+    const [statsRows, dailyRevenue, lists] = await Promise.all([
+      // 1. One aggregate query for the counters and the gym header.
+      prisma.$queryRaw<DashboardStats[]>`
+      SELECT
+        (SELECT "name" FROM "gyms" WHERE "id" = ${gymId}) AS gym_name,
+        (SELECT "gymCode" FROM "gyms" WHERE "id" = ${gymId}) AS gym_code,
+        (SELECT COUNT(*) FROM "members" WHERE "gymId" = ${gymId} AND "isActive" = true AND "deletedAt" IS NULL)::int AS active_members,
+        (SELECT COUNT(*) FROM "members" WHERE "gymId" = ${gymId} AND "deletedAt" IS NULL)::int AS total_members,
+        (SELECT COUNT(*) FROM "members" WHERE "gymId" = ${gymId} AND "deletedAt" IS NULL AND "createdAt" >= ${monthStart})::int AS new_members,
+        (SELECT COALESCE(SUM("totalAmount"), 0) FROM "payments" WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${monthStart})::float8 AS month_revenue,
+        (SELECT COALESCE(SUM("totalAmount"), 0) FROM "payments" WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${todayStart})::float8 AS today_revenue,
+        (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart})::int AS today_checkins,
+        (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart} AND "checkIn" >= ${twoHoursAgo} AND "checkOut" IS NULL)::int AS inside_now,
+        (SELECT COUNT(*) FROM "memberships" WHERE "gymId" = ${gymId} AND "status" = 'EXPIRED')::int AS overdue_members
+      `,
+
+      // 2. One grouped query for the 14-day revenue chart.
+      prisma.$queryRaw<DailyRevenue[]>`
+      SELECT to_char(date_trunc('day', "paidAt"), 'YYYY-MM-DD') AS day,
+             COALESCE(SUM("totalAmount"), 0)::float8 AS revenue
+      FROM "payments"
+      WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${seriesStart}
+      GROUP BY 1
+      ORDER BY 1
+      `,
+
+      // 3. The three small lists in one round trip.
+      prisma.$transaction([
       prisma.membership.findMany({
         where: {
           gymId,
           status: "ACTIVE",
-          endDate: {
-            gte: now,
-            lte: new Date(Date.now() + 7 * 86400000),
-          },
+          endDate: { gte: now, lte: new Date(Date.now() + 7 * 86400000) },
         },
         include: {
           member: { include: { user: { select: { name: true, email: true, phone: true } } } },
@@ -129,12 +120,6 @@ export default async function DashboardPage() {
         },
         orderBy: { endDate: "asc" },
         take: 6,
-      }),
-      prisma.membership.count({
-        where: {
-          gymId,
-          status: "EXPIRED",
-        },
       }),
       prisma.member.findMany({
         where: { gymId, deletedAt: null },
@@ -148,39 +133,41 @@ export default async function DashboardPage() {
         orderBy: { paidAt: "desc" },
         take: 5,
       }),
-      prisma.payment.findMany({
-        where: {
-          gymId,
-          status: "PAID",
-          paidAt: { gte: new Date(Date.now() - 13 * 86400000) },
-        },
-        select: { totalAmount: true, paidAt: true },
-      }),
+      ]),
     ]);
 
-    gym = gymRes;
-    activeMembers = activeMembersRes;
-    totalMembers = totalMembersRes;
-    newMembersThisMonth = newMembersThisMonthRes;
-    monthlyInflow = monthRevenueRes?._sum?.totalAmount ?? 0;
-    todayInflow = todayRevenueRes?._sum?.totalAmount ?? 0;
-    todayCheckins = todayCheckinsRes;
-    currentlyInside = currentlyInsideRes;
-    expiringSoon = expiringSoonRes || [];
-    overdueMembers = overdueMembersRes;
-    recentMembers = recentMembersRes || [];
-    recentPayments = recentPaymentsRes || [];
+    const stats = statsRows[0];
+    const [expiringSoonRes, recentMembersRes, recentPaymentsRes] = lists;
 
-    // 14-Day revenue series
+    if (stats) {
+      gym = { name: stats.gym_name || "Gym Workspace", gymCode: stats.gym_code || "XYRO-001" };
+      activeMembers = Number(stats.active_members);
+      totalMembers = Number(stats.total_members);
+      newMembersThisMonth = Number(stats.new_members);
+      monthlyInflow = Number(stats.month_revenue);
+      todayInflow = Number(stats.today_revenue);
+      todayCheckins = Number(stats.today_checkins);
+      currentlyInside = Number(stats.inside_now);
+      overdueMembers = Number(stats.overdue_members);
+    }
+
+    expiringSoon = expiringSoonRes;
+    recentMembers = recentMembersRes;
+    recentPayments = recentPaymentsRes.map((payment) => ({
+      ...payment,
+      totalAmount: Number(payment.totalAmount),
+    }));
+
+    const revenueByDay = new Map(dailyRevenue.map((row) => [row.day, Number(row.revenue)]));
     for (let i = 13; i >= 0; i--) {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - i);
-      const next = new Date(d.getTime() + 86400000);
-      const sum = (payments14dRes || [])
-        .filter((p) => p.paidAt && p.paidAt >= d && p.paidAt < next)
-        .reduce((acc, p) => acc + (p.totalAmount || 0), 0);
-      days.push({ day: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }), revenue: sum });
+      const d = new Date(todayStart.getTime() - i * 86400000);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+        d.getDate()
+      ).padStart(2, "0")}`;
+      days.push({
+        day: d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+        revenue: revenueByDay.get(key) ?? 0,
+      });
     }
   } catch (err) {
     console.error("[DashboardPage Data Load Error]:", err);
@@ -199,7 +186,7 @@ export default async function DashboardPage() {
               {gym?.gymCode || session.user.gymCode || "XYRO-001"}
             </span>
           </div>
-          <p className="text-xs text-[#8C7A6B] mt-0.5">
+          <p className="text-xs text-[#6B5B4D] mt-0.5">
             Real-time business outcomes and management console for {gym?.name || "Gym Workspace"}.
           </p>
         </div>
@@ -264,7 +251,7 @@ export default async function DashboardPage() {
               <h2 className="font-mono text-xs font-bold text-[#8B5E34] uppercase tracking-widest">
                 Revenue Trajectory (14-Day Inflow)
               </h2>
-              <p className="text-[11px] text-[#8C7A6B] mt-0.5">Daily recorded receipts &amp; renewals</p>
+              <p className="text-[11px] text-[#6B5B4D] mt-0.5">Daily recorded receipts &amp; renewals</p>
             </div>
             <Link
               href="/payments"
@@ -287,7 +274,7 @@ export default async function DashboardPage() {
 
           {expiringSoon.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-xs text-[#8C7A6B]">No active plans expiring within 7 days.</p>
+              <p className="text-xs text-[#6B5B4D]">No active plans expiring within 7 days.</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -300,7 +287,7 @@ export default async function DashboardPage() {
                     <p className="truncate text-xs font-bold text-[#33281E]">
                       {m.member?.user?.name || "Member"}
                     </p>
-                    <p className="truncate font-mono text-[10px] text-[#8C7A6B]">{m.plan?.name || "Plan"}</p>
+                    <p className="truncate font-mono text-[10px] text-[#6B5B4D]">{m.plan?.name || "Plan"}</p>
                   </div>
                   <span className="shrink-0 font-mono text-[10px] font-bold text-[#8B5E34] bg-white px-2 py-0.5 rounded-full border border-[#E5D9C5]">
                     {formatDate(m.endDate)}
@@ -321,7 +308,7 @@ export default async function DashboardPage() {
               <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">
                 Recent Members Enrolled
               </h3>
-              <p className="text-[11px] text-[#8C7A6B] mt-0.5">Latest registrations across this workspace</p>
+              <p className="text-[11px] text-[#6B5B4D] mt-0.5">Latest registrations across this workspace</p>
             </div>
             <Link href="/members" className="text-xs text-[#8B5E34] font-semibold hover:underline">
               View All ({totalMembers})
@@ -330,13 +317,13 @@ export default async function DashboardPage() {
 
           <div className="divide-y divide-[#E5D9C5]">
             {recentMembers.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#8C7A6B]">No members enrolled yet.</p>
+              <p className="py-6 text-center text-xs text-[#6B5B4D]">No members enrolled yet.</p>
             ) : (
               recentMembers.map((m) => (
                 <div key={m.id} className="flex items-center justify-between py-2.5 text-xs">
                   <div>
                     <p className="font-bold text-[#33281E]">{m.user?.name || "Member"}</p>
-                    <p className="font-mono text-[11px] text-[#8C7A6B]">{m.user?.phone || m.user?.email || "—"}</p>
+                    <p className="font-mono text-[11px] text-[#6B5B4D]">{m.user?.phone || m.user?.email || "—"}</p>
                   </div>
                   <span className="font-mono text-[11px] text-[#8B5E34] bg-[#F9F8F6] px-2 py-0.5 rounded-md border border-[#E5D9C5]">
                     {m.memberId}
@@ -354,7 +341,7 @@ export default async function DashboardPage() {
               <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">
                 Recent Inflows &amp; Receipts
               </h3>
-              <p className="text-[11px] text-[#8C7A6B] mt-0.5">Verified payment collections</p>
+              <p className="text-[11px] text-[#6B5B4D] mt-0.5">Verified payment collections</p>
             </div>
             <Link href="/payments" className="text-xs text-[#8B5E34] font-semibold hover:underline">
               Ledger
@@ -363,13 +350,13 @@ export default async function DashboardPage() {
 
           <div className="divide-y divide-[#E5D9C5]">
             {recentPayments.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#8C7A6B]">No payment transactions recorded yet.</p>
+              <p className="py-6 text-center text-xs text-[#6B5B4D]">No payment transactions recorded yet.</p>
             ) : (
               recentPayments.map((p) => (
                 <div key={p.id} className="flex items-center justify-between py-2.5 text-xs">
                   <div>
                     <p className="font-bold text-[#33281E]">{p.member?.user?.name || "Direct Inflow / Guest"}</p>
-                    <p className="font-mono text-[11px] text-[#8C7A6B]">
+                    <p className="font-mono text-[11px] text-[#6B5B4D]">
                       {p.method} · {p.paidAt ? formatDate(p.paidAt) : "Recently"}
                     </p>
                   </div>

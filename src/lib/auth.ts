@@ -6,6 +6,7 @@ import prisma from "@/lib/db";
 import { getClientIp, checkRateLimit, resetRateLimit } from "@/lib/ratelimit";
 import { verifyLogin2faChallengeToken, verifyEmailOtp } from "@/lib/otp";
 import { getAuthSecret } from "@/lib/env";
+import { isSessionVersionStale } from "@/lib/session-version";
 import type { UserRole } from "@prisma/client";
 
 declare module "next-auth" {
@@ -35,6 +36,7 @@ declare module "next-auth" {
     gymId?: string | null;
     gymCode?: string | null;
     memberId?: string | null;
+    sessionVersion?: number;
   }
 }
 
@@ -398,6 +400,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               role: true,
               status: true,
               deletedAt: true,
+              sessionVersion: true,
               ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
               gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
               trainer: { select: { gymId: true, gym: { select: { gymCode: true } } } },
@@ -405,8 +408,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             },
           });
 
+          // A password change bumps sessionVersion. An older token is dead.
+          // The first request after sign-in has no version yet; the block
+          // below copies the current one into the token.
+          if (
+            dbUser &&
+            typeof token.sessionVersion === "number" &&
+            isSessionVersionStale(token.sessionVersion, dbUser.sessionVersion)
+          ) {
+            console.warn("[NextAuth JWT]: Session version is stale, sign-in required again.");
+            return null;
+          }
+
           if (dbUser && !dbUser.deletedAt && dbUser.status !== "DEACTIVATED" && dbUser.status !== "SUSPENDED") {
             token.role = dbUser.role;
+            token.sessionVersion = dbUser.sessionVersion;
             token.gymId =
               dbUser.ownedGyms[0]?.id ||
               dbUser.gymStaff[0]?.gymId ||

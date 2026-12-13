@@ -28,12 +28,12 @@ export function RevenueChart({
           <CartesianGrid stroke="#E5D9C5" vertical={false} strokeDasharray="3 3" />
           <XAxis
             dataKey="day"
-            tick={{ fill: "#8C7A6B", fontSize: 10, fontWeight: 600 }}
+            tick={{ fill: "#6B5B4D", fontSize: 10, fontWeight: 600 }}
             axisLine={{ stroke: "#E5D9C5" }}
             tickLine={false}
           />
           <YAxis
-            tick={{ fill: "#8C7A6B", fontSize: 10, fontWeight: 600 }}
+            tick={{ fill: "#6B5B4D", fontSize: 10, fontWeight: 600 }}
             axisLine={false}
             tickLine={false}
             width={50}

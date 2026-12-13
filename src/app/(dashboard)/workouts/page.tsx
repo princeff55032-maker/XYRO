@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { getGymSubscription } from "@/lib/subscriptions";
 import { PlanUpgradeGate } from "@/components/dashboard/plan-upgrade-gate";
@@ -27,7 +27,7 @@ type MemberRow = Prisma.MemberGetPayload<{
 export const metadata = { title: "Workouts & Diets" };
 
 export default async function WorkoutsPage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("workouts.manage");
   const gymId = session.user.gymId!;
 
   const { config } = await getGymSubscription(gymId);
@@ -40,7 +40,7 @@ export default async function WorkoutsPage() {
           <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">
             Workouts &amp; Nutrition Protocols
           </h1>
-          <p className="mt-1 text-xs text-[#8C7A6B]">
+          <p className="mt-1 text-xs text-[#6B5B4D]">
             Prescribe periodized workout routines, RPE intensity logs, and macronutrient diet plans.
           </p>
         </div>
@@ -106,7 +106,7 @@ export default async function WorkoutsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5D9C5] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">Workouts &amp; Nutrition Engines</h1>
-          <p className="mt-1 text-xs text-[#8C7A6B]">
+          <p className="mt-1 text-xs text-[#6B5B4D]">
             {workouts.length} strength &amp; hypertrophy plan{workouts.length === 1 ? "" : "s"} · {diets.length} macronutrient meal plan{diets.length === 1 ? "" : "s"}
           </p>
         </div>
@@ -121,7 +121,7 @@ export default async function WorkoutsPage() {
           <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">Workout Protocols (RPE &amp; Progressive Overload)</h2>
           {workouts.length === 0 ? (
             <div className="rounded-3xl border border-[#E5D9C5] bg-white p-8 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <p className="text-xs text-[#8C7A6B]">No workout protocols authored yet. Build your first training split.</p>
+              <p className="text-xs text-[#6B5B4D]">No workout protocols authored yet. Build your first training split.</p>
             </div>
           ) : (
             workouts.map((w) => (
@@ -129,14 +129,14 @@ export default async function WorkoutsPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate font-display text-base font-bold text-[#33281E]">{w.name}</h3>
-                    <p className="truncate text-xs font-medium text-[#8C7A6B]">
+                    <p className="truncate text-xs font-medium text-[#6B5B4D]">
                       {w.member?.user?.name || "Member"} {w.trainer?.user?.name ? `· ${w.trainer.user.name}` : ""} · {w._count.exercises} exercises
                     </p>
                   </div>
                   <Badge variant="default" className="font-mono text-[10px]">Active</Badge>
                 </div>
                 {w.description && (
-                  <p className="mt-2.5 text-xs leading-relaxed text-[#8C7A6B]">{w.description}</p>
+                  <p className="mt-2.5 text-xs leading-relaxed text-[#6B5B4D]">{w.description}</p>
                 )}
                 <p className="mt-3 font-mono text-[10px] font-medium text-[#8B5E34]">
                   Updated {formatDate(w.updatedAt)}
@@ -150,7 +150,7 @@ export default async function WorkoutsPage() {
           <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">Macronutrient &amp; Diet Engines</h2>
           {diets.length === 0 ? (
             <div className="rounded-3xl border border-[#E5D9C5] bg-white p-8 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <p className="text-xs text-[#8C7A6B]">No diet plans created yet. Author your first nutritional meal matrix.</p>
+              <p className="text-xs text-[#6B5B4D]">No diet plans created yet. Author your first nutritional meal matrix.</p>
             </div>
           ) : (
             diets.map((d) => (
@@ -158,14 +158,14 @@ export default async function WorkoutsPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate font-display text-base font-bold text-[#33281E]">{d.name}</h3>
-                    <p className="truncate text-xs font-medium text-[#8C7A6B]">
+                    <p className="truncate text-xs font-medium text-[#6B5B4D]">
                       {d.member?.user?.name || "Member"} · {d._count.meals} meals
                     </p>
                   </div>
                   <Badge variant="default" className="font-mono text-[10px]">Active</Badge>
                 </div>
                 {d.description && (
-                  <p className="mt-2.5 text-xs leading-relaxed text-[#8C7A6B]">{d.description}</p>
+                  <p className="mt-2.5 text-xs leading-relaxed text-[#6B5B4D]">{d.description}</p>
                 )}
                 <p className="mt-3 font-mono text-[10px] font-medium text-[#8B5E34]">
                   {d.totalCalories ? `${d.totalCalories} kcal/day · ` : ""}Updated {formatDate(d.updatedAt)}

@@ -149,7 +149,7 @@ function VerifyOtpContent() {
         <h1 className="mt-6 font-display text-2xl font-bold text-[#33281E]">
           Email Verified Successfully!
         </h1>
-        <p className="mt-2 text-sm text-[#8C7A6B]">
+        <p className="mt-2 text-sm text-[#6B5B4D]">
           Your account is now activated. Redirecting you to sign in...
         </p>
         <div className="mt-6 flex justify-center">
@@ -163,7 +163,7 @@ function VerifyOtpContent() {
     <div className="w-full max-w-md rounded-3xl border border-[#E5D9C5] bg-white p-8 md:p-10 shadow-[0_12px_40px_rgba(51,40,30,0.06)]">
       <Link
         href="/login"
-        className="inline-flex items-center gap-2 text-sm font-medium text-[#8C7A6B] transition-colors hover:text-[#8B5E34]"
+        className="inline-flex items-center gap-2 text-sm font-medium text-[#6B5B4D] transition-colors hover:text-[#8B5E34]"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to login
@@ -176,7 +176,7 @@ function VerifyOtpContent() {
         <h1 className="mt-4 font-display text-2xl font-bold text-[#33281E]">
           Verify Your Email
         </h1>
-        <p className="mt-2 text-sm text-[#8C7A6B]">
+        <p className="mt-2 text-sm text-[#6B5B4D]">
           We sent a 6-digit verification code to
         </p>
         <p className="font-semibold text-[#8B5E34] text-sm truncate">
@@ -230,7 +230,7 @@ function VerifyOtpContent() {
         {/* Resend Code Section */}
         <div className="text-center">
           {countdown > 0 ? (
-            <p className="text-xs text-[#8C7A6B]">
+            <p className="text-xs text-[#6B5B4D]">
               Resend code available in{" "}
               <strong className="font-mono text-[#33281E]">{countdown}s</strong>
             </p>

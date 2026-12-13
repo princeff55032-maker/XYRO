@@ -260,21 +260,21 @@ What topic would you like to explore? Choose a suggestion below or type your que
                     Online
                   </span>
                 </div>
-                <p className="text-[10px] text-[#8C7A6B]">XYRO Platform Assistant</p>
+                <p className="text-[10px] text-[#6B5B4D]">XYRO Platform Assistant</p>
               </div>
             </div>
 
             <div className="flex items-center gap-1">
               <button
                 onClick={handleReset}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
                 title="Reset Conversation"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => setIsOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
                 title="Close Chat"
               >
                 <X className="h-4 w-4" />
@@ -335,7 +335,7 @@ What topic would you like to explore? Choose a suggestion below or type your que
                     </div>
                   )}
                 </div>
-                <span className="mt-1 text-[9px] text-[#8C7A6B] px-1">
+                <span className="mt-1 text-[9px] text-[#6B5B4D] px-1">
                   {m.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </span>
               </div>
@@ -344,7 +344,7 @@ What topic would you like to explore? Choose a suggestion below or type your que
             {loading && (
               <div className="flex items-center gap-2 rounded-2xl bg-[#F9F8F6] border border-[#E5D9C5] px-4 py-3 w-fit text-xs text-[#8B5E34]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span className="text-[11px] text-[#8C7A6B]">Finding answers for you…</span>
+                <span className="text-[11px] text-[#6B5B4D]">Finding answers for you…</span>
               </div>
             )}
             <div ref={messagesEndRef} />
@@ -365,7 +365,7 @@ What topic would you like to explore? Choose a suggestion below or type your que
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask about gyms, members, billing, QR, etc..."
                 disabled={loading}
-                className="h-10 flex-1 rounded-xl border border-[#E5D9C5] bg-white px-3.5 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15 disabled:opacity-50"
+                className="h-10 flex-1 rounded-xl border border-[#E5D9C5] bg-white px-3.5 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15 disabled:opacity-50"
               />
               <button
                 type="submit"

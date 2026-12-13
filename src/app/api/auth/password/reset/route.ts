@@ -59,6 +59,8 @@ export async function POST(req: Request) {
     where: { id: user.id },
     data: {
       password: hashed,
+      // End sessions that were issued before the reset.
+      sessionVersion: { increment: 1 },
       resetToken: null,
       resetTokenExpires: null,
       forcePasswordChange: false,

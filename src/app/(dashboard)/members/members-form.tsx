@@ -9,7 +9,6 @@ import {
   Check,
   Copy,
   Sparkles,
-  MessageSquare,
 } from "lucide-react";
 import {
   Dialog,
@@ -116,13 +115,17 @@ export function AddMemberDialog({
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  const getWhatsAppShareUrl = () => {
-    if (!createdCredentials) return "#";
-    const cleanPhone = createdCredentials.phone.replace(/[^0-9]/g, "");
-    const msg = encodeURIComponent(
-      `🏋️ Hi ${createdCredentials.name}, welcome to ${createdCredentials.gymName}!\n\nHere are your XYRO Member Portal credentials:\n• Member ID: ${createdCredentials.memberId}\n• Email: ${createdCredentials.email}\n• Password: ${createdCredentials.password}\n• Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}/login\n\nLogin to view your touchless QR pass, workout plans, and membership details!`
+  const getShareMessage = () => {
+    if (!createdCredentials) return "";
+    return encodeURIComponent(
+      `🏋️ Hi ${createdCredentials.name}, welcome to ${createdCredentials.gymName}!\n\nHere are your XYRO Member Portal details:\n• Member ID: ${createdCredentials.memberId}\n• Email: ${createdCredentials.email}\n• Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}/login\n\nCheck your email for a link to set your password. Then log in to view your QR pass, workout plans, and membership details!`
     );
-    return `https://wa.me/${cleanPhone}?text=${msg}`;
+  };
+
+  const copyShareMessage = () => {
+    navigator.clipboard.writeText(decodeURIComponent(getShareMessage()));
+    setCopiedField("share");
+    setTimeout(() => setCopiedField(null), 2000);
   };
 
   const handleClose = (newOpen: boolean) => {
@@ -134,7 +137,7 @@ export function AddMemberDialog({
   };
 
   const inputCls =
-    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -155,21 +158,21 @@ export function AddMemberDialog({
               <DialogTitle className="mt-3 font-display text-xl font-bold text-[#33281E]">
                 Member Enrolled Successfully!
               </DialogTitle>
-              <DialogDescription className="mt-1 text-xs text-[#8C7A6B]">
-                Digital credentials generated. Send these credentials via WhatsApp or share them to allow portal login.
+              <DialogDescription className="mt-1 text-xs text-[#6B5B4D]">
+                Member created. A one-time link to set the portal password was sent to their email.
               </DialogDescription>
             </div>
 
             <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4 space-y-3.5">
               <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-2.5">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Member Name</span>
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">Member Name</span>
                 <span className="font-bold text-sm text-[#33281E]">
                   {createdCredentials.name}
                 </span>
               </div>
 
               <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-2.5">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Member ID</span>
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">Member ID</span>
                 <div className="flex items-center gap-2">
                   <Badge variant="default" className="font-mono text-xs">
                     {createdCredentials.memberId}
@@ -179,8 +182,9 @@ export function AddMemberDialog({
                     onClick={() =>
                       copyToClipboard(createdCredentials.memberId, "memberId")
                     }
-                    className="p-1 text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer"
+                    className="p-1 text-[#6B5B4D] hover:text-[#33281E] transition cursor-pointer"
                     title="Copy Member ID"
+                    aria-label="Copy member ID"
                   >
                     {copiedField === "memberId" ? (
                       <Check className="h-3.5 w-3.5 text-emerald-700" />
@@ -192,7 +196,7 @@ export function AddMemberDialog({
               </div>
 
               <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-2.5">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">Login Email</span>
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">Login Email</span>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xs text-[#33281E]">
                     {createdCredentials.email}
@@ -202,8 +206,9 @@ export function AddMemberDialog({
                     onClick={() =>
                       copyToClipboard(createdCredentials.email, "email")
                     }
-                    className="p-1 text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer"
+                    className="p-1 text-[#6B5B4D] hover:text-[#33281E] transition cursor-pointer"
                     title="Copy Email"
+                    aria-label="Copy login email"
                   >
                     {copiedField === "email" ? (
                       <Check className="h-3.5 w-3.5 text-emerald-700" />
@@ -214,42 +219,37 @@ export function AddMemberDialog({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-semibold text-[#8C7A6B]">
-                  Temporary Password
+              <div className="flex items-start justify-between gap-4">
+                <span className="text-xs font-mono font-semibold text-[#6B5B4D]">
+                  Password Setup
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[#8B5E34]">
-                    {createdCredentials.password}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      copyToClipboard(createdCredentials.password, "password")
-                    }
-                    className="p-1 text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer"
-                    title="Copy Password"
-                  >
-                    {copiedField === "password" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-700" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
+                <span
+                  className={
+                    createdCredentials.setupEmailSent
+                      ? "text-right text-xs font-semibold text-emerald-800"
+                      : "text-right text-xs font-semibold text-amber-800"
+                  }
+                >
+                  {createdCredentials.setupEmailSent
+                    ? "Setup link sent by email"
+                    : "Email not sent. Ask the member to use Forgot Password."}
+                </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-2.5 pt-1 sm:flex-row">
-              <a
-                href={getWhatsAppShareUrl()}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
+              <button
+                type="button"
+                onClick={copyShareMessage}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-2.5 text-xs font-bold text-[#33281E] hover:bg-[#F3EFEA] transition cursor-pointer"
               >
-                <MessageSquare className="h-4 w-4" />
-                <span>Send WhatsApp Welcome</span>
-              </a>
+                {copiedField === "share" ? (
+                  <Check className="h-4 w-4 text-emerald-700" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+                <span>{copiedField === "share" ? "Welcome message copied" : "Copy Welcome Message"}</span>
+              </button>
 
               <Button
                 variant="outline"
@@ -282,10 +282,11 @@ export function AddMemberDialog({
             <form onSubmit={onSubmit} className="grid gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-name" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Full Name *
                   </label>
                   <input
+                    id="member-name"
                     required
                     value={form.name}
                     onChange={(e) => set("name", e.target.value)}
@@ -294,10 +295,11 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-email" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Email Address *
                   </label>
                   <input
+                    id="member-email"
                     required
                     type="email"
                     value={form.email}
@@ -307,10 +309,11 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-phone" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Phone *
                   </label>
                   <input
+                    id="member-phone"
                     required
                     type="tel"
                     value={form.phone}
@@ -320,7 +323,7 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Gender
                   </label>
                   <Select
@@ -338,10 +341,11 @@ export function AddMemberDialog({
                   </Select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-dob" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Date of Birth
                   </label>
                   <input
+                    id="member-dob"
                     type="date"
                     value={form.dateOfBirth}
                     onChange={(e) => set("dateOfBirth", e.target.value)}
@@ -349,7 +353,7 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Preferred Time Slot
                   </label>
                   <Select
@@ -378,10 +382,11 @@ export function AddMemberDialog({
                   )}
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label htmlFor="member-address" className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Address
                   </label>
                   <input
+                    id="member-address"
                     value={form.address}
                     onChange={(e) => set("address", e.target.value)}
                     placeholder="Street, locality, city"
@@ -389,9 +394,9 @@ export function AddMemberDialog({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Membership Plan{" "}
-                    <span className="text-[#8C7A6B] font-normal">
+                    <span className="text-[#6B5B4D] font-normal">
                       (optional — activates immediately)
                     </span>
                   </label>
@@ -421,7 +426,7 @@ export function AddMemberDialog({
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] font-mono font-bold uppercase text-[#8C7A6B]">Discount Mode</label>
+                          <label className="text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">Discount Mode</label>
                           <Select
                             value={form.discountType}
                             onValueChange={(v) => set("discountType", v as "NONE" | "FIXED" | "PERCENTAGE")}
@@ -439,10 +444,11 @@ export function AddMemberDialog({
 
                         {form.discountType !== "NONE" && (
                           <div>
-                            <label className="text-[10px] font-mono font-bold uppercase text-[#8C7A6B]">
+                            <label htmlFor="member-discount" className="text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
                               {form.discountType === "PERCENTAGE" ? "Discount (%)" : "Discount (₹)"}
                             </label>
                             <input
+                              id="member-discount"
                               type="number"
                               step="any"
                               value={form.discountValue}
@@ -456,7 +462,7 @@ export function AddMemberDialog({
 
                       {form.discountType !== "NONE" && form.discountValue && (
                         <div className="flex items-center justify-between border-t border-[#E5D9C5] pt-2 text-xs font-mono">
-                          <span className="text-[#8C7A6B]">Net Payable Amount:</span>
+                          <span className="text-[#6B5B4D]">Net Payable Amount:</span>
                           <span className="font-bold text-emerald-800 text-sm">
                             {formatCurrency(
                               Math.max(

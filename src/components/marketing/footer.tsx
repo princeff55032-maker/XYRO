@@ -40,7 +40,7 @@ export function Footer() {
         <div className="grid gap-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div className="space-y-4">
             <Logo />
-            <p className="max-w-xs text-xs md:text-sm leading-relaxed text-[#8C7A6B]">
+            <p className="max-w-xs text-xs md:text-sm leading-relaxed text-[#6B5B4D]">
               The high-performance operating system for modern health gyms and fitness centers. Engineered with zero compromise.
             </p>
           </div>
@@ -55,7 +55,7 @@ export function Footer() {
                   <li key={l.label}>
                     <Link
                       href={l.href}
-                      className="text-xs text-[#8C7A6B] transition-colors duration-200 hover:text-[#8B5E34]"
+                      className="text-xs text-[#6B5B4D] transition-colors duration-200 hover:text-[#8B5E34]"
                     >
                       {l.label}
                     </Link>
@@ -67,10 +67,10 @@ export function Footer() {
         </div>
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-[#E5D9C5] pt-8 sm:flex-row">
-          <p className="text-xs text-[#8C7A6B]">
+          <p className="text-xs text-[#6B5B4D]">
             © {new Date().getFullYear()} XYRO Fitness Technologies Inc. All rights reserved.
           </p>
-          <div className="flex items-center gap-3 text-xs text-[#8C7A6B]">
+          <div className="flex items-center gap-3 text-xs text-[#6B5B4D]">
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-[#8B5E34]" />
               <span>SOC-2 Type II Certified Host</span>

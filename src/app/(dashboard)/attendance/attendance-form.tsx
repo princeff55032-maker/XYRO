@@ -61,7 +61,7 @@ export function CheckInDialog({ members }: { members: { id: string; label: strin
 
         <form onSubmit={onSubmit} className="grid gap-4">
           <div>
-            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Athlete *</label>
+            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Athlete *</label>
             <Select value={memberId || undefined} onValueChange={setMemberId}>
               <SelectTrigger><SelectValue placeholder="Select athlete" /></SelectTrigger>
               <SelectContent>

@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: "Privacy Policy — XYRO Gym Management Platform",
   description:
     "How XYRO Fitness Technologies collects, encrypts, processes, and safeguards gym facility data, member records, and biometric telemetry.",
+  alternates: { canonical: "/privacy" },
+  openGraph: { title: "Privacy Policy — XYRO", url: "/privacy" },
 };
 
 export default function PrivacyPage() {
@@ -25,7 +27,7 @@ export default function PrivacyPage() {
           <div className="flex items-center gap-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8C7A6B] hover:text-[#33281E] transition"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B5B4D] hover:text-[#33281E] transition"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Home</span>
@@ -55,7 +57,7 @@ export default function PrivacyPage() {
         <h1 className="mt-4 font-display text-3xl font-bold text-[#33281E] md:text-5xl">
           Privacy Policy
         </h1>
-        <p className="mt-3 text-sm text-[#8C7A6B]">
+        <p className="mt-3 text-sm text-[#6B5B4D]">
           Effective Date: {lastUpdated} · Version 2.4
         </p>
       </section>

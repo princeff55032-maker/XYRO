@@ -39,7 +39,7 @@ export function AddPlanDialog() {
   }
 
   const inputCls =
-    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -56,7 +56,7 @@ export function AddPlanDialog() {
             Create Membership Plan
           </DialogTitle>
           <DialogDescription>
-            Athletes can be assigned this tier on signup, upgrades, or automated WhatsApp renewal.
+            Members can be assigned this tier on signup, upgrade, or renewal.
           </DialogDescription>
         </DialogHeader>
 
@@ -69,19 +69,19 @@ export function AddPlanDialog() {
         <form onSubmit={onSubmit} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Plan Name *</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Plan Name *</label>
               <input required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Monthly Performance Pass" className={inputCls} />
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Duration (days) *</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Duration (days) *</label>
               <input required type="number" min={1} value={form.durationDays} onChange={(e) => setForm((f) => ({ ...f, durationDays: e.target.value }))} className={inputCls} />
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Price (₹) *</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Price (₹) *</label>
               <input required type="number" min={0} step="0.01" value={form.price} onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))} placeholder="2499" className={inputCls} />
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Freeze Days</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Freeze Days</label>
               <input type="number" min={0} value={form.freezeDays} onChange={(e) => setForm((f) => ({ ...f, freezeDays: e.target.value }))} className={inputCls} />
             </div>
             <div className="flex items-end gap-5 pb-1.5">
@@ -95,12 +95,12 @@ export function AddPlanDialog() {
               </label>
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Features <span className="text-[#8C7A6B] font-normal">(comma separated)</span></label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Features <span className="text-[#6B5B4D] font-normal">(comma separated)</span></label>
               <input value={form.features} onChange={(e) => setForm((f) => ({ ...f, features: e.target.value }))} placeholder="Sub-second turnstile, Locker, Progressive overload tracker" className={inputCls} />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Description</label>
-              <textarea value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} rows={2} placeholder="Full facility floor access with recovery zone and 2 guest passes" className="w-full rounded-xl border border-[#E5D9C5] bg-white px-3 py-2 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34]" />
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Description</label>
+              <textarea value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} rows={2} placeholder="Full facility floor access with recovery zone and 2 guest passes" className="w-full rounded-xl border border-[#E5D9C5] bg-white px-3 py-2 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34]" />
             </div>
           </div>
           <Button type="submit" disabled={loading} className="mt-1 btn-primary h-10 rounded-xl text-white font-bold">

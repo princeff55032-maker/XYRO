@@ -20,7 +20,7 @@ const keyOutcomes = [
   {
     label: "AUTO-FOLLOWUPS",
     title: "Zero Lapsed Dues",
-    subtext: "Automated WhatsApp sequences nudge members 7d, 3d, and 1d before expiry.",
+    subtext: "Automated email reminders nudge members 30d, 7d, 3d and 1d before expiry.",
     icon: BellRing,
   },
 ];
@@ -46,8 +46,8 @@ export function Hero() {
         </h1>
 
         {/* Outcome-oriented copywriting */}
-        <p className="mx-auto mt-6 max-w-2xl text-fluid-body leading-relaxed text-[#8C7A6B]">
-          Know exactly who walked into your gym with short-lived dynamic QR passes, collect member payments without messy spreadsheets, and automatically retain expiring athletes via WhatsApp.
+        <p className="mx-auto mt-6 max-w-2xl text-fluid-body leading-relaxed text-[#6B5B4D]">
+          Know exactly who walked into your gym with short-lived dynamic QR passes, collect member payments without messy spreadsheets, and keep expiring members informed with automatic email reminders.
         </p>
 
         {/* Action CTAs */}
@@ -68,7 +68,7 @@ export function Hero() {
         </div>
 
         {/* Trust Badges */}
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-6 text-xs text-[#8C7A6B]">
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-6 text-xs text-[#6B5B4D]">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-[#8B5E34]" />
             <span className="font-medium">Up to 50 Athletes Free Forever</span>
@@ -94,14 +94,14 @@ export function Hero() {
               >
                 <div className="flex items-center justify-between text-[#8B5E34]">
                   <Icon className="h-5 w-5" />
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#6B5B4D]">
                     {m.label}
                   </span>
                 </div>
                 <h3 className="mt-3 font-display text-base font-bold text-[#33281E]">
                   {m.title}
                 </h3>
-                <p className="mt-1 text-xs text-[#8C7A6B] leading-relaxed">
+                <p className="mt-1 text-xs text-[#6B5B4D] leading-relaxed">
                   {m.subtext}
                 </p>
               </div>

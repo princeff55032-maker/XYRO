@@ -2,6 +2,7 @@
 
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db";
+import { applyDiscount } from "@/lib/money";
 import { requireWorkspaceAuth } from "@/lib/tenant";
 import { requirePermission } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
@@ -12,6 +13,8 @@ import {
   paymentSchema,
   attendanceSchema,
   trainerSchema,
+  isManualPaymentMethod,
+  canStaffChangePaymentStatus,
 } from "@/lib/validations";
 import {
   assertMemberQuota,
@@ -21,6 +24,9 @@ import {
 } from "@/lib/subscriptions";
 import { createDeviceApiKey, rotateDeviceApiKey } from "@/lib/device-auth";
 import { sendMemberInvoiceEmail } from "@/lib/invoice-email";
+import { generateRandomPassword, sendAccountSetupEmail } from "@/lib/account-setup";
+import { getClientIp, checkRateLimit } from "@/lib/ratelimit";
+import { leadSchema } from "@/lib/validations";
 
 export type ActionResult<T = unknown> = {
   ok: boolean;
@@ -33,18 +39,20 @@ export type MemberCredentials = {
   memberId: string;
   email: string;
   phone: string;
-  password: string;
   gymName: string;
   gymCode: string;
+  setupEmailSent: boolean;
+  setupEmailError?: string;
 };
 
 export type TrainerCredentials = {
   name: string;
   email: string;
   phone: string;
-  password: string;
   gymName: string;
   gymCode: string;
+  setupEmailSent: boolean;
+  setupEmailError?: string;
 };
 
 function message(e: unknown): string {
@@ -127,10 +135,11 @@ export async function addMemberAction(input: {
 
     const memberCount = await prisma.member.count({ where: { gymId: gym.id } });
     const memberId = generateMemberId(gym.gymCode, memberCount + 1);
-    const rawPassword = `${data.phone.replace(/[^0-9]/g, "").slice(-4)}@xyro` || `${data.phone}@xyro`;
-    const passwordHash = await bcrypt.hash(rawPassword, 10);
+    // Random password. The member sets a real password from the emailed invite link.
+    const passwordHash = await bcrypt.hash(generateRandomPassword(), 10);
 
     let createdMemberId: string = "";
+    let createdUserId: string = "";
     let createdPaymentId: string | undefined;
     let createdMembershipId: string | undefined;
 
@@ -143,8 +152,10 @@ export async function addMemberAction(input: {
           password: passwordHash,
           role: "CUSTOMER",
           status: "ACTIVE",
+          forcePasswordChange: true,
         },
       });
+      createdUserId = user.id;
 
       const member = await tx.member.create({
         data: {
@@ -179,16 +190,12 @@ export async function addMemberAction(input: {
         });
         createdMembershipId = membership.id;
 
-        // Compute discount
-        const basePrice = plan.price;
-        let discountAmount = 0;
-        if (data.discountType === "PERCENTAGE" && data.discountValue) {
-          discountAmount = (basePrice * Math.min(100, Math.max(0, data.discountValue))) / 100;
-        } else if (data.discountType === "FIXED" && data.discountValue) {
-          discountAmount = Math.min(basePrice, Math.max(0, data.discountValue));
-        }
-        discountAmount = Math.round(discountAmount * 100) / 100;
-        const totalAmount = Math.max(0, Math.round((basePrice - discountAmount) * 100) / 100);
+        // One rounding step, in the shared money helper.
+        const {
+          base: basePrice,
+          discount: discountAmount,
+          total: totalAmount,
+        } = applyDiscount(Number(plan.price), data.discountType, data.discountValue);
 
         const payment = await tx.payment.create({
           data: {
@@ -227,6 +234,13 @@ export async function addMemberAction(input: {
       }).catch((err) => console.error("[Invoice Email Error]:", err));
     }
 
+    const setup = await sendAccountSetupEmail({
+      userId: createdUserId,
+      email: data.email,
+      name: data.name,
+      gymName: gym.name,
+    });
+
     return {
       ok: true,
       data: {
@@ -234,9 +248,10 @@ export async function addMemberAction(input: {
         memberId,
         email: data.email,
         phone: data.phone,
-        password: rawPassword,
         gymName: gym.name,
         gymCode: gym.gymCode,
+        setupEmailSent: setup.sent,
+        setupEmailError: setup.error,
       },
     };
   } catch (e) {
@@ -464,8 +479,8 @@ export async function importGymDataAction(
       try {
         currentMemberCount++;
         const memberId = generateMemberId(gym.gymCode, currentMemberCount);
-        const rawPassword = `${cleanPhone.replace(/[^0-9]/g, "").slice(-4)}@xyro` || `${cleanPhone}@xyro`;
-        const passwordHash = await bcrypt.hash(rawPassword, 10);
+        const passwordHash = await bcrypt.hash(generateRandomPassword(), 10);
+        let newUserId: string | null = null;
 
         await prisma.$transaction(async (tx) => {
           let user = existingUser;
@@ -478,8 +493,10 @@ export async function importGymDataAction(
                 password: passwordHash,
                 role: "CUSTOMER",
                 status: "ACTIVE",
+                forcePasswordChange: true,
               },
             });
+            newUserId = user.id;
           }
 
           const member = await tx.member.create({
@@ -554,6 +571,15 @@ export async function importGymDataAction(
           }
         });
 
+        if (newUserId) {
+          await sendAccountSetupEmail({
+            userId: newUserId,
+            email: cleanEmail,
+            name: row.name.trim(),
+            gymName: gym.name,
+          });
+        }
+
         imported++;
       } catch (err) {
         errors.push({
@@ -614,15 +640,11 @@ export async function assignPlanToMemberAction(input: {
     });
     if (!plan) return { ok: false, error: "Membership plan not found or inactive" };
 
-    const basePrice = plan.price;
-    let discountAmount = 0;
-    if (input.discountType === "PERCENTAGE" && input.discountValue) {
-      discountAmount = (basePrice * Math.min(100, Math.max(0, input.discountValue))) / 100;
-    } else if (input.discountType === "FIXED" && input.discountValue) {
-      discountAmount = Math.min(basePrice, Math.max(0, input.discountValue));
-    }
-    discountAmount = Math.round(discountAmount * 100) / 100;
-    const totalAmount = Math.max(0, Math.round((basePrice - discountAmount) * 100) / 100);
+    const {
+      base: basePrice,
+      discount: discountAmount,
+      total: totalAmount,
+    } = applyDiscount(Number(plan.price), input.discountType, input.discountValue);
 
     let createdPaymentId: string | undefined;
     let createdMembershipId: string | undefined;
@@ -880,6 +902,15 @@ export async function recordPaymentAction(input: {
     );
     requirePermission(ctx, "payments.create");
 
+    // Only the member checkout and the signed webhook may record an online
+    // payment. A staff form cannot mark money as received without the provider.
+    if (!isManualPaymentMethod(input.method)) {
+      return {
+        ok: false,
+        error: "Online payments are recorded only by the payment provider.",
+      };
+    }
+
     const parsed = paymentSchema.safeParse({
       memberId: input.memberId,
       amount: Number(input.amount),
@@ -993,6 +1024,20 @@ export async function updatePaymentAction(input: {
       where: { id: input.paymentId, gymId: ctx.gym.id },
     });
     if (!payment) return { ok: false, error: "Payment record not found" };
+
+    if (!isManualPaymentMethod(input.method)) {
+      return {
+        ok: false,
+        error: "Online payments are recorded only by the payment provider.",
+      };
+    }
+
+    if (!canStaffChangePaymentStatus(payment.method, payment.status, input.status)) {
+      return {
+        ok: false,
+        error: "An online payment is closed only by the provider webhook.",
+      };
+    }
 
     const amountNum = Number(input.amount);
     if (isNaN(amountNum) || amountNum < 0) {
@@ -1196,6 +1241,8 @@ export async function recordAttendanceAction(input: {
       { requireEmailVerified: true }
     );
 
+    requirePermission(ctx, "access_control.manage");
+
     const parsed = attendanceSchema.safeParse({
       memberId: input.memberId,
       method: input.method ?? "MANUAL",
@@ -1276,8 +1323,7 @@ export async function addTrainerAction(input: {
     const phoneTaken = await prisma.user.findFirst({ where: { phone: data.phone } });
     if (phoneTaken) return { ok: false, error: "A user with this phone number already exists" };
 
-    const rawPassword = `${data.phone.replace(/[^0-9]/g, "").slice(-4)}@xyro` || `${data.phone}@xyro`;
-    const passwordHash = await bcrypt.hash(rawPassword, 10);
+    const passwordHash = await bcrypt.hash(generateRandomPassword(), 10);
 
     const user = await prisma.user.create({
       data: {
@@ -1287,6 +1333,7 @@ export async function addTrainerAction(input: {
         password: passwordHash,
         role: "TRAINER",
         status: "ACTIVE",
+        forcePasswordChange: true,
       },
     });
 
@@ -1309,15 +1356,23 @@ export async function addTrainerAction(input: {
       metadata: { name: data.name, email: data.email },
     });
 
+    const setup = await sendAccountSetupEmail({
+      userId: user.id,
+      email: data.email,
+      name: data.name,
+      gymName: ctx.gym.name,
+    });
+
     return {
       ok: true,
       data: {
         name: data.name,
         email: data.email,
         phone: data.phone,
-        password: rawPassword,
         gymName: ctx.gym.name,
         gymCode: ctx.gym.gymCode,
+        setupEmailSent: setup.sent,
+        setupEmailError: setup.error,
       },
     };
   } catch (e) {
@@ -1707,7 +1762,6 @@ export async function updateGymPreferencesAction(input: {
   closingTime?: string;
   workingDays?: string[];
   enableQrCheckin?: boolean;
-  enableWhatsapp?: boolean;
   enableEmail?: boolean;
   enableSms?: boolean;
   expiryReminder30Days?: boolean;
@@ -1723,10 +1777,6 @@ export async function updateGymPreferencesAction(input: {
       { requireEmailVerified: true }
     );
     requirePermission(ctx, "settings.manage");
-
-    if (input.enableWhatsapp) {
-      await assertPlanFeature(ctx.gym.id, "whatsapp_automations");
-    }
 
     await prisma.gymSettings.upsert({
       where: { gymId: ctx.gym.id },
@@ -1771,6 +1821,7 @@ export async function addClassAction(input: {
       ["GYM_OWNER", "GYM_ADMIN", "SUPER_ADMIN"],
       { requireEmailVerified: true }
     );
+    requirePermission(ctx, "classes.manage");
     await assertPlanFeature(ctx.gym.id, "group_classes");
 
     if (!input.name || !input.dayOfWeek || !input.startTime || !input.endTime) {
@@ -1804,10 +1855,21 @@ export async function deleteClassAction(id: string): Promise<ActionResult> {
       { requireEmailVerified: true }
     );
 
+    requirePermission(ctx, "classes.manage");
+
     const gymClass = await prisma.gymClass.findFirst({
       where: { id, gymId: ctx.gym.id },
     });
     if (!gymClass) return { ok: false, error: "Class not found" };
+
+    await logAuditEvent({
+      userId: ctx.user.id,
+      gymId: ctx.gym.id,
+      action: "CLASS_DELETE",
+      resource: "gym_class",
+      resourceId: id,
+      metadata: { name: gymClass.name },
+    });
 
     await prisma.gymClass.delete({ where: { id } });
     return { ok: true };
@@ -1821,7 +1883,7 @@ export async function deleteClassAction(id: string): Promise<ActionResult> {
 /* ------------------------------------------------------------------ */
 
 export async function createLeadAction(input: {
-  gymId?: string;
+  gymCode?: string;
   name: string;
   email?: string;
   phone: string;
@@ -1830,30 +1892,59 @@ export async function createLeadAction(input: {
   trialDate?: string;
 }): Promise<ActionResult> {
   try {
-    let gymId = input.gymId;
+    let gymId: string;
+    let source = "WEBSITE_TRIAL";
 
-    if (!gymId) {
+    if (input.gymCode) {
+      // Public trial form: rate limit per IP and resolve the gym on the server.
+      const ip = await getClientIp();
+      const rl = await checkRateLimit(`lead:${ip}`, 5, 10 * 60);
+      if (!rl.success) {
+        return {
+          ok: false,
+          error: `Too many trial requests. Please wait ${Math.ceil(rl.retryAfterSeconds / 60)} minute(s) and try again.`,
+        };
+      }
+
+      const gym = await prisma.gym.findFirst({
+        where: { gymCode: input.gymCode.trim().toUpperCase(), deletedAt: null },
+        select: { id: true },
+      });
+      if (!gym) return { ok: false, error: "This gym could not be found." };
+      gymId = gym.id;
+    } else {
       const ctx = await requireWorkspaceAuth(
         ["GYM_OWNER", "GYM_ADMIN", "RECEPTIONIST", "SUPER_ADMIN"],
-        { requireEmailVerified: false }
+        { requireEmailVerified: true }
       );
+      requirePermission(ctx, "leads.manage");
       gymId = ctx.gym.id;
+      if (input.source) source = input.source;
     }
 
-    if (!input.name || !input.phone) {
-      return { ok: false, error: "Name and phone number are required." };
+    const parsed = leadSchema.safeParse({
+      name: input.name,
+      email: input.email || undefined,
+      phone: input.phone,
+      source,
+      notes: input.notes || undefined,
+      trialDate: input.trialDate || undefined,
+    });
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid lead details" };
     }
+    const data = parsed.data;
 
     await prisma.lead.create({
       data: {
         gymId,
-        name: input.name.trim(),
-        email: input.email?.trim() || null,
-        phone: input.phone.trim(),
-        source: input.source || "WEBSITE_TRIAL",
+        name: data.name,
+        email: data.email || null,
+        phone: data.phone,
+        source: data.source,
         status: "NEW",
-        trialDate: input.trialDate ? new Date(input.trialDate) : null,
-        notes: input.notes?.trim() || null,
+        trialDate: data.trialDate ? new Date(data.trialDate) : null,
+        notes: data.notes || null,
       },
     });
 
@@ -1873,6 +1964,8 @@ export async function updateLeadStatusAction(
       ["GYM_OWNER", "GYM_ADMIN", "RECEPTIONIST", "SUPER_ADMIN"],
       { requireEmailVerified: true }
     );
+
+    requirePermission(ctx, "leads.manage");
 
     const lead = await prisma.lead.findFirst({ where: { id, gymId: ctx.gym.id } });
     if (!lead) return { ok: false, error: "Lead not found" };
@@ -1900,6 +1993,8 @@ export async function convertLeadToMemberAction(input: {
       ["GYM_OWNER", "GYM_ADMIN", "SUPER_ADMIN"],
       { requireEmailVerified: true }
     );
+
+    requirePermission(ctx, "leads.manage");
 
     const lead = await prisma.lead.findFirst({
       where: { id: input.leadId, gymId: ctx.gym.id },

@@ -107,7 +107,13 @@ assert("Formula @SUM(A1:A10) neutralized with leading quote", escapeCsvCell("@SU
 assert("Normal text preserved normally", escapeCsvCell("Prince Gupta") === `"Prince Gupta"`);
 
 // TEST 6: Rate Limiter Whitelist Strict Equality
-const OWNER_WHITELIST = new Set(["prince@xyro.com", "admin@xyro.fitness"]);
+// The whitelist is configuration, not a hardcoded address list.
+const OWNER_WHITELIST = new Set(
+  (process.env.PLATFORM_OWNER_EMAILS || "owner@example.test,admin@example.test")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean)
+);
 function isOwnerWhitelisted(identifier) {
   if (!identifier) return false;
   const parts = identifier.toLowerCase().split(":");
@@ -115,9 +121,9 @@ function isOwnerWhitelisted(identifier) {
   return OWNER_WHITELIST.has(candidate);
 }
 
-assert("Platform owner email recognized strictly", isOwnerWhitelisted("login:127.0.0.1:prince@xyro.com") === true);
-assert("Platform admin email recognized strictly", isOwnerWhitelisted("login:127.0.0.1:admin@xyro.fitness") === true);
-assert("Attacker containing 'prince' as substring BLOCKED from whitelist", isOwnerWhitelisted("login:127.0.0.1:attacker_prince_fake@gmail.com") === false);
+assert("Platform owner email recognized strictly", isOwnerWhitelisted("login:127.0.0.1:owner@example.test") === true);
+assert("Platform admin email recognized strictly", isOwnerWhitelisted("login:127.0.0.1:admin@example.test") === true);
+assert("Attacker containing 'owner' as substring BLOCKED from whitelist", isOwnerWhitelisted("login:127.0.0.1:attacker_owner_fake@gmail.com") === false);
 assert("Random user BLOCKED from whitelist", isOwnerWhitelisted("login:127.0.0.1:user@example.com") === false);
 
 console.log(`\n=========================================`);

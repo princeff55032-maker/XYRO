@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireTenant } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { Sidebar } from "./sidebar";
@@ -15,6 +16,15 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const session = await requireTenant();
+
+  // Staff with a temporary password must set a new one before using the app.
+  const account = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { forcePasswordChange: true },
+  });
+  if (account?.forcePasswordChange) {
+    redirect("/change-password");
+  }
 
   let gym: { name: string; gymCode: string } | null = null;
   if (session?.user?.gymId) {
@@ -48,13 +58,13 @@ export default async function DashboardLayout({
 
         {/* Dense Native Workspace Content Area */}
         <main className="flex-1 overflow-y-auto bg-[#F9F8F6] p-4 md:p-6 pb-20 md:pb-8 select-text">
-          <LiveRefresh intervalMs={10000} />
+          <LiveRefresh />
           {children}
         </main>
       </div>
 
       {/* Mobile Bottom Navigation for Gym Owners */}
-      <MobileBottomNav />
+      <MobileBottomNav userRole={session.user.role} />
     </div>
   );
 }

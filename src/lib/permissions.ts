@@ -133,6 +133,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "audit_logs.view",
   ],
   RECEPTIONIST: [
+    "analytics.view",
     "members.view",
     "members.create",
     "members.edit",

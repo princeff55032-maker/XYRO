@@ -37,7 +37,7 @@ import {
   voidPaymentAction,
   sendPaymentInvoiceEmailAction,
 } from "../actions";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, invoiceNumberFor } from "@/lib/utils";
 
 export function RecordPaymentDialog({
   members,
@@ -84,7 +84,7 @@ export function RecordPaymentDialog({
   }
 
   const inputCls =
-    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -113,7 +113,7 @@ export function RecordPaymentDialog({
 
         <form onSubmit={onSubmit} className="grid gap-4">
           <div>
-            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
               Member *
             </label>
             <Select
@@ -134,7 +134,7 @@ export function RecordPaymentDialog({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Amount (₹) *
               </label>
               <input
@@ -149,7 +149,7 @@ export function RecordPaymentDialog({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Payment Method
               </label>
               <Select
@@ -164,16 +164,13 @@ export function RecordPaymentDialog({
                   <SelectItem value="UPI">UPI Dynamic Link</SelectItem>
                   <SelectItem value="CARD">Debit / Credit Card</SelectItem>
                   <SelectItem value="BANK_TRANSFER">NEFT / Bank Transfer</SelectItem>
-                  <SelectItem value="ONLINE">Online Portal</SelectItem>
-                  <SelectItem value="STRIPE">Stripe Gateway</SelectItem>
-                  <SelectItem value="CRYPTO">Crypto (USDT / Web3)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
           <div>
-            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
-              Renew / Assign Plan <span className="text-[#8C7A6B] font-normal">(optional)</span>
+            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
+              Renew / Assign Plan <span className="text-[#6B5B4D] font-normal">(optional)</span>
             </label>
             <Select
               value={form.planId || undefined}
@@ -192,7 +189,7 @@ export function RecordPaymentDialog({
             </Select>
           </div>
           <div>
-            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
               Notes
             </label>
             <input
@@ -342,7 +339,7 @@ export function ModifyPaymentDialog({
   };
 
   const inputCls =
-    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
 
   return (
     <>
@@ -369,7 +366,7 @@ export function ModifyPaymentDialog({
             </DialogTitle>
             <DialogDescription className="text-left">
               Member: <strong className="text-[#33281E]">{payment.memberName}</strong> · Record ID:{" "}
-              <span className="font-mono">{payment.id.slice(-6).toUpperCase()}</span>
+              <span className="font-mono">{invoiceNumberFor(payment.id)}</span>
             </DialogDescription>
           </DialogHeader>
 
@@ -483,7 +480,7 @@ export function ModifyPaymentDialog({
           {viewMode === "edit" && (
             <form onSubmit={onSubmit} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Member
                 </label>
                 <input
@@ -495,7 +492,7 @@ export function ModifyPaymentDialog({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Amount (₹) *
                   </label>
                   <input
@@ -510,7 +507,7 @@ export function ModifyPaymentDialog({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Payment Method
                   </label>
                   <Select
@@ -525,9 +522,6 @@ export function ModifyPaymentDialog({
                       <SelectItem value="UPI">UPI Dynamic Link</SelectItem>
                       <SelectItem value="CARD">Debit / Credit Card</SelectItem>
                       <SelectItem value="BANK_TRANSFER">NEFT / Bank Transfer</SelectItem>
-                      <SelectItem value="ONLINE">Online Portal</SelectItem>
-                      <SelectItem value="STRIPE">Stripe Gateway</SelectItem>
-                      <SelectItem value="CRYPTO">Crypto (USDT / Web3)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -535,7 +529,7 @@ export function ModifyPaymentDialog({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Status
                   </label>
                   <Select
@@ -556,7 +550,7 @@ export function ModifyPaymentDialog({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                  <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                     Payment Date
                   </label>
                   <input
@@ -569,7 +563,7 @@ export function ModifyPaymentDialog({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                   Notes / Reference ID
                 </label>
                 <input
@@ -579,6 +573,13 @@ export function ModifyPaymentDialog({
                   className={inputCls}
                 />
               </div>
+
+              {payment.method === "ONLINE" && (
+                <p className="rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-2 text-[11px] text-[#6B5B4D]">
+                  This payment came from the online provider. Only the provider webhook can
+                  close it. You can still refund or void it.
+                </p>
+              )}
 
               <div className="flex items-center justify-between border-t border-[#E5D9C5] pt-4 mt-2">
                 <div className="flex items-center gap-2">
@@ -614,13 +615,13 @@ export function ModifyPaymentDialog({
                     type="button"
                     variant="outline"
                     onClick={() => setOpen(false)}
-                    className="h-9 px-4 text-xs font-semibold text-[#8C7A6B]"
+                    className="h-9 px-4 text-xs font-semibold text-[#6B5B4D]"
                   >
                     Cancel
                   </Button>
                   <Button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || payment.method === "ONLINE"}
                     className="btn-primary h-9 px-5 text-xs font-bold text-white rounded-xl cursor-pointer"
                   >
                     {loading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}

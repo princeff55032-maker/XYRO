@@ -16,7 +16,6 @@ import {
   Mail,
   Phone,
   Smartphone,
-  MessageSquare,
   QrCode,
   AlertCircle,
   CheckCircle2,
@@ -66,7 +65,6 @@ interface SettingsClientProps {
     openingTime: string;
     closingTime: string;
     enableQrCheckin: boolean;
-    enableWhatsapp: boolean;
     enableEmail: boolean;
     enableSms: boolean;
     expiryReminder30Days: boolean;
@@ -198,7 +196,6 @@ export function SettingsClient({
       "SAT",
     ],
     enableQrCheckin: initialSettings?.enableQrCheckin ?? true,
-    enableWhatsapp: initialSettings?.enableWhatsapp ?? false,
     enableEmail: initialSettings?.enableEmail ?? true,
     enableSms: initialSettings?.enableSms ?? false,
     expiryReminder30Days: initialSettings?.expiryReminder30Days ?? true,
@@ -217,7 +214,7 @@ export function SettingsClient({
   const [enterpriseForm, setEnterpriseForm] = useState({
     branches: "2-5",
     phone: gym.phone || "",
-    features: ["Biometrics & Turnstiles", "Multi-Branch Sync"],
+    features: ["Dedicated onboarding", "Priority support"],
     notes: "",
   });
 
@@ -309,8 +306,8 @@ export function SettingsClient({
   };
 
   const inputCls =
-    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3.5 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
-  const labelCls = "mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider";
+    "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3.5 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+  const labelCls = "mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider";
 
   return (
     <div className="space-y-8">
@@ -329,8 +326,8 @@ export function SettingsClient({
                 {gym.status}
               </Badge>
             </div>
-            <p className="mt-2 max-w-xl text-xs text-[#8C7A6B]">
-              Configure your health club profile, operational schedules, automated WhatsApp renewal sequences,
+            <p className="mt-2 max-w-xl text-xs text-[#6B5B4D]">
+              Configure your health club profile, operational schedules, automated email renewal reminders,
               and subscription tier.
             </p>
           </div>
@@ -341,7 +338,7 @@ export function SettingsClient({
               {getInitials(gym.name)}
             </div>
             <div>
-              <p className="font-mono text-[10px] font-bold text-[#8C7A6B] uppercase tracking-wider">Gym Code Identifier</p>
+              <p className="font-mono text-[10px] font-bold text-[#6B5B4D] uppercase tracking-wider">Gym Code Identifier</p>
               <div className="mt-0.5 flex items-center gap-2">
                 <span className="font-mono text-sm font-bold text-[#8B5E34]">
                   {gym.gymCode}
@@ -349,7 +346,7 @@ export function SettingsClient({
                 <button
                   type="button"
                   onClick={copyGymCode}
-                  className="rounded-lg border border-[#E5D9C5] bg-white p-1.5 text-[#8C7A6B] transition hover:bg-[#F3EFEA] hover:text-[#33281E] cursor-pointer"
+                  className="rounded-lg border border-[#E5D9C5] bg-white p-1.5 text-[#6B5B4D] transition hover:bg-[#F3EFEA] hover:text-[#33281E] cursor-pointer"
                   title="Copy Gym Code"
                 >
                   {copiedCode ? (
@@ -393,42 +390,42 @@ export function SettingsClient({
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 rounded-2xl border border-[#E5D9C5] bg-[#F3EFEA] p-1.5">
           <TabsTrigger
             value="profile"
-            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#8C7A6B] font-mono"
+            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#6B5B4D] font-mono"
           >
             <Building2 className="h-3.5 w-3.5" />
             Club Profile
           </TabsTrigger>
           <TabsTrigger
             value="operations"
-            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#8C7A6B] font-mono"
+            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#6B5B4D] font-mono"
           >
             <Clock className="h-3.5 w-3.5" />
             Operations &amp; Timings
           </TabsTrigger>
           <TabsTrigger
             value="automations"
-            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#8C7A6B] font-mono"
+            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#6B5B4D] font-mono"
           >
             <BellRing className="h-3.5 w-3.5" />
-            Automations &amp; WhatsApp
+            Automations &amp; Alerts
           </TabsTrigger>
           <TabsTrigger
             value="subscription"
-            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#8C7A6B] font-mono"
+            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#6B5B4D] font-mono"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Plan &amp; License
           </TabsTrigger>
           <TabsTrigger
             value="team"
-            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#8C7A6B] font-mono"
+            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#6B5B4D] font-mono"
           >
             <Users className="h-3.5 w-3.5" />
             Staff Roles ({staff.length + 1})
           </TabsTrigger>
           <TabsTrigger
             value="audit"
-            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#8C7A6B] font-mono"
+            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition data-[state=active]:bg-white data-[state=active]:text-[#8B5E34] data-[state=active]:shadow-xs text-[#6B5B4D] font-mono"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             Security &amp; Audit Logs ({auditLogs.length})
@@ -444,7 +441,7 @@ export function SettingsClient({
                   <h3 className="font-display text-base font-bold text-[#33281E]">
                     General Information
                   </h3>
-                  <p className="text-xs text-[#8C7A6B] mt-0.5">
+                  <p className="text-xs text-[#6B5B4D] mt-0.5">
                     This info appears on member invoices, receipts, and communication.
                   </p>
                 </div>
@@ -466,7 +463,7 @@ export function SettingsClient({
                   <div>
                     <label className={labelCls}>Official Contact Email *</label>
                     <div className="relative">
-                      <Mail className="absolute left-3.5 top-3 h-4 w-4 text-[#8C7A6B]" />
+                      <Mail className="absolute left-3.5 top-3 h-4 w-4 text-[#6B5B4D]" />
                       <input
                         required
                         type="email"
@@ -483,7 +480,7 @@ export function SettingsClient({
                   <div>
                     <label className={labelCls}>Official Phone Number *</label>
                     <div className="relative">
-                      <Phone className="absolute left-3.5 top-3 h-4 w-4 text-[#8C7A6B]" />
+                      <Phone className="absolute left-3.5 top-3 h-4 w-4 text-[#6B5B4D]" />
                       <input
                         required
                         type="tel"
@@ -500,7 +497,7 @@ export function SettingsClient({
                   <div className="sm:col-span-2">
                     <label className={labelCls}>Physical Street Address</label>
                     <div className="relative">
-                      <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-[#8C7A6B]" />
+                      <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-[#6B5B4D]" />
                       <input
                         value={profile.address}
                         onChange={(e) =>
@@ -569,7 +566,7 @@ export function SettingsClient({
                         setProfile((p) => ({ ...p, description: e.target.value }))
                       }
                       placeholder="State-of-the-art strength and conditioning facility offering personal training, sauna, and crossfit."
-                      className="w-full rounded-xl border border-[#E5D9C5] bg-white p-3.5 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
+                      className="w-full rounded-xl border border-[#E5D9C5] bg-white p-3.5 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
                     />
                   </div>
                 </div>
@@ -591,37 +588,37 @@ export function SettingsClient({
                 </h4>
                 <div className="mt-4 space-y-3.5 text-xs">
                   <div className="flex justify-between border-b border-[#E5D9C5] pb-2.5">
-                    <span className="text-[#8C7A6B]">Slug Handle</span>
+                    <span className="text-[#6B5B4D]">Slug Handle</span>
                     <span className="font-mono text-xs font-bold text-[#8B5E34]">
                       @{gym.slug}
                     </span>
                   </div>
                   <div className="flex justify-between border-b border-[#E5D9C5] pb-2.5">
-                    <span className="text-[#8C7A6B]">Workspace Code</span>
+                    <span className="text-[#6B5B4D]">Workspace Code</span>
                     <span className="font-mono text-xs font-bold text-[#33281E]">
                       {gym.gymCode}
                     </span>
                   </div>
                   <div className="flex justify-between border-b border-[#E5D9C5] pb-2.5">
-                    <span className="text-[#8C7A6B]">Created On</span>
+                    <span className="text-[#6B5B4D]">Created On</span>
                     <span className="text-xs text-[#33281E]">
                       {formatDate(gym.createdAt)}
                     </span>
                   </div>
                   <div className="flex justify-between border-b border-[#E5D9C5] pb-2.5">
-                    <span className="text-[#8C7A6B]">Active Members</span>
+                    <span className="text-[#6B5B4D]">Active Members</span>
                     <span className="font-semibold text-[#33281E]">
                       {stats.totalMembers}
                     </span>
                   </div>
                   <div className="flex justify-between border-b border-[#E5D9C5] pb-2.5">
-                    <span className="text-[#8C7A6B]">Active Trainers</span>
+                    <span className="text-[#6B5B4D]">Active Trainers</span>
                     <span className="font-semibold text-[#33281E]">
                       {stats.totalTrainers}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#8C7A6B]">Membership Plans</span>
+                    <span className="text-[#6B5B4D]">Membership Plans</span>
                     <span className="font-semibold text-[#33281E]">
                       {stats.totalPlans}
                     </span>
@@ -638,10 +635,10 @@ export function SettingsClient({
                     <h4 className="font-display text-sm font-bold text-[#33281E]">
                       Multi-Tenant Isolation
                     </h4>
-                    <p className="text-xs text-[#8C7A6B]">Secured via XYRO Cloud</p>
+                    <p className="text-xs text-[#6B5B4D]">Secured via XYRO Cloud</p>
                   </div>
                 </div>
-                <p className="mt-3 text-xs leading-relaxed text-[#8C7A6B]">
+                <p className="mt-3 text-xs leading-relaxed text-[#6B5B4D]">
                   Your members, biometric check-ins, financial receipts, and trainer
                   schedules are encrypted and isolated within your dedicated gym boundary.
                 </p>
@@ -657,7 +654,7 @@ export function SettingsClient({
               <h3 className="font-display text-lg font-bold text-[#33281E]">
                 Working Days & Operating Hours
               </h3>
-              <p className="text-xs text-[#8C7A6B]">
+              <p className="text-xs text-[#6B5B4D]">
                 Control your operational schedule, timezone, and locale standards.
               </p>
             </div>
@@ -665,7 +662,7 @@ export function SettingsClient({
             <div className="mt-6 space-y-8">
               {/* Working Days Selector */}
               <div>
-                <label className="mb-3 block text-xs font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                <label className="mb-3 block text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                   Operating Days of the Week
                 </label>
                 <div className="flex flex-wrap gap-2.5">
@@ -679,7 +676,7 @@ export function SettingsClient({
                         className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition cursor-pointer ${
                           active
                             ? "border border-[#8B5E34] bg-[#8B5E34] text-white shadow-sm"
-                            : "border border-[#E5D9C5] bg-white text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E]"
+                            : "border border-[#E5D9C5] bg-white text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E]"
                         }`}
                       >
                         {active && <Check className="h-3.5 w-3.5" />}
@@ -695,7 +692,7 @@ export function SettingsClient({
                 <div>
                   <label className={labelCls}>Daily Opening Time</label>
                   <div className="relative">
-                    <Clock className="absolute left-3.5 top-3 h-4 w-4 text-[#8C7A6B]" />
+                    <Clock className="absolute left-3.5 top-3 h-4 w-4 text-[#6B5B4D]" />
                     <input
                       type="time"
                       value={ops.openingTime}
@@ -710,7 +707,7 @@ export function SettingsClient({
                 <div>
                   <label className={labelCls}>Daily Closing Time</label>
                   <div className="relative">
-                    <Clock className="absolute left-3.5 top-3 h-4 w-4 text-[#8C7A6B]" />
+                    <Clock className="absolute left-3.5 top-3 h-4 w-4 text-[#6B5B4D]" />
                     <input
                       type="time"
                       value={ops.closingTime}
@@ -801,8 +798,8 @@ export function SettingsClient({
               <h3 className="font-display text-lg font-bold text-[#33281E]">
                 Member Check-in & Automated Reminders
               </h3>
-              <p className="text-xs text-[#8C7A6B]">
-                Configure touchless attendance, WhatsApp & email notifications, and renewal alerts.
+              <p className="text-xs text-[#6B5B4D]">
+                Configure touchless attendance, email notifications, and renewal alerts.
               </p>
             </div>
 
@@ -818,7 +815,7 @@ export function SettingsClient({
                       <p className="text-xs font-bold text-[#33281E]">
                         QR Code Check-in System
                       </p>
-                      <p className="text-xs text-[#8C7A6B]">
+                      <p className="text-xs text-[#6B5B4D]">
                         Allow members to scan desk QR code or use unique QR pass
                       </p>
                     </div>
@@ -833,33 +830,6 @@ export function SettingsClient({
 
                 <div className="flex items-center justify-between rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4">
                   <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
-                      <MessageSquare className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="text-xs font-bold text-[#33281E]">
-                          WhatsApp Automation
-                        </p>
-                        <Badge variant="info" className="text-[10px]">
-                          BETA
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-[#8C7A6B]">
-                        Send welcome messages and receipt links via WhatsApp
-                      </p>
-                    </div>
-                  </div>
-                  <Switch
-                    checked={ops.enableWhatsapp}
-                    onCheckedChange={(v) =>
-                      setOps((o) => ({ ...o, enableWhatsapp: v }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4">
-                  <div className="flex items-start gap-3">
                     <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-800">
                       <Mail className="h-5 w-5" />
                     </div>
@@ -867,7 +837,7 @@ export function SettingsClient({
                       <p className="text-xs font-bold text-[#33281E]">
                         Email Notifications
                       </p>
-                      <p className="text-xs text-[#8C7A6B]">
+                      <p className="text-xs text-[#6B5B4D]">
                         Deliver workout plans, diet charts, and invoices via email
                       </p>
                     </div>
@@ -887,7 +857,7 @@ export function SettingsClient({
                     </div>
                     <div>
                       <p className="text-xs font-bold text-[#33281E]">SMS Alerts</p>
-                      <p className="text-xs text-[#8C7A6B]">
+                      <p className="text-xs text-[#6B5B4D]">
                         Send transactional SMS updates and OTP verifications
                       </p>
                     </div>
@@ -911,7 +881,7 @@ export function SettingsClient({
                     <h4 className="text-sm font-bold text-[#33281E]">
                       Membership Expiry Notification Schedule
                     </h4>
-                    <p className="text-xs text-[#8C7A6B]">
+                    <p className="text-xs text-[#6B5B4D]">
                       XYRO automatically triggers renewal reminders to members before their plan lapses.
                     </p>
                   </div>
@@ -985,7 +955,7 @@ export function SettingsClient({
                     <p className="text-xs font-bold text-[#33281E]">
                       Auto-suspend member access on expiry
                     </p>
-                    <p className="text-xs text-[#8C7A6B]">
+                    <p className="text-xs text-[#6B5B4D]">
                       Revoke QR check-in and active privileges immediately when the plan ends.
                     </p>
                   </div>
@@ -1030,7 +1000,7 @@ export function SettingsClient({
 
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
               <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4">
-                <p className="text-xs font-mono text-[#8C7A6B] uppercase font-bold text-[10px]">Member Quota</p>
+                <p className="text-xs font-mono text-[#6B5B4D] uppercase font-bold text-[10px]">Member Quota</p>
                 <p className="mt-1 font-display text-lg font-bold text-[#33281E]">
                   {subscription?.plan === "BUSINESS" || subscription?.plan === "PRO"
                     ? "Unlimited Members"
@@ -1041,7 +1011,7 @@ export function SettingsClient({
               </div>
 
               <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4">
-                <p className="text-xs font-mono text-[#8C7A6B] uppercase font-bold text-[10px]">Coach / Trainer Quota</p>
+                <p className="text-xs font-mono text-[#6B5B4D] uppercase font-bold text-[10px]">Coach / Trainer Quota</p>
                 <p className="mt-1 font-display text-lg font-bold text-[#33281E]">
                   {subscription?.plan === "BUSINESS" || subscription?.plan === "PRO"
                     ? "Unlimited Coaches"
@@ -1052,7 +1022,7 @@ export function SettingsClient({
               </div>
 
               <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4">
-                <p className="text-xs font-mono text-[#8C7A6B] uppercase font-bold text-[10px]">Billing Status</p>
+                <p className="text-xs font-mono text-[#6B5B4D] uppercase font-bold text-[10px]">Billing Status</p>
                 <p className="mt-1 font-display text-lg font-bold text-[#33281E]">
                   {subscription?.endDate ? formatDate(subscription.endDate) : "Ongoing / Free"}
                 </p>
@@ -1064,7 +1034,7 @@ export function SettingsClient({
               <h4 className="font-display text-base font-bold text-[#33281E] mb-4">
                 Available Subscription Tiers
               </h4>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   {
                     plan: "FREE",
@@ -1080,7 +1050,7 @@ export function SettingsClient({
                     price: "₹1,499",
                     period: "/mo",
                     badge: "STARTER",
-                    features: ["Max 300 Members", "3 Coaches", "GST Invoicing", "WhatsApp Sequences", "Revenue Analytics"],
+                    features: ["Max 300 Members", "3 Coaches", "GST Invoicing", "Email Reminders", "Revenue Analytics"],
                   },
                   {
                     plan: "PRO",
@@ -1089,14 +1059,6 @@ export function SettingsClient({
                     period: "/mo",
                     badge: "PRO",
                     features: ["Unlimited Members", "Unlimited Coaches", "Strength & Diet Builders", "Group Classes", "Staff RBAC"],
-                  },
-                  {
-                    plan: "BUSINESS",
-                    name: "Enterprise Chain",
-                    price: "₹7,999",
-                    period: "/mo",
-                    badge: "ENTERPRISE",
-                    features: ["Multi-Branch Roaming", "Turnstile Hardware API", "Biometric Webhooks", "Priority SLA"],
                   },
                 ].map((tier) => {
                   const isCurrent = (subscription?.plan || "FREE") === tier.plan;
@@ -1125,12 +1087,12 @@ export function SettingsClient({
                         </h5>
                         <p className="mt-2 font-display text-xl font-bold text-[#33281E]">
                           {tier.price}{" "}
-                          <span className="font-sans text-xs font-normal text-[#8C7A6B]">
+                          <span className="font-sans text-xs font-normal text-[#6B5B4D]">
                             {tier.period}
                           </span>
                         </p>
 
-                        <ul className="mt-4 space-y-2 text-xs text-[#8C7A6B]">
+                        <ul className="mt-4 space-y-2 text-xs text-[#6B5B4D]">
                           {tier.features.map((f, i) => (
                             <li key={i} className="flex items-center gap-1.5">
                               <Check className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
@@ -1176,7 +1138,7 @@ export function SettingsClient({
                 <h3 className="font-display text-lg font-bold text-[#33281E]">
                   Workspace Team & Roles
                 </h3>
-                <p className="text-xs text-[#8C7A6B]">
+                <p className="text-xs text-[#6B5B4D]">
                   Users who have access to manage this gym workspace.
                 </p>
               </div>
@@ -1197,11 +1159,11 @@ export function SettingsClient({
                         Owner
                       </Badge>
                     </div>
-                    <p className="text-xs text-[#8C7A6B]">{gym.owner.email}</p>
+                    <p className="text-xs text-[#6B5B4D]">{gym.owner.email}</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-mono text-[#8C7A6B]">
+                  <span className="text-xs font-mono text-[#6B5B4D]">
                     Full Access & Billing
                   </span>
                 </div>
@@ -1224,10 +1186,10 @@ export function SettingsClient({
                           {s.role}
                         </Badge>
                       </div>
-                      <p className="text-xs text-[#8C7A6B]">{s.user.email}</p>
+                      <p className="text-xs text-[#6B5B4D]">{s.user.email}</p>
                     </div>
                   </div>
-                  <div className="text-right text-xs text-[#8C7A6B]">
+                  <div className="text-right text-xs text-[#6B5B4D]">
                     Joined {formatDate(s.joinedAt)}
                   </div>
                 </div>
@@ -1250,7 +1212,7 @@ export function SettingsClient({
                     Tamper-Proof
                   </Badge>
                 </div>
-                <p className="text-xs text-[#8C7A6B] mt-0.5">
+                <p className="text-xs text-[#6B5B4D] mt-0.5">
                   Cryptographically recorded historical event log. Normal users cannot alter or purge these records.
                 </p>
               </div>
@@ -1259,7 +1221,7 @@ export function SettingsClient({
             {/* Audit Log Rows */}
             <div className="mt-6 divide-y divide-[#E5D9C5] overflow-x-auto">
               {(!auditLogs || auditLogs.length === 0) ? (
-                <div className="py-12 text-center text-xs text-[#8C7A6B]">
+                <div className="py-12 text-center text-xs text-[#6B5B4D]">
                   No audit records logged yet for this facility workspace.
                 </div>
               ) : (
@@ -1278,11 +1240,11 @@ export function SettingsClient({
                           <span className="font-semibold text-[#33281E]">
                             {log.user.name}
                           </span>
-                          <span className="text-[11px] font-mono text-[#8C7A6B]">
+                          <span className="text-[11px] font-mono text-[#6B5B4D]">
                             ({log.user.role})
                           </span>
                           {log.resource && (
-                            <span className="text-[11px] text-[#8C7A6B]">
+                            <span className="text-[11px] text-[#6B5B4D]">
                               on <strong className="text-[#33281E]">{log.resource}</strong>
                             </span>
                           )}
@@ -1290,7 +1252,7 @@ export function SettingsClient({
 
                         {/* State Diffs */}
                         {(before || after) && (
-                          <div className="flex flex-wrap gap-2 font-mono text-[11px] text-[#8C7A6B] mt-1">
+                          <div className="flex flex-wrap gap-2 font-mono text-[11px] text-[#6B5B4D] mt-1">
                             {before && (
                               <span className="rounded bg-red-50 px-2 py-0.5 text-red-700 border border-red-200">
                                 BEFORE: {JSON.stringify(before)}
@@ -1305,7 +1267,7 @@ export function SettingsClient({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-4 text-[#8C7A6B] font-mono text-[11px] shrink-0">
+                      <div className="flex items-center gap-4 text-[#6B5B4D] font-mono text-[11px] shrink-0">
                         {log.ipAddress && <span>IP: {log.ipAddress}</span>}
                         <span>{new Date(log.createdAt).toLocaleString()}</span>
                       </div>
@@ -1332,7 +1294,7 @@ export function SettingsClient({
                   <h3 className="font-display text-base font-bold text-[#33281E]">
                     XYRO Enterprise Upgrade
                   </h3>
-                  <p className="text-xs text-[#8C7A6B]">
+                  <p className="text-xs text-[#6B5B4D]">
                     Dedicated infrastructure & multi-facility gym networks
                   </p>
                 </div>
@@ -1340,7 +1302,7 @@ export function SettingsClient({
               <button
                 type="button"
                 onClick={() => setShowEnterpriseModal(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E] transition cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1356,21 +1318,21 @@ export function SettingsClient({
                   <h4 className="font-display text-xl font-bold text-[#33281E]">
                     Enterprise Request Received!
                   </h4>
-                  <p className="text-xs text-[#8C7A6B] max-w-md mx-auto leading-relaxed">
+                  <p className="text-xs text-[#6B5B4D] max-w-md mx-auto leading-relaxed">
                     Thank you, <strong className="text-[#33281E]">{gym.owner.name}</strong>. Our enterprise solutions team has received your gym&apos;s request for{" "}
                     <strong className="text-[#8B5E34]">{gym.name}</strong>.
                   </p>
 
                   <div className="mx-auto max-w-sm rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4 text-xs space-y-1.5">
-                    <div className="flex justify-between text-[#8C7A6B]">
+                    <div className="flex justify-between text-[#6B5B4D]">
                       <span>Reference ID:</span>
                       <strong className="text-[#8B5E34] font-mono">{referenceId}</strong>
                     </div>
-                    <div className="flex justify-between text-[#8C7A6B]">
+                    <div className="flex justify-between text-[#6B5B4D]">
                       <span>Assigned Account Exec:</span>
                       <span className="text-[#33281E]">Enterprise Tier Specialist</span>
                     </div>
-                    <div className="flex justify-between text-[#8C7A6B]">
+                    <div className="flex justify-between text-[#6B5B4D]">
                       <span>Response SLA:</span>
                       <span className="text-emerald-700 font-semibold">Under 24 Hours</span>
                     </div>
@@ -1399,19 +1361,19 @@ export function SettingsClient({
                 <form onSubmit={handleEnterpriseSubmit} className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                      <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                         Gym Workspace
                       </label>
                       <input
                         type="text"
                         disabled
                         value={`${gym.name} (${gym.gymCode})`}
-                        className="mt-1.5 h-10 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 text-xs text-[#8C7A6B]"
+                        className="mt-1.5 h-10 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 text-xs text-[#6B5B4D]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                      <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                         Estimated Branches / Facilities
                       </label>
                       <select
@@ -1432,20 +1394,20 @@ export function SettingsClient({
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                      <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                         Owner / Decision Maker
                       </label>
                       <input
                         type="text"
                         disabled
                         value={`${gym.owner.name} (${gym.owner.email})`}
-                        className="mt-1.5 h-10 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 text-xs text-[#8C7A6B]"
+                        className="mt-1.5 h-10 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 text-xs text-[#6B5B4D]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
-                        Contact Phone / WhatsApp
+                      <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
+                        Contact Phone
                       </label>
                       <input
                         type="text"
@@ -1461,17 +1423,16 @@ export function SettingsClient({
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                    <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                       Required Enterprise Modules
                     </label>
                     <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
                       {[
-                        "Biometrics & Turnstiles",
-                        "Multi-Branch Sync",
+                        "Dedicated onboarding",
                         "Custom Domain White-labeling",
-                        "WhatsApp Verified API",
+                        "Priority support",
                         "Dedicated Database Region",
-                        "Custom SLA 99.99%",
+                        "Custom SLA 99.9%",
                       ].map((feat) => {
                         const checked = enterpriseForm.features.includes(feat);
                         return (
@@ -1482,7 +1443,7 @@ export function SettingsClient({
                             className={`flex items-center gap-2 rounded-xl border p-2.5 text-left transition cursor-pointer ${
                               checked
                                 ? "border-[#8B5E34] bg-[#8B5E34]/10 text-[#8B5E34]"
-                                : "border-[#E5D9C5] bg-white text-[#8C7A6B] hover:text-[#33281E]"
+                                : "border-[#E5D9C5] bg-white text-[#6B5B4D] hover:text-[#33281E]"
                             }`}
                           >
                             <div
@@ -1502,7 +1463,7 @@ export function SettingsClient({
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">
+                    <label className="text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                       Additional Requirements / Timeline
                     </label>
                     <textarea
@@ -1512,7 +1473,7 @@ export function SettingsClient({
                         setEnterpriseForm({ ...enterpriseForm, notes: e.target.value })
                       }
                       placeholder="Tell us about your launch dates, custom hardware, or existing software migration..."
-                      className="mt-1.5 w-full rounded-xl border border-[#E5D9C5] bg-white p-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none focus:border-[#8B5E34]"
+                      className="mt-1.5 w-full rounded-xl border border-[#E5D9C5] bg-white p-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none focus:border-[#8B5E34]"
                     />
                   </div>
 
@@ -1520,7 +1481,7 @@ export function SettingsClient({
                     <button
                       type="button"
                       onClick={() => setShowEnterpriseModal(false)}
-                      className="h-11 px-5 text-xs font-semibold text-[#8C7A6B] hover:text-[#33281E] transition cursor-pointer"
+                      className="h-11 px-5 text-xs font-semibold text-[#6B5B4D] hover:text-[#33281E] transition cursor-pointer"
                     >
                       Cancel
                     </button>

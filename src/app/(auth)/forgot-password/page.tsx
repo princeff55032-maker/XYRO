@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
   }, [passwordCriteria]);
 
   const strengthLabel = useMemo(() => {
-    if (!password) return { text: "Too weak", color: "bg-zinc-300", textCol: "text-[#8C7A6B]" };
+    if (!password) return { text: "Too weak", color: "bg-zinc-300", textCol: "text-[#6B5B4D]" };
     if (strengthScore <= 2) return { text: "Weak", color: "bg-red-500", textCol: "text-red-600" };
     if (strengthScore === 3) return { text: "Fair", color: "bg-amber-500", textCol: "text-amber-700" };
     if (strengthScore === 4) return { text: "Good", color: "bg-blue-500", textCol: "text-blue-700" };
@@ -237,7 +237,7 @@ export default function ForgotPasswordPage() {
         <h1 className="mt-6 font-display text-2xl font-bold text-[#33281E]">
           Password Reset Successfully!
         </h1>
-        <p className="mt-2 text-sm text-[#8C7A6B]">
+        <p className="mt-2 text-sm text-[#6B5B4D]">
           Your account password has been updated. Redirecting you to sign in...
         </p>
         <div className="mt-6 flex justify-center">
@@ -265,7 +265,7 @@ export default function ForgotPasswordPage() {
             setStep(1);
             setError(null);
           }}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#8C7A6B] transition-colors hover:text-[#8B5E34] cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#6B5B4D] transition-colors hover:text-[#8B5E34] cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           Change email
@@ -278,7 +278,7 @@ export default function ForgotPasswordPage() {
           <h1 className="mt-4 font-display text-2xl font-bold text-[#33281E]">
             Enter Reset Code
           </h1>
-          <p className="mt-2 text-sm text-[#8C7A6B]">
+          <p className="mt-2 text-sm text-[#6B5B4D]">
             We sent a 6-digit OTP code to
           </p>
           <p className="font-semibold text-[#8B5E34] text-sm truncate">
@@ -295,7 +295,7 @@ export default function ForgotPasswordPage() {
         <form onSubmit={onResetPassword} className="mt-8 space-y-6">
           {/* 6-Digit OTP Box Grid */}
           <div>
-            <label className="mb-2 block text-center text-xs font-semibold uppercase tracking-wider text-[#8C7A6B]">
+            <label className="mb-2 block text-center text-xs font-semibold uppercase tracking-wider text-[#6B5B4D]">
               6-Digit Code
             </label>
             <div
@@ -330,7 +330,7 @@ export default function ForgotPasswordPage() {
               New Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 id="new-password"
                 type={showPassword ? "text" : "password"}
@@ -338,12 +338,12 @@ export default function ForgotPasswordPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+                className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8C7A6B] hover:text-[#33281E]"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B5B4D] hover:text-[#33281E]"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -353,7 +353,7 @@ export default function ForgotPasswordPage() {
             {password.length > 0 && (
               <div className="mt-2.5 space-y-2 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#8C7A6B]">Password Strength</span>
+                  <span className="text-[#6B5B4D]">Password Strength</span>
                   <span className={`font-semibold ${strengthLabel.textCol}`}>
                     {strengthLabel.text}
                   </span>
@@ -369,23 +369,23 @@ export default function ForgotPasswordPage() {
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
-                  <div className={`flex items-center gap-1 ${passwordCriteria.minLength ? "text-emerald-700 font-medium" : "text-[#8C7A6B]"}`}>
+                  <div className={`flex items-center gap-1 ${passwordCriteria.minLength ? "text-emerald-700 font-medium" : "text-[#6B5B4D]"}`}>
                     {passwordCriteria.minLength ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3" />}
                     <span>12+ chars</span>
                   </div>
-                  <div className={`flex items-center gap-1 ${passwordCriteria.hasUpper ? "text-emerald-700 font-medium" : "text-[#8C7A6B]"}`}>
+                  <div className={`flex items-center gap-1 ${passwordCriteria.hasUpper ? "text-emerald-700 font-medium" : "text-[#6B5B4D]"}`}>
                     {passwordCriteria.hasUpper ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3" />}
                     <span>Uppercase (A-Z)</span>
                   </div>
-                  <div className={`flex items-center gap-1 ${passwordCriteria.hasLower ? "text-emerald-700 font-medium" : "text-[#8C7A6B]"}`}>
+                  <div className={`flex items-center gap-1 ${passwordCriteria.hasLower ? "text-emerald-700 font-medium" : "text-[#6B5B4D]"}`}>
                     {passwordCriteria.hasLower ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3" />}
                     <span>Lowercase (a-z)</span>
                   </div>
-                  <div className={`flex items-center gap-1 ${passwordCriteria.hasNumber ? "text-emerald-700 font-medium" : "text-[#8C7A6B]"}`}>
+                  <div className={`flex items-center gap-1 ${passwordCriteria.hasNumber ? "text-emerald-700 font-medium" : "text-[#6B5B4D]"}`}>
                     {passwordCriteria.hasNumber ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3" />}
                     <span>Number (0-9)</span>
                   </div>
-                  <div className={`flex items-center gap-1 ${passwordCriteria.hasSpecial ? "text-emerald-700 font-medium" : "text-[#8C7A6B]"}`}>
+                  <div className={`flex items-center gap-1 ${passwordCriteria.hasSpecial ? "text-emerald-700 font-medium" : "text-[#6B5B4D]"}`}>
                     {passwordCriteria.hasSpecial ? <Check className="h-3 w-3 text-emerald-600" /> : <X className="h-3 w-3" />}
                     <span>Special (!@#$)</span>
                   </div>
@@ -400,7 +400,7 @@ export default function ForgotPasswordPage() {
               Confirm Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 id="confirm-password"
                 type={showConfirmPassword ? "text" : "password"}
@@ -408,12 +408,12 @@ export default function ForgotPasswordPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+                className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8C7A6B] hover:text-[#33281E]"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B5B4D] hover:text-[#33281E]"
               >
                 {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -435,7 +435,7 @@ export default function ForgotPasswordPage() {
           {/* Resend Code Section */}
           <div className="text-center">
             {countdown > 0 ? (
-              <p className="text-xs text-[#8C7A6B]">
+              <p className="text-xs text-[#6B5B4D]">
                 Resend code available in{" "}
                 <strong className="font-mono text-[#33281E]">{countdown}s</strong>
               </p>
@@ -470,7 +470,7 @@ export default function ForgotPasswordPage() {
     <div className="w-full max-w-md rounded-3xl border border-[#E5D9C5] bg-white p-8 md:p-10 shadow-[0_12px_40px_rgba(51,40,30,0.06)]">
       <Link
         href="/login"
-        className="inline-flex items-center gap-2 text-sm font-medium text-[#8C7A6B] transition-colors hover:text-[#8B5E34]"
+        className="inline-flex items-center gap-2 text-sm font-medium text-[#6B5B4D] transition-colors hover:text-[#8B5E34]"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to login
@@ -478,7 +478,7 @@ export default function ForgotPasswordPage() {
 
       <div className="mt-6 text-center">
         <h1 className="font-display text-3xl font-bold text-[#33281E]">Reset password</h1>
-        <p className="mt-2 text-sm text-[#8C7A6B]">
+        <p className="mt-2 text-sm text-[#6B5B4D]">
           Enter your account email and we&apos;ll send you an OTP to reset your password.
         </p>
       </div>
@@ -495,7 +495,7 @@ export default function ForgotPasswordPage() {
             Email
           </label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
             <input
               id="email"
               type="email"
@@ -504,7 +504,7 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@gym.com"
-              className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-4 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+              className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-4 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
             />
           </div>
         </div>

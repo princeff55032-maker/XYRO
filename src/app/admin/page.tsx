@@ -151,7 +151,7 @@ export default async function SuperAdminPage() {
   const activeSubscriptionStats = gyms.reduce(
     (stats, gym) => {
       const plan = gym.subscription?.plan || "FREE";
-      const monthlyRate = gym.subscription?.price || planMonthlyPrice[plan] || 0;
+      const monthlyRate = Number(gym.subscription?.price ?? 0) || planMonthlyPrice[plan] || 0;
       if (gym.subscription?.status === "ACTIVE" && monthlyRate > 0) {
         return { revenue: stats.revenue + monthlyRate, count: stats.count + 1 };
       }
@@ -169,7 +169,7 @@ export default async function SuperAdminPage() {
 
   // ── Per-gym processing ───────────────────────────────────────
   const processedGyms = gyms.map((g) => {
-    const totalRev = g.payments.reduce((acc, p) => acc + (p.totalAmount || 0), 0);
+    const totalRev = g.payments.reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
     const plan = g.subscription?.plan || "FREE";
     planDistribution[plan] = (planDistribution[plan] || 0) + 1;
 
@@ -179,14 +179,14 @@ export default async function SuperAdminPage() {
         const d = p.paidAt || p.createdAt;
         return d >= thisMonthStart;
       })
-      .reduce((acc, p) => acc + (p.totalAmount || 0), 0);
+      .reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
 
     const lastMonthRev = g.payments
       .filter((p) => {
         const d = p.paidAt || p.createdAt;
         return d >= lastMonthStart && d <= lastMonthEnd;
       })
-      .reduce((acc, p) => acc + (p.totalAmount || 0), 0);
+      .reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
 
     // Active vs expired memberships
     const activeMembers = g.members.filter((m) => m.isActive).length;
@@ -239,7 +239,9 @@ export default async function SuperAdminPage() {
       status: g.status,
       createdAt: g.createdAt,
       owner: g.owner,
-      subscription: g.subscription,
+      subscription: g.subscription
+        ? { ...g.subscription, price: Number(g.subscription.price) }
+        : null,
       _count: g._count,
       totalRevenue: totalRev,
       thisMonthRevenue: thisMonthRev,
@@ -285,28 +287,28 @@ export default async function SuperAdminPage() {
       const d = p.paidAt || p.createdAt;
       return d >= todayStart;
     })
-    .reduce((acc, p) => acc + (p.totalAmount || 0), 0);
+    .reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
 
   const revenueThisWeek = allPayments
     .filter((p) => {
       const d = p.paidAt || p.createdAt;
       return d >= weekStart;
     })
-    .reduce((acc, p) => acc + (p.totalAmount || 0), 0);
+    .reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
 
   const revenueThisMonth = allPayments
     .filter((p) => {
       const d = p.paidAt || p.createdAt;
       return d >= thisMonthStart;
     })
-    .reduce((acc, p) => acc + (p.totalAmount || 0), 0);
+    .reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
 
   const revenueLastMonth = allPayments
     .filter((p) => {
       const d = p.paidAt || p.createdAt;
       return d >= lastMonthStart && d <= lastMonthEnd;
     })
-    .reduce((acc, p) => acc + (p.totalAmount || 0), 0);
+    .reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
 
   // ── Monthly revenue trend (last 6 months) ────────────────────
   const monthlyTrend: { month: string; revenue: number; members: number; gyms: number }[] = [];
@@ -323,7 +325,7 @@ export default async function SuperAdminPage() {
         const d = p.paidAt || p.createdAt;
         return d >= mStart && d <= mEnd;
       })
-      .reduce((acc, p) => acc + (p.totalAmount || 0), 0);
+      .reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
 
     const memb = allMembers.filter(
       (m: { createdAt: Date }) => m.createdAt >= mStart && m.createdAt <= mEnd
@@ -363,7 +365,7 @@ export default async function SuperAdminPage() {
       activityFeed.push({
         type: "payment",
         label: `Payment received at ${g.name}`,
-        detail: `₹${p.totalAmount.toLocaleString("en-IN")}`,
+        detail: `₹${Number(p.totalAmount).toLocaleString("en-IN")}`,
         timestamp: d,
       });
     }
@@ -404,7 +406,7 @@ export default async function SuperAdminPage() {
     totalPlatformMembers: membersCount,
     totalPlatformTrainers: trainersCount,
     totalSaaSMonthlyRevenue: activeSubscriptionStats.revenue,
-    totalGymRevenueProcessed: paymentsAgg._sum.totalAmount || 0,
+    totalGymRevenueProcessed: Number(paymentsAgg._sum.totalAmount || 0),
     paidSaaSGyms: activeSubscriptionStats.count,
     totalUsers: totalUsersCount,
 
@@ -425,7 +427,7 @@ export default async function SuperAdminPage() {
     avgRevenuePerGym:
       activeGymsCount > 0
         ? Math.round(
-            (paymentsAgg._sum.totalAmount || 0) / activeGymsCount
+            Number(paymentsAgg._sum.totalAmount || 0) / activeGymsCount
           )
         : 0,
 

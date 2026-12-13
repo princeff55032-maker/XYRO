@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: "Terms of Service — XYRO Gym Management Platform",
   description:
     "Institutional terms of service, acceptable use policy, and subscription agreements for gym owners, administrators, and fitness facilities using XYRO.",
+  alternates: { canonical: "/terms" },
+  openGraph: { title: "Terms of Service — XYRO", url: "/terms" },
 };
 
 export default function TermsPage() {
@@ -25,7 +27,7 @@ export default function TermsPage() {
           <div className="flex items-center gap-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8C7A6B] hover:text-[#33281E] transition"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B5B4D] hover:text-[#33281E] transition"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Home</span>
@@ -55,7 +57,7 @@ export default function TermsPage() {
         <h1 className="mt-4 font-display text-3xl font-bold text-[#33281E] md:text-5xl">
           Terms of Service
         </h1>
-        <p className="mt-3 text-sm text-[#8C7A6B]">
+        <p className="mt-3 text-sm text-[#6B5B4D]">
           Effective Date: {lastUpdated} · Version 2.4
         </p>
       </section>
@@ -64,7 +66,7 @@ export default function TermsPage() {
       <main className="mx-auto max-w-4xl px-6 pb-24">
         <div className="rounded-3xl border border-[#E5D9C5] bg-white p-8 md:p-14 shadow-[0_12px_40px_rgba(51,40,30,0.04)] space-y-10 text-sm leading-relaxed text-[#33281E]">
           {/* Notice Box */}
-          <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-6 text-xs text-[#8C7A6B]">
+          <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-6 text-xs text-[#6B5B4D]">
             <p className="font-semibold text-[#33281E] mb-1">Summary for Gym Owners &amp; Operators:</p>
             These Terms of Service govern your access to and use of the XYRO platform, including workspace management, biometric/QR check-in APIs, GST invoicing tools, and member engagement features. By provisioning a workspace or logging into XYRO, you agree to be bound by these Terms.
           </div>

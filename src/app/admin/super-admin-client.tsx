@@ -186,7 +186,7 @@ function GrowthBadge({ current, previous }: { current: number; previous: number 
   if (previous === 0 && current === 0) return null;
   if (previous === 0) return <span className="text-[10px] font-semibold text-emerald-700">NEW</span>;
   const pct = Math.round(((current - previous) / previous) * 100);
-  if (pct === 0) return <span className="text-[10px] text-[#8C7A6B]">→ 0%</span>;
+  if (pct === 0) return <span className="text-[10px] text-[#6B5B4D]">→ 0%</span>;
   return (
     <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${pct > 0 ? "text-emerald-700" : "text-red-600"}`}>
       {pct > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
@@ -207,7 +207,7 @@ function HealthDot({ status }: { status: "healthy" | "at_risk" | "inactive" }) {
   return (
     <span className="inline-flex items-center gap-1.5" title={c.label}>
       <span className={`h-2.5 w-2.5 rounded-full ${c.color} ring-4 ${c.ring}`} />
-      <span className="text-[10px] text-[#8C7A6B] font-medium">{c.label}</span>
+      <span className="text-[10px] text-[#6B5B4D] font-medium">{c.label}</span>
     </span>
   );
 }
@@ -244,7 +244,7 @@ function BarChartSVG({ data, valueKey, labelKey, color = "#8B5E34" }: {
               x={x + barWidth / 2}
               y={162}
               textAnchor="middle"
-              className="fill-[#8C7A6B]"
+              className="fill-[#6B5B4D]"
               fontSize="9"
             >
               {d[labelKey] as string}
@@ -300,7 +300,7 @@ function LineChartSVG({ data, valueKey, labelKey, color = "#8B5E34" }: {
       {points.map((p, i) => (
         <g key={i}>
           <circle cx={p.x} cy={p.y} r="4" fill={color} stroke="#FFFFFF" strokeWidth="2" />
-          <text x={p.x} y={h + 12} textAnchor="middle" className="fill-[#8C7A6B]" fontSize="9">
+          <text x={p.x} y={h + 12} textAnchor="middle" className="fill-[#6B5B4D]" fontSize="9">
             {p.label}
           </text>
           <text x={p.x} y={p.y - 10} textAnchor="middle" className="fill-[#33281E]" fontSize="9" fontWeight="700">
@@ -347,7 +347,7 @@ function DonutChartSVG({ data, colors }: {
         <text x="70" y="66" textAnchor="middle" className="fill-[#33281E]" fontSize="18" fontWeight="700">
           {total}
         </text>
-        <text x="70" y="82" textAnchor="middle" className="fill-[#8C7A6B]" fontSize="10">
+        <text x="70" y="82" textAnchor="middle" className="fill-[#6B5B4D]" fontSize="10">
           Total Gyms
         </text>
       </svg>
@@ -355,7 +355,7 @@ function DonutChartSVG({ data, colors }: {
         {data.map((d, i) => (
           <div key={i} className="flex items-center gap-2 text-xs">
             <span className="h-3 w-3 rounded-sm shrink-0" style={{ backgroundColor: colors[i % colors.length] }} />
-            <span className="text-[#8C7A6B]">{d.label}</span>
+            <span className="text-[#6B5B4D]">{d.label}</span>
             <span className="font-bold text-[#33281E] ml-auto">{d.value}</span>
           </div>
         ))}
@@ -631,7 +631,7 @@ export function SuperAdminClient({
                 Super Admin Master Access
               </Badge>
             </div>
-            <p className="mt-2 max-w-2xl text-xs text-[#8C7A6B] leading-relaxed">
+            <p className="mt-2 max-w-2xl text-xs text-[#6B5B4D] leading-relaxed">
               Global overview of all registered gyms, SaaS subscription earnings, member metrics, and multi-tenant controls across the entire XYRO network.
             </p>
           </div>
@@ -639,15 +639,15 @@ export function SuperAdminClient({
             {/* Quick Stats Pills */}
             <div className="hidden md:flex items-center gap-3">
               <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 py-2 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#8C7A6B]">Today</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B5B4D]">Today</p>
                 <p className="text-sm font-bold font-display text-emerald-800">{formatCurrency(analytics.revenueToday)}</p>
               </div>
               <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 py-2 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#8C7A6B]">This Week</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B5B4D]">This Week</p>
                 <p className="text-sm font-bold font-display text-[#8B5E34]">{formatCurrency(analytics.revenueThisWeek)}</p>
               </div>
               <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 py-2 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#8C7A6B]">This Month</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B5B4D]">This Month</p>
                 <p className="text-sm font-bold font-display text-[#33281E]">{formatCurrency(analytics.revenueThisMonth)}</p>
               </div>
             </div>
@@ -656,10 +656,10 @@ export function SuperAdminClient({
                 <Crown className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-xs text-[#8C7A6B] font-medium">SaaS MRR</p>
+                <p className="text-xs text-[#6B5B4D] font-medium">SaaS MRR</p>
                 <p className="font-display text-xl font-bold text-[#33281E]">
                   {formatCurrency(analytics.totalSaaSMonthlyRevenue)}
-                  <span className="text-xs text-[#8C7A6B] font-normal"> /mo</span>
+                  <span className="text-xs text-[#6B5B4D] font-normal"> /mo</span>
                 </p>
               </div>
             </div>
@@ -691,7 +691,7 @@ export function SuperAdminClient({
             className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold transition cursor-pointer ${
               activeTab === t.key
                 ? "bg-[#8B5E34] text-white shadow-sm"
-                : "text-[#8C7A6B] hover:bg-[#F3EFEA] hover:text-[#33281E]"
+                : "text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E]"
             }`}
           >
             <t.icon className="h-3.5 w-3.5" />
@@ -800,7 +800,7 @@ export function SuperAdminClient({
               </h3>
               <div className="space-y-2 max-h-[280px] overflow-y-auto pr-2 scrollbar-thin">
                 {recentActivity.length === 0 ? (
-                  <p className="text-xs text-[#8C7A6B] text-center py-8">No recent activity</p>
+                  <p className="text-xs text-[#6B5B4D] text-center py-8">No recent activity</p>
                 ) : (
                   recentActivity.slice(0, 15).map((a, i) => (
                     <div key={i} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-[#F9F8F6] transition">
@@ -817,7 +817,7 @@ export function SuperAdminClient({
                         <p className="text-xs text-[#33281E] font-medium truncate">{a.label}</p>
                         {a.detail && <p className="text-[10px] text-emerald-700 font-semibold">{a.detail}</p>}
                       </div>
-                      <span className="text-[10px] text-[#8C7A6B] font-mono shrink-0">
+                      <span className="text-[10px] text-[#6B5B4D] font-mono shrink-0">
                         {new Date(a.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                       </span>
                     </div>
@@ -850,14 +850,14 @@ export function SuperAdminClient({
                   placeholder="Announcement title"
                   value={announcementForm.title}
                   onChange={(e) => setAnnouncementForm((f) => ({ ...f, title: e.target.value }))}
-                  className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-4 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/50 outline-none focus:border-[#8B5E34]"
+                  className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-4 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none focus:border-[#8B5E34]"
                 />
                 <textarea
                   placeholder="Announcement message..."
                   value={announcementForm.content}
                   onChange={(e) => setAnnouncementForm((f) => ({ ...f, content: e.target.value }))}
                   rows={3}
-                  className="w-full rounded-xl border border-[#E5D9C5] bg-white px-4 py-3 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/50 outline-none focus:border-[#8B5E34] resize-none"
+                  className="w-full rounded-xl border border-[#E5D9C5] bg-white px-4 py-3 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none focus:border-[#8B5E34] resize-none"
                 />
                 <div className="flex flex-wrap items-center gap-3">
                   <select
@@ -893,7 +893,7 @@ export function SuperAdminClient({
             )}
 
             {announcements.length === 0 ? (
-              <p className="text-xs text-[#8C7A6B] text-center py-4">No active announcements</p>
+              <p className="text-xs text-[#6B5B4D] text-center py-4">No active announcements</p>
             ) : (
               <div className="space-y-2">
                 {announcements.slice(0, 5).map((a) => (
@@ -905,11 +905,11 @@ export function SuperAdminClient({
                     <Megaphone className={`h-4 w-4 mt-0.5 shrink-0 ${
                       a.priority === "URGENT" ? "text-red-600" :
                       a.priority === "HIGH" ? "text-[#8B5E34]" :
-                      "text-[#8C7A6B]"
+                      "text-[#6B5B4D]"
                     }`} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-[#33281E]">{a.title}</p>
-                      <p className="text-[11px] text-[#8C7A6B] mt-0.5 line-clamp-2">{a.content}</p>
+                      <p className="text-[11px] text-[#6B5B4D] mt-0.5 line-clamp-2">{a.content}</p>
                     </div>
                     <Badge variant={a.priority === "URGENT" ? "destructive" : a.priority === "HIGH" ? "warning" : "secondary"} className="text-[9px] shrink-0">
                       {a.priority}
@@ -930,24 +930,24 @@ export function SuperAdminClient({
           {/* Revenue Period Cards */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <p className="text-[10px] font-bold text-[#8C7A6B] uppercase tracking-wider">Today&apos;s Revenue</p>
+              <p className="text-[10px] font-bold text-[#6B5B4D] uppercase tracking-wider">Today&apos;s Revenue</p>
               <p className="mt-2 font-display text-2xl font-bold text-emerald-800">{formatCurrency(analytics.revenueToday)}</p>
             </div>
             <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <p className="text-[10px] font-bold text-[#8C7A6B] uppercase tracking-wider">This Week</p>
+              <p className="text-[10px] font-bold text-[#6B5B4D] uppercase tracking-wider">This Week</p>
               <p className="mt-2 font-display text-2xl font-bold text-[#8B5E34]">{formatCurrency(analytics.revenueThisWeek)}</p>
             </div>
             <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-bold text-[#8C7A6B] uppercase tracking-wider">This Month</p>
+                <p className="text-[10px] font-bold text-[#6B5B4D] uppercase tracking-wider">This Month</p>
                 <GrowthBadge current={analytics.revenueThisMonth} previous={analytics.revenueLastMonth} />
               </div>
               <p className="mt-2 font-display text-2xl font-bold text-[#33281E]">{formatCurrency(analytics.revenueThisMonth)}</p>
             </div>
             <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <p className="text-[10px] font-bold text-[#8C7A6B] uppercase tracking-wider">SaaS MRR</p>
+              <p className="text-[10px] font-bold text-[#6B5B4D] uppercase tracking-wider">SaaS MRR</p>
               <p className="mt-2 font-display text-2xl font-bold text-[#8B5E34]">{formatCurrency(analytics.totalSaaSMonthlyRevenue)}</p>
-              <p className="text-[10px] text-[#8C7A6B] mt-1">{analytics.paidSaaSGyms} paying subscriber{analytics.paidSaaSGyms !== 1 ? "s" : ""}</p>
+              <p className="text-[10px] text-[#6B5B4D] mt-1">{analytics.paidSaaSGyms} paying subscriber{analytics.paidSaaSGyms !== 1 ? "s" : ""}</p>
             </div>
           </div>
 
@@ -991,7 +991,7 @@ export function SuperAdminClient({
                 Revenue by Gym (Top 10)
               </h3>
               {analytics.gymRevenueRanking.length === 0 ? (
-                <p className="text-xs text-[#8C7A6B] text-center py-8">No revenue data yet</p>
+                <p className="text-xs text-[#6B5B4D] text-center py-8">No revenue data yet</p>
               ) : (
                 <BarChartSVG
                   data={analytics.gymRevenueRanking as unknown as Record<string, unknown>[]}
@@ -1016,7 +1016,7 @@ export function SuperAdminClient({
                     { label: "Pro (₹3,499)", value: analytics.planDistribution.PRO || 0 },
                     { label: "Business (₹7,999)", value: analytics.planDistribution.BUSINESS || 0 },
                   ]}
-                  colors={["#8C7A6B", "#B08D4A", "#8B5E34", "#5C3E21"]}
+                  colors={["#6B5B4D", "#B08D4A", "#8B5E34", "#5C3E21"]}
                 />
               </div>
             </div>
@@ -1032,13 +1032,13 @@ export function SuperAdminClient({
           {/* Search & Filter Bar */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8C7A6B]" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search gym name, code, owner..."
-                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/50 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
+                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
               />
             </div>
             <select
@@ -1058,7 +1058,7 @@ export function SuperAdminClient({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6] text-left text-[10px] uppercase font-bold text-[#8C7A6B]">
+                  <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6] text-left text-[10px] uppercase font-bold text-[#6B5B4D]">
                     <th className="py-4 px-4">Health</th>
                     <th className="py-4 px-3">Gym / Workspace</th>
                     <th className="py-4 px-3">Owner</th>
@@ -1073,7 +1073,7 @@ export function SuperAdminClient({
                 <tbody className="divide-y divide-[#E5D9C5]">
                   {filteredGyms.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-12 text-center text-xs text-[#8C7A6B]">
+                      <td colSpan={9} className="py-12 text-center text-xs text-[#6B5B4D]">
                         No gym records matching the search criteria.
                       </td>
                     </tr>
@@ -1097,7 +1097,7 @@ export function SuperAdminClient({
                           </td>
                           <td className="py-4 px-3 text-xs">
                             <p className="font-semibold text-[#33281E]">{g.owner.name}</p>
-                            <p className="text-[10px] text-[#8C7A6B]">{g.owner.email}</p>
+                            <p className="text-[10px] text-[#6B5B4D]">{g.owner.email}</p>
                           </td>
                           <td className="py-4 px-3 text-center">
                             <span className="font-semibold text-[#33281E] text-xs">{g._count.members}</span>
@@ -1109,7 +1109,7 @@ export function SuperAdminClient({
                           <td className="py-4 px-3">
                             <p className="text-xs font-bold text-emerald-800 font-display">{formatCurrency(g.totalRevenue)}</p>
                             {g.thisMonthRevenue > 0 && (
-                              <p className="text-[10px] text-[#8C7A6B]">This mo: {formatCurrency(g.thisMonthRevenue)}</p>
+                              <p className="text-[10px] text-[#6B5B4D]">This mo: {formatCurrency(g.thisMonthRevenue)}</p>
                             )}
                           </td>
                           <td className="py-4 px-3">
@@ -1126,7 +1126,9 @@ export function SuperAdminClient({
                               <option value="FREE">FREE (₹0)</option>
                               <option value="STARTER">STARTER (₹1,499/mo)</option>
                               <option value="PRO">PRO (₹3,499/mo)</option>
-                              <option value="BUSINESS">BUSINESS (₹7,999/mo)</option>
+                              {g.subscription?.plan === "BUSINESS" && (
+                                <option value="BUSINESS">BUSINESS (₹7,999/mo)</option>
+                              )}
                             </select>
                           </td>
                           <td className="py-4 px-3">
@@ -1161,7 +1163,7 @@ export function SuperAdminClient({
                               </button>
                               <button
                                 onClick={() => setExpandedGym(expandedGym === g.id ? null : g.id)}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5D9C5] bg-[#F9F8F6] text-[#8C7A6B] hover:bg-white transition cursor-pointer"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5D9C5] bg-[#F9F8F6] text-[#6B5B4D] hover:bg-white transition cursor-pointer"
                               >
                                 {expandedGym === g.id ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                               </button>
@@ -1190,7 +1192,7 @@ export function SuperAdminClient({
                                 />
                               </div>
                               {g.lastPaymentDate && (
-                                <p className="mt-3 text-[10px] text-[#8C7A6B]">
+                                <p className="mt-3 text-[10px] text-[#6B5B4D]">
                                   Last payment: {formatDate(g.lastPaymentDate)} · {g._count.attendance} total check-ins · {g.city ? `${g.city}, ${g.state}` : "Location not set"}
                                 </p>
                               )}
@@ -1215,13 +1217,13 @@ export function SuperAdminClient({
           {/* Search & Filter */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8C7A6B]" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 type="text"
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
                 placeholder="Search member ID, name, email, phone, or gym..."
-                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/50 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
+                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
               />
             </div>
             <select
@@ -1245,7 +1247,7 @@ export function SuperAdminClient({
               <option value="ACTIVE">Active Only</option>
               <option value="INACTIVE">Inactive Only</option>
             </select>
-            <div className="text-xs text-[#8C7A6B]">
+            <div className="text-xs text-[#6B5B4D]">
               Showing {filteredMembers.length} of {(members || []).length} members
             </div>
           </div>
@@ -1255,7 +1257,7 @@ export function SuperAdminClient({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6] text-left text-[10px] uppercase font-bold text-[#8C7A6B]">
+                  <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6] text-left text-[10px] uppercase font-bold text-[#6B5B4D]">
                     <th className="py-4 px-4">Member</th>
                     <th className="py-4 px-3">Gym / Workspace</th>
                     <th className="py-4 px-3">Contact</th>
@@ -1268,7 +1270,7 @@ export function SuperAdminClient({
                 <tbody className="divide-y divide-[#E5D9C5]">
                   {filteredMembers.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-xs text-[#8C7A6B]">
+                      <td colSpan={7} className="py-12 text-center text-xs text-[#6B5B4D]">
                         No member records matching search or filter criteria.
                       </td>
                     </tr>
@@ -1288,19 +1290,19 @@ export function SuperAdminClient({
                         </td>
                         <td className="py-4 px-3">
                           <p className="font-semibold text-[#33281E] text-xs">{m.gymName}</p>
-                          <span className="inline-flex items-center rounded-md bg-[#F9F8F6] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#8C7A6B] border border-[#E5D9C5]">
+                          <span className="inline-flex items-center rounded-md bg-[#F9F8F6] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#6B5B4D] border border-[#E5D9C5]">
                             {m.gymCode}
                           </span>
                         </td>
                         <td className="py-4 px-3 text-xs">
                           <p className="text-[#33281E] font-medium">{m.phone || "—"}</p>
-                          <p className="text-[10px] text-[#8C7A6B] truncate max-w-[180px]">{m.email}</p>
+                          <p className="text-[10px] text-[#6B5B4D] truncate max-w-[180px]">{m.email}</p>
                         </td>
                         <td className="py-4 px-3 text-xs">
                           <span className="inline-flex items-center gap-1 font-semibold text-[#33281E]">
                             {m.planName}
                           </span>
-                          <p className="text-[10px] text-[#8C7A6B]">
+                          <p className="text-[10px] text-[#6B5B4D]">
                             {m.membershipEnd ? `Expires: ${formatDate(m.membershipEnd)}` : "No active cycle"}
                           </p>
                         </td>
@@ -1312,7 +1314,7 @@ export function SuperAdminClient({
                             {m.isActive ? "Active" : "Inactive"}
                           </Badge>
                         </td>
-                        <td className="py-4 px-3 text-xs text-[#8C7A6B]">
+                        <td className="py-4 px-3 text-xs text-[#6B5B4D]">
                           {formatDate(m.joinDate)}
                         </td>
                         <td className="py-4 px-4 text-right">
@@ -1348,13 +1350,13 @@ export function SuperAdminClient({
           {/* Search & Filter */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8C7A6B]" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 type="text"
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
                 placeholder="Search by name or email..."
-                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/50 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
+                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
               />
             </div>
             <select
@@ -1369,7 +1371,7 @@ export function SuperAdminClient({
               <option value="CUSTOMER">Members</option>
               <option value="RECEPTIONIST">Receptionist</option>
             </select>
-            <div className="text-xs text-[#8C7A6B]">
+            <div className="text-xs text-[#6B5B4D]">
               Showing {filteredUsers.length} of {recentUsers.length} users
             </div>
           </div>
@@ -1379,7 +1381,7 @@ export function SuperAdminClient({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6] text-left text-[10px] uppercase font-bold text-[#8C7A6B]">
+                  <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6] text-left text-[10px] uppercase font-bold text-[#6B5B4D]">
                     <th className="py-4 px-4">User</th>
                     <th className="py-4 px-3">Email</th>
                     <th className="py-4 px-3">Role</th>
@@ -1400,7 +1402,7 @@ export function SuperAdminClient({
                           <span className="font-semibold text-[#33281E] text-xs">{u.name}</span>
                         </div>
                       </td>
-                      <td className="py-4 px-3 text-xs text-[#8C7A6B]">{u.email}</td>
+                      <td className="py-4 px-3 text-xs text-[#6B5B4D]">{u.email}</td>
                       <td className="py-4 px-3">
                         <Badge
                           variant={
@@ -1421,10 +1423,10 @@ export function SuperAdminClient({
                           {u.status}
                         </Badge>
                       </td>
-                      <td className="py-4 px-3 text-xs text-[#8C7A6B]">
+                      <td className="py-4 px-3 text-xs text-[#6B5B4D]">
                         {u.lastLoginAt ? formatDate(u.lastLoginAt) : <span className="text-gray-400">Never</span>}
                       </td>
-                      <td className="py-4 px-3 text-xs text-[#8C7A6B]">
+                      <td className="py-4 px-3 text-xs text-[#6B5B4D]">
                         {formatDate(u.createdAt)}
                       </td>
                       <td className="py-4 px-4 text-right">
@@ -1493,7 +1495,7 @@ export function SuperAdminClient({
             <DialogTitle className="font-display text-lg font-bold text-[#33281E]">
               Permanently Delete Gym?
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#8C7A6B] leading-relaxed pt-1">
+            <DialogDescription className="text-xs text-[#6B5B4D] leading-relaxed pt-1">
               You are about to permanently erase <strong className="text-[#33281E] font-semibold">{gymToDelete?.name}</strong> (<span className="font-mono text-[#8B5E34]">{gymToDelete?.gymCode}</span>) and all associated workspace data.
             </DialogDescription>
           </DialogHeader>
@@ -1522,15 +1524,15 @@ export function SuperAdminClient({
             {gymToDelete && (
               <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 space-y-1 text-[#33281E]">
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-[#8C7A6B]">Owner:</span>
+                  <span className="text-[#6B5B4D]">Owner:</span>
                   <span className="font-medium">{gymToDelete.owner.name} ({gymToDelete.owner.email})</span>
                 </div>
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-[#8C7A6B]">Total Members:</span>
+                  <span className="text-[#6B5B4D]">Total Members:</span>
                   <span className="font-semibold">{gymToDelete._count.members}</span>
                 </div>
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-[#8C7A6B]">Total Processed Revenue:</span>
+                  <span className="text-[#6B5B4D]">Total Processed Revenue:</span>
                   <span className="font-semibold text-emerald-800">{formatCurrency(gymToDelete.totalRevenue)}</span>
                 </div>
               </div>
@@ -1591,7 +1593,7 @@ export function SuperAdminClient({
             <DialogTitle className="font-display text-lg font-bold text-[#33281E]">
               Permanently Delete Member?
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#8C7A6B] leading-relaxed pt-1">
+            <DialogDescription className="text-xs text-[#6B5B4D] leading-relaxed pt-1">
               You are about to permanently delete member <strong className="text-[#33281E] font-semibold">{memberToDelete?.name}</strong> (<span className="font-mono text-[#8B5E34]">{memberToDelete?.memberId}</span>).
             </DialogDescription>
           </DialogHeader>
@@ -1619,15 +1621,15 @@ export function SuperAdminClient({
             {memberToDelete && (
               <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 space-y-1 text-[#33281E]">
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-[#8C7A6B]">Gym:</span>
+                  <span className="text-[#6B5B4D]">Gym:</span>
                   <span className="font-medium">{memberToDelete.gymName} ({memberToDelete.gymCode})</span>
                 </div>
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-[#8C7A6B]">Email / Phone:</span>
+                  <span className="text-[#6B5B4D]">Email / Phone:</span>
                   <span className="font-medium">{memberToDelete.email} · {memberToDelete.phone}</span>
                 </div>
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-[#8C7A6B]">Active Plan:</span>
+                  <span className="text-[#6B5B4D]">Active Plan:</span>
                   <span className="font-semibold text-[#8B5E34]">{memberToDelete.planName}</span>
                 </div>
               </div>
@@ -1688,7 +1690,7 @@ export function SuperAdminClient({
             <DialogTitle className="font-display text-lg font-bold text-[#33281E]">
               Delete User Account?
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#8C7A6B] leading-relaxed pt-1">
+            <DialogDescription className="text-xs text-[#6B5B4D] leading-relaxed pt-1">
               Are you sure you want to permanently delete user account <strong className="text-[#33281E] font-semibold">{userToDelete?.name}</strong> (<span className="font-mono text-[#8B5E34]">{userToDelete?.email}</span>)?
             </DialogDescription>
           </DialogHeader>
@@ -1703,15 +1705,15 @@ export function SuperAdminClient({
 
             <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 space-y-1 text-[#33281E]">
               <div className="flex justify-between text-[11px]">
-                <span className="text-[#8C7A6B]">Role:</span>
+                <span className="text-[#6B5B4D]">Role:</span>
                 <span className="font-medium">{userToDelete?.role}</span>
               </div>
               <div className="flex justify-between text-[11px]">
-                <span className="text-[#8C7A6B]">Status:</span>
+                <span className="text-[#6B5B4D]">Status:</span>
                 <span className="font-medium">{userToDelete?.status}</span>
               </div>
             </div>
-            <p className="text-[11px] text-[#8C7A6B]">
+            <p className="text-[11px] text-[#6B5B4D]">
               Note: If this user is the registered owner of any active gym, the action will be rejected by system safeguards.
             </p>
           </div>
@@ -1775,11 +1777,11 @@ function StatCard({
   return (
     <div className={`rounded-2xl p-5 border border-[#E5D9C5] bg-white shadow-[0_4px_20px_rgba(51,40,30,0.03)] transition ${borderColor} hover:shadow-[0_8px_24px_rgba(51,40,30,0.06)]`}>
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-[#8C7A6B] font-bold uppercase tracking-wider">{label}</span>
+        <span className="text-[10px] text-[#6B5B4D] font-bold uppercase tracking-wider">{label}</span>
         {icon}
       </div>
       <p className={`mt-2 font-display text-2xl font-bold ${valueColor}`}>{value}</p>
-      <p className="mt-1 text-[10px] text-[#8C7A6B] leading-relaxed">{sub}</p>
+      <p className="mt-1 text-[10px] text-[#6B5B4D] leading-relaxed">{sub}</p>
     </div>
   );
 }
@@ -1797,7 +1799,7 @@ function MiniStat({
 }) {
   return (
     <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-3">
-      <p className="text-[10px] text-[#8C7A6B] font-medium mb-1">{label}</p>
+      <p className="text-[10px] text-[#6B5B4D] font-medium mb-1">{label}</p>
       <p className={`text-sm font-bold ${color}`}>{value}</p>
       {extra && <div className="mt-1">{extra}</div>}
     </div>

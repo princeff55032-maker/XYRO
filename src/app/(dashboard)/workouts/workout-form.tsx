@@ -37,9 +37,9 @@ function usePlanForm() {
 }
 
 const fieldCls =
-  "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
+  "h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15";
 const areaCls =
-  "w-full rounded-xl border border-[#E5D9C5] bg-white px-3 py-2 font-mono text-xs leading-relaxed text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-colors focus:border-[#8B5E34]";
+  "w-full rounded-xl border border-[#E5D9C5] bg-white px-3 py-2 font-mono text-xs leading-relaxed text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34]";
 
 export function AddWorkoutDialog({ members }: { members: { id: string; label: string }[] }) {
   const router = useRouter();
@@ -85,7 +85,7 @@ export function AddWorkoutDialog({ members }: { members: { id: string; label: st
         <form onSubmit={onSubmit} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Member *</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Member *</label>
               <Select value={f.memberId || undefined} onValueChange={f.setMemberId}>
                 <SelectTrigger><SelectValue placeholder="Select member" /></SelectTrigger>
                 <SelectContent>
@@ -96,18 +96,18 @@ export function AddWorkoutDialog({ members }: { members: { id: string; label: st
               </Select>
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Plan Name *</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Plan Name *</label>
               <input required value={f.name} onChange={(e) => f.setName(e.target.value)} placeholder="Hypertrophy — Phase 1" className={fieldCls} />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Description</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Description</label>
               <input value={f.description} onChange={(e) => f.setDescription(e.target.value)} placeholder="8-week strength block targeting compound movements" className={fieldCls} />
             </div>
           </div>
           <div>
-            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Exercise Matrix</label>
+            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Exercise Matrix</label>
             <textarea required rows={6} value={f.body} onChange={(e) => f.setBody(e.target.value)} placeholder={workoutHelp} className={areaCls} />
-            <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[#8C7A6B]">
+            <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[#6B5B4D]">
               DAY | Exercise | Sets | Reps | Weight — one exercise per line
             </p>
           </div>
@@ -168,7 +168,7 @@ export function AddDietDialog({ members }: { members: { id: string; label: strin
         <form onSubmit={onSubmit} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="sm:col-span-1">
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Member *</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Member *</label>
               <Select value={f.memberId || undefined} onValueChange={f.setMemberId}>
                 <SelectTrigger><SelectValue placeholder="Select member" /></SelectTrigger>
                 <SelectContent>
@@ -179,22 +179,22 @@ export function AddDietDialog({ members }: { members: { id: string; label: strin
               </Select>
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Plan Name *</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Plan Name *</label>
               <input required value={f.name} onChange={(e) => f.setName(e.target.value)} placeholder="Lean Mass Matrix" className={fieldCls} />
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Daily Calories</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Daily Calories</label>
               <input type="number" value={calories} onChange={(e) => setCalories(e.target.value)} placeholder="2400" className={fieldCls} />
             </div>
             <div className="sm:col-span-3">
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Description</label>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Description</label>
               <input value={f.description} onChange={(e) => f.setDescription(e.target.value)} placeholder="High protein, moderate carbs, anti-inflammatory whole foods" className={fieldCls} />
             </div>
           </div>
           <div>
-            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#8C7A6B] uppercase tracking-wider">Daily Meal Protocol</label>
+            <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">Daily Meal Protocol</label>
             <textarea required rows={6} value={f.body} onChange={(e) => f.setBody(e.target.value)} placeholder={dietHelp} className={areaCls} />
-            <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[#8C7A6B]">
+            <p className="mt-1.5 font-mono text-[10px] leading-relaxed text-[#6B5B4D]">
               MEAL | Time | Food items | Calories — one meal per line
             </p>
           </div>

@@ -8,7 +8,7 @@
   --color-secondary: #A07850;
   --color-accent: #E5D9C5;
   --color-foreground: #33281E;
-  --color-muted: #8C7A6B;
+  --color-muted: #6B5B4D;
   --color-border: #E5D9C5;
   --color-border-strong: #D4C3A9;
 
@@ -27,7 +27,7 @@
   --accent-caramel: #8B5E34;
   --accent-caramel-hover: #754E29;
   --text-espresso: #33281E;
-  --text-taupe: #8C7A6B;
+  --text-taupe: #6B5B4D;
 
   --shadow-warm-sm: 0 4px 20px rgba(51, 40, 30, 0.05);
   --shadow-warm-md: 0 10px 30px rgba(51, 40, 30, 0.08), 0 1px 3px rgba(51, 40, 30, 0.03);
@@ -231,7 +231,7 @@ a.button-hover-lift:active {
 }
 
 .landing-page .text-muted {
-  color: #8C7A6B !important;
+  color: #6B5B4D !important;
 }
 
 .landing-page .btn-primary {

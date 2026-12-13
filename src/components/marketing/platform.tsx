@@ -11,7 +11,7 @@ const steps = [
     num: "02",
     tag: "DISTRIBUTION",
     title: "Deploy Digital QR",
-    desc: "Generate branded Apple/Google Wallet compatible digital passes. Members receive instant credentials over WhatsApp with dynamic anti-screenshot protection.",
+    desc: "Generate branded digital passes with short-lived rotating QR codes. Members receive their login credentials by email.",
   },
   {
     num: "03",
@@ -34,7 +34,7 @@ export function Platform() {
             From Registration to Floor Live —{" "}
             <span className="text-[#8B5E34]">In One Afternoon.</span>
           </h2>
-          <p className="mt-5 text-fluid-body leading-relaxed text-[#8C7A6B]">
+          <p className="mt-5 text-fluid-body leading-relaxed text-[#6B5B4D]">
             Engineered for rapid onboarding. Zero complex server setup, zero hardware lock-in, and immediate day-one turnstile connectivity.
           </p>
         </div>
@@ -52,7 +52,7 @@ export function Platform() {
                   <span className="font-display text-5xl font-extrabold text-[#8B5E34]/30 group-hover:text-[#8B5E34] transition-colors">
                     {s.num}
                   </span>
-                  <span className="rounded-full bg-[#F9F8F6] border border-[#E5D9C5] px-3 py-1 text-[10px] font-bold tracking-widest text-[#8C7A6B] uppercase font-mono">
+                  <span className="rounded-full bg-[#F9F8F6] border border-[#E5D9C5] px-3 py-1 text-[10px] font-bold tracking-widest text-[#6B5B4D] uppercase font-mono">
                     {s.tag}
                   </span>
                 </div>
@@ -61,12 +61,12 @@ export function Platform() {
                   <h3 className="font-display text-xl font-bold text-[#33281E] group-hover:text-[#8B5E34] transition-colors">
                     {s.title}
                   </h3>
-                  <p className="mt-3 text-xs md:text-sm leading-relaxed text-[#8C7A6B]">
+                  <p className="mt-3 text-xs md:text-sm leading-relaxed text-[#6B5B4D]">
                     {s.desc}
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-[#E5D9C5] flex items-center gap-2 text-xs text-[#8C7A6B]">
+                <div className="mt-6 pt-4 border-t border-[#E5D9C5] flex items-center gap-2 text-xs text-[#6B5B4D]">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#8B5E34] shrink-0" />
                   <span>Immediate cloud sync</span>
                 </div>

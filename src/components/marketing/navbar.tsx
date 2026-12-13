@@ -48,7 +48,7 @@ export function Navbar() {
               <a
                 key={l.href}
                 href={l.href}
-                className="text-xs font-semibold tracking-wider text-[#8C7A6B] uppercase transition-all duration-300 hover:text-[#33281E] hover:-translate-y-0.5"
+                className="text-xs font-semibold tracking-wider text-[#6B5B4D] uppercase transition-all duration-300 hover:text-[#33281E] hover:-translate-y-0.5"
               >
                 {l.label}
               </a>
@@ -58,7 +58,7 @@ export function Navbar() {
           <div className="hidden items-center gap-3.5 md:flex">
             <Link
               href="/login"
-              className="rounded-full px-4 py-2 text-xs font-semibold text-[#8C7A6B] transition-all duration-300 hover:text-[#33281E] hover:bg-[#F3EFEA] hover:-translate-y-0.5"
+              className="rounded-full px-4 py-2 text-xs font-semibold text-[#6B5B4D] transition-all duration-300 hover:text-[#33281E] hover:bg-[#F3EFEA] hover:-translate-y-0.5"
             >
               Sign In
             </Link>

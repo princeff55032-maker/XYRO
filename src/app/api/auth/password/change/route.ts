@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { auth } from "@/lib/auth";
+import { getClientIp, checkRateLimit, resetRateLimit } from "@/lib/ratelimit";
 import { passwordSchema } from "@/lib/validations";
 
 export async function POST(req: Request) {
@@ -11,6 +12,21 @@ export async function POST(req: Request) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Active session required" },
       { status: 401 }
+    );
+  }
+
+  // 2. Slow down password guessing on the current password.
+  const ip = await getClientIp();
+  const rateLimitKey = `pwd-change:${session.user.id}:${ip}`;
+  const rl = await checkRateLimit(rateLimitKey, 5, 15 * 60);
+  if (!rl.success) {
+    const waitMinutes = Math.max(1, Math.ceil(rl.retryAfterSeconds / 60));
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Too many password change attempts. Please try again in ${waitMinutes} minute${waitMinutes === 1 ? "" : "s"}.`,
+      },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
     );
   }
 
@@ -59,11 +75,15 @@ export async function POST(req: Request) {
     where: { id: user.id },
     data: {
       password: hashedPassword,
+      // End every session token that was issued before this change.
+      sessionVersion: { increment: 1 },
       forcePasswordChange: false,
       resetToken: null,
       resetTokenExpires: null,
     },
   });
+
+  await resetRateLimit(rateLimitKey);
 
   return NextResponse.json({ ok: true, message: "Password updated successfully" });
 }

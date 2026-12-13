@@ -58,14 +58,8 @@ export async function generateAndSendEmailOtp(params: {
       },
     });
 
-    // 4. Console log for development / debugging
-    console.log(`\n=======================================================`);
-    console.log(`🔐 [XYRO OTP DISPATCH]`);
-    console.log(`📧 Target: ${normalizedEmail}`);
-    console.log(`🏷️  Type: ${params.type}`);
-    console.log(`🔢 Code: ${otp}`);
-    console.log(`⏳ Expires: 10 minutes`);
-    console.log(`=======================================================\n`);
+    // 4. Do not log the code or the email address. Log only that a code was sent.
+    console.log(`[OTP] ${params.type} code generated and dispatched.`);
 
     // 5. Send real email via Gmail SMTP or Resend
     const subject =
@@ -106,7 +100,7 @@ export async function generateAndSendEmailOtp(params: {
             <span style="font-family: monospace; font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #8B5E34;">${otp}</span>
           </div>
           
-          <p style="font-size: 12px; color: #8C7A6B; line-height: 1.5;">This verification code will expire in <strong>10 minutes</strong>. Never share this code with anyone. If you did not initiate this request, please change your password immediately.</p>
+          <p style="font-size: 12px; color: #6B5B4D; line-height: 1.5;">This verification code will expire in <strong>10 minutes</strong>. Never share this code with anyone. If you did not initiate this request, please change your password immediately.</p>
         </div>
       `,
     });

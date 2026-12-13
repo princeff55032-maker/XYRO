@@ -1,6 +1,6 @@
 import prisma from "@/lib/db";
 import { sendAppEmail } from "@/lib/email";
-import { formatDate } from "@/lib/utils";
+import { formatDate, invoiceNumberFor } from "@/lib/utils";
 
 interface SendInvoiceEmailParams {
   gymId: string;
@@ -177,7 +177,7 @@ function renderInvoiceEmailHtml(params: {
       margin-bottom: 0;
     }
     .label {
-      color: #8C7A6B;
+      color: #6B5B4D;
     }
     .value {
       color: #33281E;
@@ -196,7 +196,7 @@ function renderInvoiceEmailHtml(params: {
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #8C7A6B;
+      color: #6B5B4D;
       border-bottom: 1px solid #E5D9C5;
     }
     .table-container td {
@@ -244,7 +244,7 @@ function renderInvoiceEmailHtml(params: {
       padding: 20px 28px;
       text-align: center;
       font-size: 11px;
-      color: #8C7A6B;
+      color: #6B5B4D;
       line-height: 1.6;
     }
   </style>
@@ -336,7 +336,7 @@ function renderInvoiceEmailHtml(params: {
             ${
               tax > 0
                 ? `<tr>
-              <td style="padding: 6px 0; color: #8C7A6B;">Taxes &amp; GST:</td>
+              <td style="padding: 6px 0; color: #6B5B4D;">Taxes &amp; GST:</td>
               <td style="padding: 6px 0; text-align: right; font-family: monospace;">
                 + ₹${tax.toFixed(2)}
               </td>
@@ -351,7 +351,7 @@ function renderInvoiceEmailHtml(params: {
           <span class="total-val">₹${totalAmount.toFixed(2)}</span>
         </div>
 
-        <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 14px; font-size: 12px; color: #8C7A6B;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 14px; font-size: 12px; color: #6B5B4D;">
           <tr>
             <td style="padding: 3px 0;">Payment Method:</td>
             <td style="padding: 3px 0; text-align: right; font-weight: 600; color: #33281E;">
@@ -382,7 +382,7 @@ function renderInvoiceEmailHtml(params: {
         <a href="${portalUrl}" class="btn-portal" target="_blank">
           Open Member Portal &amp; QR Pass &rarr;
         </a>
-        <p style="margin: 8px 0 0 0; font-size: 11px; color: #8C7A6B;">
+        <p style="margin: 8px 0 0 0; font-size: 11px; color: #6B5B4D;">
           Check your attendance records, scan your digital QR, and view workout plans.
         </p>
       </div>
@@ -492,7 +492,7 @@ export async function sendMemberInvoiceEmail(
       endDate = new Date(startDate.getTime() + durationDays * 86400000);
     }
 
-    const invoiceNumber = `INV-${payment.id.slice(-6).toUpperCase()}`;
+    const invoiceNumber = invoiceNumberFor(payment.id);
     const paymentDateStr = formatDate(payment.paidAt || payment.createdAt);
     const startDateStr = formatDate(startDate);
     const endDateStr = formatDate(endDate);
@@ -531,8 +531,14 @@ export async function sendMemberInvoiceEmail(
         },
       });
     } catch (invErr) {
-      // Don't halt email delivery if invoice table upsert encounters duplicate or constraint
-      console.warn("[Invoice Record Note]:", invErr);
+      const code = (invErr as { code?: string } | null)?.code;
+      if (code === "P2002") {
+        // The invoice already exists for this payment. That is safe to ignore.
+        console.warn("[Invoice Record Note]: Invoice already exists for this payment.");
+      } else {
+        console.error("[Invoice Record Error]:", invErr);
+        throw invErr;
+      }
     }
 
     // 6. Generate HTML & Plain text
@@ -550,10 +556,10 @@ export async function sendMemberInvoiceEmail(
       invoiceNumber,
       paymentDateStr,
       paymentMethod: payment.method.replace(/_/g, " "),
-      baseAmount: payment.amount,
-      discount: payment.discount,
-      tax: payment.tax,
-      totalAmount: payment.totalAmount,
+      baseAmount: Number(payment.amount),
+      discount: Number(payment.discount),
+      tax: Number(payment.tax),
+      totalAmount: Number(payment.totalAmount),
       notes: payment.notes,
       portalUrl,
     });

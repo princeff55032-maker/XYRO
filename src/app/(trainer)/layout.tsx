@@ -47,7 +47,7 @@ export default async function TrainerPortalLayout({
               <span className="text-xs font-bold text-[#33281E]">
                 {trainer?.gym?.name || "Trainer Portal"}
               </span>
-              <span className="rounded-md bg-[#F3EFEA] px-2 py-0.5 font-mono text-[10px] font-medium text-[#8C7A6B]">
+              <span className="rounded-md bg-[#F3EFEA] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6B5B4D]">
                 {trainer?.gym?.gymCode || "XYRO-001"} · Coach
               </span>
             </div>
@@ -63,7 +63,7 @@ export default async function TrainerPortalLayout({
       {/* Main Content Area */}
       <div className="relative min-h-[calc(100vh-65px)]">
         <main className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6">
-          <LiveRefresh intervalMs={10000} />
+          <LiveRefresh />
           {children}
         </main>
       </div>

@@ -71,8 +71,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This member account is not active." }, { status: 403 });
     }
 
+    // Account lockout: a locked account cannot try again until the lock ends.
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      return NextResponse.json(
+        { error: "This account is locked for a short time after too many failed attempts." },
+        { status: 423 }
+      );
+    }
+
     const valid = await bcrypt.compare(password, user.password);
-    if (!valid) return NextResponse.json({ error: "Invalid member credentials." }, { status: 401 });
+    if (!valid) {
+      const attempts = user.loginAttempts + 1;
+      const lock = attempts >= 5;
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          loginAttempts: lock ? 0 : attempts,
+          lockedUntil: lock ? new Date(Date.now() + 15 * 60 * 1000) : user.lockedUntil,
+        },
+      });
+      return NextResponse.json({ error: "Invalid member credentials." }, { status: 401 });
+    }
+
+    // Successful sign-in clears the failure counter.
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { loginAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
+    });
 
     const accessToken = await createMobileAccessToken(user.id);
     return NextResponse.json({

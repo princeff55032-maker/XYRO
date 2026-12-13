@@ -5,12 +5,17 @@ import { Sparkles, CheckCircle2, Loader2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createLeadAction } from "@/app/(dashboard)/actions";
 
+const inputCls =
+  "mt-1.5 h-11 w-full rounded-xl border border-[#E5D9C5] bg-white px-3.5 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/70 outline-none transition-colors focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/20";
+
+const labelCls = "text-[11px] font-semibold uppercase tracking-wider text-[#6B5B4D]";
+
 export function PublicTrialForm({
-  gymId,
+  gymCode,
   gymName,
   gymAddress,
 }: {
-  gymId: string;
+  gymCode: string;
   gymName: string;
   gymAddress: string | null;
 }) {
@@ -31,7 +36,7 @@ export function PublicTrialForm({
     setError(null);
 
     const res = await createLeadAction({
-      gymId,
+      gymCode,
       name: formData.name,
       phone: formData.phone,
       email: formData.email || undefined,
@@ -50,138 +55,140 @@ export function PublicTrialForm({
 
   if (submitted) {
     return (
-      <div className="glass rounded-3xl p-8 border border-emerald-500/30 text-center space-y-4 animate-fade-up">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+      <div className="rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-[0_12px_40px_rgba(51,40,30,0.06)]">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700">
           <CheckCircle2 className="h-8 w-8" />
         </div>
-        <h3 className="font-display text-2xl font-bold text-white">Your Free Trial is Booked!</h3>
-        <p className="text-xs text-gray-300 max-w-md mx-auto leading-relaxed">
-          Welcome to <strong className="text-amber-300">{gymName}</strong>! Our reception desk has received your guest pass. Just visit the gym and show this confirmation.
+        <h3 className="mt-4 font-display text-2xl font-bold text-[#33281E]">Your free trial is booked</h3>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#6B5B4D]">
+          Welcome to <strong className="text-[#8B5E34]">{gymName}</strong>. Our reception desk has
+          your guest pass. Visit the gym and show this confirmation.
         </p>
 
-        <div className="mx-auto max-w-xs rounded-2xl border border-white/10 bg-white/5 p-4 text-xs space-y-1 text-left">
-          <div className="text-gray-400">
-            Name: <strong className="text-white">{formData.name}</strong>
+        <div className="mx-auto mt-5 max-w-xs space-y-1 rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4 text-left text-xs">
+          <div className="text-[#6B5B4D]">
+            Name: <strong className="text-[#33281E]">{formData.name}</strong>
           </div>
-          <div className="text-gray-400">
-            Phone: <strong className="text-white">{formData.phone}</strong>
+          <div className="text-[#6B5B4D]">
+            Phone: <strong className="text-[#33281E]">{formData.phone}</strong>
           </div>
           {formData.trialDate && (
-            <div className="text-gray-400">
-              Reserved Date: <strong className="text-amber-300">{formData.trialDate}</strong>
+            <div className="text-[#6B5B4D]">
+              Reserved date: <strong className="text-[#8B5E34]">{formData.trialDate}</strong>
             </div>
           )}
         </div>
 
-        <p className="text-[11px] text-gray-400 pt-2">
-          📍 {gymAddress || "Ask front desk for workout equipment orientation."}
+        <p className="pt-4 text-xs text-[#6B5B4D]">
+          {gymAddress || "Ask the front desk for an equipment orientation."}
         </p>
       </div>
     );
   }
 
   return (
-    <div className="glass rounded-3xl p-6 md:p-8 border border-amber-400/20 shadow-2xl">
-      <div className="flex items-center gap-2 text-amber-300 font-semibold text-xs mb-3">
+    <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_12px_40px_rgba(51,40,30,0.06)] md:p-8">
+      <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[#8B5E34]">
         <Sparkles className="h-4 w-4" />
-        <span>100% Free Guest Workout Pass</span>
+        <span>100% free guest workout pass</span>
       </div>
 
-      <h2 className="font-display text-2xl md:text-3xl font-bold text-white">
-        Claim Your Free 1-Day Trial at {gymName}
+      <h2 className="font-display text-2xl font-bold text-[#33281E] md:text-3xl">
+        Claim your free 1-day trial at {gymName}
       </h2>
-      <p className="mt-1 text-xs text-muted leading-relaxed">
-        Experience state-of-the-art strength gear, cardio zones, and group workout sessions.
+      <p className="mt-1 text-sm leading-relaxed text-[#6B5B4D]">
+        Try the strength area, cardio zone and group sessions.
       </p>
 
       {error && (
-        <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+        <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div>
-          <label className="text-[11px] font-semibold text-gray-300 uppercase tracking-wider">
-            Your Full Name
+          <label htmlFor="trial-name" className={labelCls}>
+            Your full name
           </label>
           <input
+            id="trial-name"
             type="text"
             required
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             placeholder="e.g. Amit Kumar"
-            className="mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs text-white outline-none focus:border-amber-400/50"
+            className={inputCls}
           />
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="text-[11px] font-semibold text-gray-300 uppercase tracking-wider">
-              Phone Number (WhatsApp)
+            <label htmlFor="trial-phone" className={labelCls}>
+              Phone number
             </label>
             <input
+              id="trial-phone"
               type="text"
               required
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               placeholder="+91 98765 43210"
-              className="mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs text-white outline-none focus:border-amber-400/50"
+              className={inputCls}
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-gray-300 uppercase tracking-wider">
-              Email Address
+            <label htmlFor="trial-email" className={labelCls}>
+              Email address
             </label>
             <input
+              id="trial-email"
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              placeholder="optional@gmail.com"
-              className="mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs text-white outline-none focus:border-amber-400/50"
+              placeholder="you@example.com"
+              className={inputCls}
             />
           </div>
         </div>
 
         <div>
-          <label className="text-[11px] font-semibold text-gray-300 uppercase tracking-wider">
-            Preferred Trial Date
+          <label htmlFor="trial-date" className={labelCls}>
+            Preferred trial date
           </label>
           <input
+            id="trial-date"
             type="date"
             value={formData.trialDate}
             onChange={(e) => setFormData({ ...formData, trialDate: e.target.value })}
-            className="mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs text-white outline-none focus:border-amber-400/50"
+            className={inputCls}
           />
         </div>
 
         <div>
-          <label className="text-[11px] font-semibold text-gray-300 uppercase tracking-wider">
-            Fitness Goal (Optional)
+          <label htmlFor="trial-goal" className={labelCls}>
+            Fitness goal (optional)
           </label>
           <input
+            id="trial-goal"
             type="text"
             value={formData.notes}
             onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
             placeholder="e.g. Weight loss, muscle building, stamina"
-            className="mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs text-white outline-none focus:border-amber-400/50"
+            className={inputCls}
           />
         </div>
 
-        <Button
-          type="submit"
-          disabled={loading}
-          className="btn-primary mt-2 h-12 w-full text-xs font-bold text-white shadow-lg shadow-[#9B7B3C]/25 cursor-pointer"
-        >
+        <Button type="submit" disabled={loading} className="btn-primary mt-2 h-12 w-full text-sm font-bold text-white">
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Reserving Your Pass...
+              Reserving your pass…
             </>
           ) : (
             <>
-              <span>Get Free 1-Day Pass</span>
+              <span>Get free 1-day pass</span>
               <ArrowRight className="ml-2 h-4 w-4" />
             </>
           )}

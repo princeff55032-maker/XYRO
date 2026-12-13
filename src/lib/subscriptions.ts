@@ -5,14 +5,11 @@ export type FeatureKey =
   | "dynamic_qr"
   | "cash_ledger"
   | "gst_invoicing"
-  | "whatsapp_automations"
   | "trainer_management"
   | "workouts_and_diets"
   | "group_classes"
   | "staff_rbac"
-  | "data_export"
-  | "hardware_relay_api"
-  | "multi_branch";
+  | "data_export";
 
 export interface PlanConfig {
   plan: SubscriptionPlan;
@@ -38,14 +35,11 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
       dynamic_qr: true,
       cash_ledger: true,
       gst_invoicing: false,
-      whatsapp_automations: false,
       trainer_management: true,
       workouts_and_diets: false,
       group_classes: false,
       staff_rbac: false,
       data_export: false,
-      hardware_relay_api: false,
-      multi_branch: false,
     },
   },
   STARTER: {
@@ -60,14 +54,11 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
       dynamic_qr: true,
       cash_ledger: true,
       gst_invoicing: true,
-      whatsapp_automations: true,
       trainer_management: true,
       workouts_and_diets: false,
       group_classes: false,
       staff_rbac: false,
       data_export: true,
-      hardware_relay_api: false,
-      multi_branch: false,
     },
   },
   PRO: {
@@ -82,16 +73,15 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
       dynamic_qr: true,
       cash_ledger: true,
       gst_invoicing: true,
-      whatsapp_automations: true,
       trainer_management: true,
       workouts_and_diets: true,
       group_classes: true,
       staff_rbac: true,
       data_export: true,
-      hardware_relay_api: false,
-      multi_branch: false,
     },
   },
+  // BUSINESS is a legacy database tier. It is not offered in the UI, but an
+  // existing subscription keeps working here.
   BUSINESS: {
     plan: "BUSINESS",
     name: "Enterprise Chain (Business)",
@@ -104,17 +94,17 @@ export const PLAN_CONFIGS: Record<SubscriptionPlan, PlanConfig> = {
       dynamic_qr: true,
       cash_ledger: true,
       gst_invoicing: true,
-      whatsapp_automations: true,
       trainer_management: true,
       workouts_and_diets: true,
       group_classes: true,
       staff_rbac: true,
       data_export: true,
-      hardware_relay_api: true,
-      multi_branch: true,
     },
   },
 };
+
+/** Tiers a gym can buy today. BUSINESS stays only for legacy rows. */
+export const SELLABLE_PLANS: readonly SubscriptionPlan[] = ["FREE", "STARTER", "PRO"];
 
 /**
  * Retrieves the effective subscription for a gym workspace.
@@ -157,8 +147,6 @@ export async function assertPlanFeature(gymId: string, feature: FeatureKey): Pro
     const requiredTier =
       feature === "workouts_and_diets" || feature === "group_classes" || feature === "staff_rbac"
         ? "Performance Gym (Pro)"
-        : feature === "hardware_relay_api" || feature === "multi_branch"
-        ? "Enterprise Chain (Business)"
         : "Single Facility (Starter)";
 
     throw new Error(

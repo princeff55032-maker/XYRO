@@ -1,6 +1,7 @@
-import { requireTenant } from "@/lib/tenant";
+import Link from "next/link";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, invoiceNumberFor } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { RecordPaymentDialog, ModifyPaymentDialog, EmailInvoiceButton } from "./payments-form";
 import { ExportPaymentsButton } from "./export-payments-button";
@@ -19,14 +20,23 @@ type PaymentTotals = { _sum: { totalAmount: number | null }; _count: number };
 
 export const metadata = { title: "Payments" };
 
-export default async function PaymentsPage() {
-  const session = await requireTenant();
+const PAGE_SIZE = 25;
+
+export default async function PaymentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const session = await requirePagePermission("payments.view");
   const gymId = session.user.gymId!;
+  const params = await searchParams;
+  const page = Math.max(1, Number.parseInt(params.page || "1", 10) || 1);
 
   let payments: PaymentRow[] = [];
   let members: MemberRow[] = [];
   let plans: PlanRow[] = [];
   let totals: PaymentTotals | null = null;
+  let ledgerCount = 0;
 
   try {
     const results = await Promise.all([
@@ -34,7 +44,8 @@ export default async function PaymentsPage() {
         where: { gymId },
         include: { member: { include: { user: { select: { name: true } } } } },
         orderBy: { createdAt: "desc" },
-        take: 100,
+        take: PAGE_SIZE,
+        skip: (page - 1) * PAGE_SIZE,
       }),
       prisma.member.findMany({
         where: { gymId, isActive: true },
@@ -50,14 +61,24 @@ export default async function PaymentsPage() {
         _sum: { totalAmount: true },
         _count: true,
       }),
+      prisma.payment.count({ where: { gymId } }),
     ]);
     payments = results[0];
     members = results[1];
     plans = results[2];
-    totals = results[3];
+    totals = {
+      _sum: {
+        totalAmount:
+          results[3]._sum.totalAmount === null ? null : Number(results[3]._sum.totalAmount),
+      },
+      _count: results[3]._count,
+    };
+    ledgerCount = results[4];
   } catch (err) {
     console.error("[PaymentsPage Fetch Error]:", err);
   }
+
+  const totalPages = Math.max(1, Math.ceil(ledgerCount / PAGE_SIZE));
 
   const memberOptions = members.map((m) => ({
     id: m.id,
@@ -71,7 +92,7 @@ export default async function PaymentsPage() {
           <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">
             Payments &amp; Collections Ledger
           </h1>
-          <p className="mt-1 text-xs text-[#8C7A6B]">
+          <p className="mt-1 text-xs text-[#6B5B4D]">
             Reconciled revenue:{" "}
             <span className="font-mono font-bold text-[#8B5E34]">
               {formatCurrency(totals?._sum?.totalAmount ?? 0)}
@@ -83,11 +104,11 @@ export default async function PaymentsPage() {
           <ExportPaymentsButton
             data={payments.map((p) => ({
               id: p.id,
-              invoiceNumber: `INV-${p.id.slice(-6).toUpperCase()}`,
+              invoiceNumber: invoiceNumberFor(p.id),
               memberName: p.member?.user?.name || "Direct Counter / Walk-in",
-              amount: p.amount,
-              tax: p.tax,
-              totalAmount: p.totalAmount,
+              amount: Number(p.amount),
+              tax: Number(p.tax),
+              totalAmount: Number(p.totalAmount),
               method: p.method,
               status: p.status,
               paidAt: formatDate(p.paidAt || p.createdAt),
@@ -102,7 +123,7 @@ export default async function PaymentsPage() {
           <p className="font-display text-base font-bold text-[#33281E]">
             No payment transactions recorded yet
           </p>
-          <p className="max-w-sm text-xs text-[#8C7A6B]">
+          <p className="max-w-sm text-xs text-[#6B5B4D]">
             Record your first fee payment via UPI, card, or cash to automatically activate membership validity.
           </p>
         </div>
@@ -112,25 +133,25 @@ export default async function PaymentsPage() {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6]">
-                  <th className="h-10 px-5 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-5 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Member
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Amount
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Payment Method
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Status
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Notes
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Recorded Date
                   </th>
-                  <th className="h-10 px-4 text-right text-[10px] font-mono font-bold uppercase tracking-wider text-[#8C7A6B]">
+                  <th className="h-10 px-4 text-right text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
                     Actions
                   </th>
                 </tr>
@@ -163,8 +184,8 @@ export default async function PaymentsPage() {
                         {p.status}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3.5 text-[#8C7A6B]">{p.notes || "—"}</td>
-                    <td className="px-4 py-3.5 font-mono text-[#8C7A6B]">
+                    <td className="px-4 py-3.5 text-[#6B5B4D]">{p.notes || "—"}</td>
+                    <td className="px-4 py-3.5 font-mono text-[#6B5B4D]">
                       {formatDate(p.paidAt || p.createdAt)}
                     </td>
                     <td className="px-4 py-3.5 text-right">
@@ -174,7 +195,7 @@ export default async function PaymentsPage() {
                           payment={{
                             id: p.id,
                             memberName: p.member?.user?.name || "Direct Walk-in",
-                            amount: p.totalAmount,
+                            amount: Number(p.totalAmount),
                             method: p.method,
                             status: p.status,
                             notes: p.notes,
@@ -188,6 +209,32 @@ export default async function PaymentsPage() {
               </tbody>
             </table>
           </div>
+
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5D9C5] px-4 py-3 text-xs">
+              <span className="text-[#6B5B4D]">
+                Page {page} of {totalPages} · {ledgerCount} transaction{ledgerCount === 1 ? "" : "s"}
+              </span>
+              <div className="flex items-center gap-2">
+                {page > 1 && (
+                  <Link
+                    href={page === 2 ? "/payments" : `/payments?page=${page - 1}`}
+                    className="rounded-xl border border-[#E5D9C5] bg-white px-3 py-1.5 font-semibold text-[#33281E] hover:bg-[#F3EFEA]"
+                  >
+                    Previous
+                  </Link>
+                )}
+                {page < totalPages && (
+                  <Link
+                    href={`/payments?page=${page + 1}`}
+                    className="rounded-xl border border-[#E5D9C5] bg-white px-3 py-1.5 font-semibold text-[#33281E] hover:bg-[#F3EFEA]"
+                  >
+                    Next
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

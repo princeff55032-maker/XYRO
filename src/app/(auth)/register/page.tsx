@@ -20,10 +20,10 @@ import {
 import { registerGymAction } from "./actions";
 
 const inputCls =
-  "h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-4 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15";
+  "h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-4 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15";
 
 const inputNoIconCls =
-  "h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15";
+  "h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -73,7 +73,7 @@ export default function RegisterPage() {
   }, [passwordCriteria]);
 
   const strengthLabel = useMemo(() => {
-    if (!form.password) return { text: "Too weak", color: "bg-zinc-300", textCol: "text-[#8C7A6B]" };
+    if (!form.password) return { text: "Too weak", color: "bg-zinc-300", textCol: "text-[#6B5B4D]" };
     if (strengthScore <= 2) return { text: "Weak", color: "bg-red-500", textCol: "text-red-600" };
     if (strengthScore === 3) return { text: "Fair", color: "bg-amber-500", textCol: "text-amber-700" };
     if (strengthScore === 4) return { text: "Good", color: "bg-blue-500", textCol: "text-blue-700" };
@@ -128,7 +128,7 @@ export default function RegisterPage() {
         <h1 className="font-display text-3xl font-bold text-[#33281E]">
           Launch your gym on XYRO
         </h1>
-        <p className="mt-2 text-sm text-[#8C7A6B]">
+        <p className="mt-2 text-sm text-[#6B5B4D]">
           Create your workspace — members, payments, attendance, trainers, and growth in one place.
         </p>
       </div>
@@ -148,7 +148,7 @@ export default function RegisterPage() {
               Gym Name <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <Building2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+              <Building2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 id="gymName"
                 required
@@ -166,7 +166,7 @@ export default function RegisterPage() {
               Your Full Name <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 id="ownerName"
                 required
@@ -184,7 +184,7 @@ export default function RegisterPage() {
               Mobile Number <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+              <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 id="phone"
                 required
@@ -203,7 +203,7 @@ export default function RegisterPage() {
               Work / Account Email <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 id="email"
                 required
@@ -230,7 +230,7 @@ export default function RegisterPage() {
               )}
             </div>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 id="password"
                 required
@@ -239,12 +239,12 @@ export default function RegisterPage() {
                 value={form.password}
                 onChange={(e) => set("password", e.target.value)}
                 placeholder="Minimum 12 characters"
-                className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+                className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8C7A6B] hover:text-[#33281E] cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B5B4D] hover:text-[#33281E] cursor-pointer"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -266,19 +266,19 @@ export default function RegisterPage() {
 
             {/* Criteria Checklist */}
             <div className="mt-3 grid grid-cols-1 gap-1.5 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-3 text-xs sm:grid-cols-2">
-              <div className={`flex items-center gap-1.5 ${passwordCriteria.minLength ? "text-emerald-700 font-semibold" : "text-[#8C7A6B]"}`}>
+              <div className={`flex items-center gap-1.5 ${passwordCriteria.minLength ? "text-emerald-700 font-semibold" : "text-[#6B5B4D]"}`}>
                 {passwordCriteria.minLength ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
                 <span>At least 12 characters</span>
               </div>
-              <div className={`flex items-center gap-1.5 ${passwordCriteria.hasUpper && passwordCriteria.hasLower ? "text-emerald-700 font-semibold" : "text-[#8C7A6B]"}`}>
+              <div className={`flex items-center gap-1.5 ${passwordCriteria.hasUpper && passwordCriteria.hasLower ? "text-emerald-700 font-semibold" : "text-[#6B5B4D]"}`}>
                 {passwordCriteria.hasUpper && passwordCriteria.hasLower ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
                 <span>Uppercase &amp; lowercase</span>
               </div>
-              <div className={`flex items-center gap-1.5 ${passwordCriteria.hasNumber ? "text-emerald-700 font-semibold" : "text-[#8C7A6B]"}`}>
+              <div className={`flex items-center gap-1.5 ${passwordCriteria.hasNumber ? "text-emerald-700 font-semibold" : "text-[#6B5B4D]"}`}>
                 {passwordCriteria.hasNumber ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
                 <span>At least one number (0-9)</span>
               </div>
-              <div className={`flex items-center gap-1.5 ${passwordCriteria.hasSpecial ? "text-emerald-700 font-semibold" : "text-[#8C7A6B]"}`}>
+              <div className={`flex items-center gap-1.5 ${passwordCriteria.hasSpecial ? "text-emerald-700 font-semibold" : "text-[#6B5B4D]"}`}>
                 {passwordCriteria.hasSpecial ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
                 <span>Special symbol (!@#$%^&*)</span>
               </div>
@@ -291,7 +291,7 @@ export default function RegisterPage() {
               Confirm Password <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C7A6B]" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
               <input
                 id="confirmPassword"
                 required
@@ -299,12 +299,12 @@ export default function RegisterPage() {
                 value={form.confirmPassword}
                 onChange={(e) => set("confirmPassword", e.target.value)}
                 placeholder="Repeat password"
-                className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#8C7A6B]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+                className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8C7A6B] hover:text-[#33281E] cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B5B4D] hover:text-[#33281E] cursor-pointer"
               >
                 {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -317,7 +317,7 @@ export default function RegisterPage() {
           {/* Optional Gym Details */}
           <div className="sm:col-span-2">
             <label htmlFor="address" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
-              Gym Address <span className="text-[#8C7A6B] font-normal">(optional)</span>
+              Gym Address <span className="text-[#6B5B4D] font-normal">(optional)</span>
             </label>
             <input
               id="address"
@@ -330,7 +330,7 @@ export default function RegisterPage() {
 
           <div>
             <label htmlFor="city" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
-              City <span className="text-[#8C7A6B] font-normal">(optional)</span>
+              City <span className="text-[#6B5B4D] font-normal">(optional)</span>
             </label>
             <input
               id="city"
@@ -343,7 +343,7 @@ export default function RegisterPage() {
 
           <div>
             <label htmlFor="state" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
-              State <span className="text-[#8C7A6B] font-normal">(optional)</span>
+              State <span className="text-[#6B5B4D] font-normal">(optional)</span>
             </label>
             <input
               id="state"
@@ -356,7 +356,7 @@ export default function RegisterPage() {
 
           <div className="sm:col-span-2">
             <label htmlFor="gst" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
-              GST Number <span className="text-[#8C7A6B] font-normal">(optional)</span>
+              GST Number <span className="text-[#6B5B4D] font-normal">(optional)</span>
             </label>
             <input
               id="gst"
@@ -369,7 +369,7 @@ export default function RegisterPage() {
         </div>
 
         {/* Terms */}
-        <label className="flex items-start gap-3 pt-2 text-xs text-[#8C7A6B] cursor-pointer">
+        <label className="flex items-start gap-3 pt-2 text-xs text-[#6B5B4D] cursor-pointer">
           <input
             type="checkbox"
             checked={form.termsAccepted}
@@ -404,7 +404,7 @@ export default function RegisterPage() {
             <div className="w-full border-t border-[#E5D9C5]" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-[10px] font-mono font-bold text-[#8C7A6B]">
+            <span className="bg-white px-2 text-[10px] font-mono font-bold text-[#6B5B4D]">
               Or fast-track with
             </span>
           </div>
@@ -437,7 +437,7 @@ export default function RegisterPage() {
           <span>Continue with Google</span>
         </button>
 
-        <p className="text-center text-xs text-[#8C7A6B]">
+        <p className="text-center text-xs text-[#6B5B4D]">
           Already have a workspace?{" "}
           <Link
             href="/login"

@@ -14,7 +14,7 @@ const inMemoryStore = new Map<string, { count: number; expiresAt: number }>();
 
 // Periodic in-memory cleanup
 if (typeof setInterval !== "undefined") {
-  setInterval(() => {
+  const cleanupTimer = setInterval(() => {
     const now = Date.now();
     for (const [key, val] of inMemoryStore.entries()) {
       if (val.expiresAt < now) {
@@ -22,6 +22,8 @@ if (typeof setInterval !== "undefined") {
       }
     }
   }, 60_000);
+  // Do not keep a short-lived process (tests, scripts) alive for the timer.
+  (cleanupTimer as unknown as { unref?: () => void }).unref?.();
 }
 
 /**
@@ -37,12 +39,15 @@ export async function getClientIp(): Promise<string> {
     const realIp = headerList.get("x-real-ip");
     const forwarded = headerList.get("x-forwarded-for");
 
-    if (vercelIp) return vercelIp.split(",")[0].trim();
     if (cfIp) return cfIp.trim();
     if (realIp) return realIp.trim();
+    if (vercelIp) return vercelIp.split(",")[0].trim();
     if (forwarded) {
-      // Use the client IP (first entry in standard forward chain)
-      return forwarded.split(",")[0].trim();
+      // Only the last entry is added by the proxy we trust. The first entry is
+      // user-controlled and can be spoofed, so never use it as the client IP.
+      const chain = forwarded.split(",").map((ip) => ip.trim()).filter(Boolean);
+      const nearestProxy = chain[chain.length - 1];
+      if (nearestProxy) return nearestProxy;
     }
   } catch {
     // Fallback if invoked outside active request context

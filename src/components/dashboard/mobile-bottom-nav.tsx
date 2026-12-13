@@ -19,26 +19,39 @@ import {
   Settings,
   LogOut,
   } from "lucide-react";
+import { hasPermission, type Permission } from "@/lib/permissions";
 
-export function MobileBottomNav() {
+type MobileNavItem = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  permission: Permission;
+  highlight?: boolean;
+  desc?: string;
+};
+
+export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const mainNavItems = [
-    { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-    { href: "/members", label: "Members", icon: Users },
-    { href: "/attendance", label: "Scan QR", icon: ScanLine, highlight: true },
-    { href: "/payments", label: "Payments", icon: CreditCard },
+  const allMainNavItems: MobileNavItem[] = [
+    { href: "/dashboard", label: "Overview", icon: LayoutDashboard, permission: "analytics.view" },
+    { href: "/members", label: "Members", icon: Users, permission: "members.view" },
+    { href: "/attendance", label: "Scan QR", icon: ScanLine, highlight: true, permission: "members.view" },
+    { href: "/payments", label: "Payments", icon: CreditCard, permission: "payments.view" },
   ];
 
-  const moreItems = [
-    { href: "/leads", label: "Leads", icon: UserPlus, desc: "Trial inquiries & pipeline" },
-    { href: "/classes", label: "Classes & Schedule", icon: Calendar, desc: "Timetables & capacities" },
-    { href: "/plans", label: "Membership Plans", icon: BadgePercent, desc: "Pricing rate cards" },
-    { href: "/trainers", label: "Trainers & Coaches", icon: Dumbbell, desc: "Staff & assignments" },
-    { href: "/workouts", label: "Workouts & Diets", icon: Salad, desc: "Training splits & nutrition" },
-    { href: "/settings", label: "Gym Settings", icon: Settings, desc: "Branding, UPI & security" },
+  const allMoreItems: MobileNavItem[] = [
+    { href: "/leads", label: "Leads", icon: UserPlus, desc: "Trial inquiries & pipeline", permission: "leads.manage" },
+    { href: "/classes", label: "Classes & Schedule", icon: Calendar, desc: "Timetables & capacities", permission: "classes.manage" },
+    { href: "/plans", label: "Membership Plans", icon: BadgePercent, desc: "Pricing rate cards", permission: "settings.manage" },
+    { href: "/trainers", label: "Trainers & Coaches", icon: Dumbbell, desc: "Staff & assignments", permission: "trainers.view" },
+    { href: "/workouts", label: "Workouts & Diets", icon: Salad, desc: "Training splits & nutrition", permission: "workouts.manage" },
+    { href: "/settings", label: "Gym Settings", icon: Settings, desc: "Branding, UPI & security", permission: "settings.manage" },
   ];
+
+  const mainNavItems = allMainNavItems.filter((item) => hasPermission(userRole ?? undefined, item.permission));
+  const moreItems = allMoreItems.filter((item) => hasPermission(userRole ?? undefined, item.permission));
 
   return (
     <>
@@ -58,12 +71,13 @@ export function MobileBottomNav() {
                 <h3 className="font-display text-base font-bold text-[#33281E]">
                   Facility Navigation
                 </h3>
-                <p className="text-xs text-[#8C7A6B]">Quick access to all operations</p>
+                <p className="text-xs text-[#6B5B4D]">Quick access to all operations</p>
               </div>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F9F8F6] text-[#8C7A6B] hover:text-[#33281E] cursor-pointer"
+                aria-label="Close menu"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F9F8F6] text-[#6B5B4D] hover:text-[#33281E] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -90,7 +104,7 @@ export function MobileBottomNav() {
                       </div>
                       <span className="font-bold text-xs">{item.label}</span>
                     </div>
-                    <span className="mt-1 text-[10px] text-[#8C7A6B] line-clamp-1">{item.desc}</span>
+                    <span className="mt-1 text-[10px] text-[#6B5B4D] line-clamp-1">{item.desc}</span>
                   </Link>
                 );
               })}
@@ -138,7 +152,7 @@ export function MobileBottomNav() {
               key={item.href}
               href={item.href}
               className={`flex flex-1 flex-col items-center justify-center py-1 text-center transition-colors ${
-                isActive ? "text-[#8B5E34]" : "text-[#8C7A6B] hover:text-[#33281E]"
+                isActive ? "text-[#8B5E34]" : "text-[#6B5B4D] hover:text-[#33281E]"
               }`}
             >
               <Icon className={`h-4.5 w-4.5 ${isActive ? "stroke-[2.5]" : "stroke-2"}`} />
@@ -153,8 +167,10 @@ export function MobileBottomNav() {
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
+          aria-label="Open more pages"
+          aria-expanded={moreOpen}
           className={`flex flex-1 flex-col items-center justify-center py-1 text-center transition-colors cursor-pointer ${
-            moreOpen ? "text-[#8B5E34]" : "text-[#8C7A6B] hover:text-[#33281E]"
+            moreOpen ? "text-[#8B5E34]" : "text-[#6B5B4D] hover:text-[#33281E]"
           }`}
         >
           <Menu className="h-4.5 w-4.5 stroke-2" />

@@ -113,7 +113,7 @@ export default async function PublicTrialPage({
           {/* Right Column Form */}
           <div className="lg:col-span-6">
             <PublicTrialForm
-              gymId={gym.id}
+              gymCode={gym.gymCode}
               gymName={gym.name}
               gymAddress={gym.address}
             />

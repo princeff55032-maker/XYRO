@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "fix/audit"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      # Dummy values so the build can run without a live database or mail server.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/xyro_ci
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/xyro_ci
+      AUTH_SECRET: ci-auth-secret-placeholder-0123456789
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      PAYMENT_WEBHOOK_SECRET: ci-webhook-secret
+      CRON_SECRET: ci-cron-secret
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npx prisma generate
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build

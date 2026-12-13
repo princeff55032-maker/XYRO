@@ -106,10 +106,30 @@ export const membershipPlanSchema = z.object({
 // PAYMENT VALIDATIONS
 // ============================================
 
+/** Methods a staff member may record by hand. ONLINE is provider-only. */
+export const MANUAL_PAYMENT_METHODS = ["CASH", "UPI", "CARD", "BANK_TRANSFER"] as const;
+
+export function isManualPaymentMethod(method: string): boolean {
+  return (MANUAL_PAYMENT_METHODS as readonly string[]).includes(method);
+}
+
+/**
+ * Staff may correct the amount or note of an online payment, but only the
+ * provider webhook decides that money arrived. A status change is refused.
+ */
+export function canStaffChangePaymentStatus(
+  currentMethod: string,
+  currentStatus: string,
+  nextStatus: string
+): boolean {
+  if (currentMethod !== "ONLINE") return true;
+  return currentStatus === nextStatus;
+}
+
 export const paymentSchema = z.object({
   memberId: z.string().min(1, "Member is required"),
   membershipId: z.string().optional(),
-  amount: z.number().min(0),
+  amount: z.number().min(0.01, "Amount must be at least 0.01").max(10000000, "Amount is too large"),
   tax: z.number().min(0).default(0),
   discount: z.number().min(0).default(0),
   method: z.enum(["CASH", "UPI", "CARD", "BANK_TRANSFER", "ONLINE"]),
@@ -207,6 +227,19 @@ export const trainerSchema = z.object({
 });
 
 // ============================================
+// LEAD VALIDATIONS
+// ============================================
+
+export const leadSchema = z.object({
+  name: z.string().trim().min(2, "Name is required").max(100),
+  email: z.string().trim().email("Invalid email").optional(),
+  phone: z.string().trim().min(10, "Phone must be at least 10 digits").max(20),
+  source: z.string().trim().min(1).max(50).default("WEBSITE_TRIAL"),
+  notes: z.string().trim().max(1000).optional(),
+  trialDate: z.string().trim().optional(),
+});
+
+// ============================================
 // EXPENSE VALIDATIONS
 // ============================================
 
@@ -230,3 +263,4 @@ export type DietPlanInput = z.infer<typeof dietPlanSchema>;
 export type ProgressInput = z.infer<typeof progressSchema>;
 export type TrainerInput = z.infer<typeof trainerSchema>;
 export type ExpenseInput = z.infer<typeof expenseSchema>;
+export type LeadInput = z.infer<typeof leadSchema>;

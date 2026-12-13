@@ -1,4 +1,4 @@
-import { requireTenant } from "@/lib/tenant";
+import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { getGymSubscription } from "@/lib/subscriptions";
 import { PlanUpgradeGate } from "@/components/dashboard/plan-upgrade-gate";
@@ -18,7 +18,7 @@ type TrainerRow = Prisma.TrainerGetPayload<{
 export const metadata = { title: "Classes & Schedule" };
 
 export default async function ClassesPage() {
-  const session = await requireTenant();
+  const session = await requirePagePermission("classes.manage");
   const gymId = session.user.gymId!;
 
   const { config } = await getGymSubscription(gymId);
@@ -29,7 +29,7 @@ export default async function ClassesPage() {
       <div className="space-y-6">
         <div>
           <h1 className="font-display text-3xl font-bold text-[#33281E]">Group Classes &amp; Timetables</h1>
-          <p className="mt-1.5 text-sm text-[#8C7A6B]">
+          <p className="mt-1.5 text-sm text-[#6B5B4D]">
             Publish class rosters, timetable slots, coach assignments, and athlete bookings.
           </p>
         </div>
@@ -84,7 +84,7 @@ export default async function ClassesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold text-[#33281E]">Group Classes &amp; Schedule</h1>
-        <p className="mt-1.5 text-sm text-[#8C7A6B]">
+        <p className="mt-1.5 text-sm text-[#6B5B4D]">
           Manage fitness sessions, timetable slots, coach assignments, and member bookings.
         </p>
       </div>

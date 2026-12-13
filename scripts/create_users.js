@@ -19,9 +19,23 @@ async function create(email, password, role) {
 }
 
 async function main() {
-  await create('trainer@xyro.test', 'Trainer123!', 'TRAINER');
-  await create('reception@xyro.test', 'Reception123!', 'RECEPTIONIST');
-  await create('member@xyro.test', 'Member123!', 'CUSTOMER');
+  const users = [
+    { email: 'trainer@xyro.test', password: process.env.SEED_TRAINER_PASSWORD, role: 'TRAINER' },
+    { email: 'reception@xyro.test', password: process.env.SEED_RECEPTION_PASSWORD, role: 'RECEPTIONIST' },
+    { email: 'member@xyro.test', password: process.env.SEED_MEMBER_PASSWORD, role: 'CUSTOMER' },
+  ];
+
+  const missing = users.filter((u) => !u.password);
+  if (missing.length > 0) {
+    console.error(
+      'Missing passwords. Set SEED_TRAINER_PASSWORD, SEED_RECEPTION_PASSWORD and SEED_MEMBER_PASSWORD in .env.'
+    );
+    process.exit(1);
+  }
+
+  for (const user of users) {
+    await create(user.email, user.password, user.role);
+  }
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
