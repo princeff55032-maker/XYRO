@@ -164,7 +164,6 @@ export function RecordPaymentDialog({
                   <SelectItem value="UPI">UPI Dynamic Link</SelectItem>
                   <SelectItem value="CARD">Debit / Credit Card</SelectItem>
                   <SelectItem value="BANK_TRANSFER">NEFT / Bank Transfer</SelectItem>
-                  <SelectItem value="ONLINE">Online (Razorpay)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -523,9 +522,6 @@ export function ModifyPaymentDialog({
                       <SelectItem value="UPI">UPI Dynamic Link</SelectItem>
                       <SelectItem value="CARD">Debit / Credit Card</SelectItem>
                       <SelectItem value="BANK_TRANSFER">NEFT / Bank Transfer</SelectItem>
-                      <SelectItem value="ONLINE">Online Portal</SelectItem>
-                      <SelectItem value="STRIPE">Stripe Gateway</SelectItem>
-                      <SelectItem value="CRYPTO">Crypto (USDT / Web3)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -578,6 +574,13 @@ export function ModifyPaymentDialog({
                 />
               </div>
 
+              {payment.method === "ONLINE" && (
+                <p className="rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-2 text-[11px] text-[#6B5B4D]">
+                  This payment came from the online provider. Only the provider webhook can
+                  close it. You can still refund or void it.
+                </p>
+              )}
+
               <div className="flex items-center justify-between border-t border-[#E5D9C5] pt-4 mt-2">
                 <div className="flex items-center gap-2">
                   <button
@@ -618,7 +621,7 @@ export function ModifyPaymentDialog({
                   </Button>
                   <Button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || payment.method === "ONLINE"}
                     className="btn-primary h-9 px-5 text-xs font-bold text-white rounded-xl cursor-pointer"
                   >
                     {loading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}

@@ -106,6 +106,26 @@ export const membershipPlanSchema = z.object({
 // PAYMENT VALIDATIONS
 // ============================================
 
+/** Methods a staff member may record by hand. ONLINE is provider-only. */
+export const MANUAL_PAYMENT_METHODS = ["CASH", "UPI", "CARD", "BANK_TRANSFER"] as const;
+
+export function isManualPaymentMethod(method: string): boolean {
+  return (MANUAL_PAYMENT_METHODS as readonly string[]).includes(method);
+}
+
+/**
+ * Staff may correct the amount or note of an online payment, but only the
+ * provider webhook decides that money arrived. A status change is refused.
+ */
+export function canStaffChangePaymentStatus(
+  currentMethod: string,
+  currentStatus: string,
+  nextStatus: string
+): boolean {
+  if (currentMethod !== "ONLINE") return true;
+  return currentStatus === nextStatus;
+}
+
 export const paymentSchema = z.object({
   memberId: z.string().min(1, "Member is required"),
   membershipId: z.string().optional(),

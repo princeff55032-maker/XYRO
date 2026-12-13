@@ -3,6 +3,7 @@
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { generateMemberQrToken } from "@/lib/qr-token";
+import { checkRateLimit } from "@/lib/ratelimit";
 import type { RazorpayCheckout } from "@/lib/payments/razorpay";
 
 export type QrPassActionResult =
@@ -130,6 +131,16 @@ export async function renewMemberPlanOnlineAction(params?: {
       return { ok: false, error: "Active member account not found." };
     }
 
+    // A member may try a few times. This stops scripts and stuck retry loops.
+    const limit = await checkRateLimit(`renew:${member.id}`, 5, 15 * 60);
+    if (!limit.success) {
+      const minutes = Math.max(1, Math.ceil(limit.retryAfterSeconds / 60));
+      return {
+        ok: false,
+        error: `Too many renewal attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+      };
+    }
+
     // Determine target plan
     let plan = null;
     if (params?.planId) {
@@ -178,9 +189,11 @@ export async function renewMemberPlanOnlineAction(params?: {
 
     let paymentId: string;
     let transactionId: string;
+    let membershipId: string | null = null;
 
     if (existingPending) {
       paymentId = existingPending.id;
+      membershipId = existingPending.membershipId;
       transactionId =
         existingPending.transactionId || `TXN-${Date.now().toString(36).toUpperCase()}`;
     } else {
@@ -222,9 +235,10 @@ export async function renewMemberPlanOnlineAction(params?: {
           },
         });
 
-        return { paymentId: payment.id };
+        return { paymentId: payment.id, membershipId: membership.id };
       });
       paymentId = pending.paymentId;
+      membershipId = pending.membershipId;
     }
 
     await prisma.notification.create({
@@ -261,6 +275,25 @@ export async function renewMemberPlanOnlineAction(params?: {
     });
 
     if (!order.ok) {
+      // No provider order means no way to pay. Close the request so it does
+      // not sit in the staff queue as if money were coming.
+      await prisma.$transaction(async (tx) => {
+        await tx.payment.updateMany({
+          where: { id: paymentId, status: "PENDING" },
+          data: {
+            status: "FAILED",
+            notes: "The payment provider did not create an order. No charge was made.",
+          },
+        });
+
+        if (membershipId) {
+          await tx.membership.updateMany({
+            where: { id: membershipId, status: "PENDING" },
+            data: { status: "CANCELLED" },
+          });
+        }
+      });
+
       return { ok: false as const, error: order.error };
     }
 

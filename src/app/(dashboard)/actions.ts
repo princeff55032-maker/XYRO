@@ -13,6 +13,8 @@ import {
   paymentSchema,
   attendanceSchema,
   trainerSchema,
+  isManualPaymentMethod,
+  canStaffChangePaymentStatus,
 } from "@/lib/validations";
 import {
   assertMemberQuota,
@@ -900,6 +902,15 @@ export async function recordPaymentAction(input: {
     );
     requirePermission(ctx, "payments.create");
 
+    // Only the member checkout and the signed webhook may record an online
+    // payment. A staff form cannot mark money as received without the provider.
+    if (!isManualPaymentMethod(input.method)) {
+      return {
+        ok: false,
+        error: "Online payments are recorded only by the payment provider.",
+      };
+    }
+
     const parsed = paymentSchema.safeParse({
       memberId: input.memberId,
       amount: Number(input.amount),
@@ -1013,6 +1024,20 @@ export async function updatePaymentAction(input: {
       where: { id: input.paymentId, gymId: ctx.gym.id },
     });
     if (!payment) return { ok: false, error: "Payment record not found" };
+
+    if (!isManualPaymentMethod(input.method)) {
+      return {
+        ok: false,
+        error: "Online payments are recorded only by the payment provider.",
+      };
+    }
+
+    if (!canStaffChangePaymentStatus(payment.method, payment.status, input.status)) {
+      return {
+        ok: false,
+        error: "An online payment is closed only by the provider webhook.",
+      };
+    }
 
     const amountNum = Number(input.amount);
     if (isNaN(amountNum) || amountNum < 0) {

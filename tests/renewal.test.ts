@@ -7,9 +7,9 @@ const session = vi.hoisted(() => ({
 const db = vi.hoisted(() => ({
   member: { findUnique: vi.fn() },
   membershipPlan: { findFirst: vi.fn() },
-  payment: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  payment: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   notification: { create: vi.fn() },
-  membership: { create: vi.fn() },
+  membership: { create: vi.fn(), updateMany: vi.fn() },
   gym: { findUnique: vi.fn() },
   $transaction: vi.fn(),
 }));
@@ -21,6 +21,7 @@ const razorpay = vi.hoisted(() => ({
   keyId: "rzp_test_key",
   createOrder: vi.fn(),
 }));
+const rateLimit = vi.hoisted(() => ({ success: true, retryAfterSeconds: 0 }));
 
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn(async () => ({
@@ -35,6 +36,15 @@ vi.mock("@/lib/payments/razorpay", () => ({
   isRazorpayConfigured: () => razorpay.configured,
   getRazorpayKeyId: () => razorpay.keyId,
   createRazorpayOrder: razorpay.createOrder,
+}));
+vi.mock("@/lib/ratelimit", () => ({
+  checkRateLimit: vi.fn(async () => ({
+    success: rateLimit.success,
+    limit: 5,
+    remaining: 0,
+    reset: 0,
+    retryAfterSeconds: rateLimit.retryAfterSeconds,
+  })),
 }));
 
 import { renewMemberPlanOnlineAction } from "@/app/(member)/member/actions";
@@ -70,6 +80,8 @@ beforeEach(() => {
   db.payment.findFirst.mockReset();
   db.payment.create.mockReset();
   db.payment.update.mockReset();
+  db.payment.updateMany.mockReset();
+  db.membership.updateMany.mockReset();
   db.notification.create.mockReset();
   db.membership.create.mockReset();
   db.gym.findUnique.mockReset();
@@ -77,6 +89,8 @@ beforeEach(() => {
   sendMemberInvoiceEmail.mockReset();
   logAuditEvent.mockReset();
   razorpay.configured = true;
+  rateLimit.success = true;
+  rateLimit.retryAfterSeconds = 0;
   razorpay.createOrder.mockReset();
   razorpay.createOrder.mockResolvedValue({
     ok: true,
@@ -91,7 +105,16 @@ beforeEach(() => {
   db.payment.update.mockResolvedValue({ id: "payment_pending_1" });
   db.gym.findUnique.mockResolvedValue({ name: "Iron Forge" });
   db.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
-    fn({ membership: { create: db.membership.create }, payment: { create: db.payment.create } })
+    fn({
+      membership: {
+        create: db.membership.create,
+        updateMany: db.membership.updateMany,
+      },
+      payment: {
+        create: db.payment.create,
+        updateMany: db.payment.updateMany,
+      },
+    })
   );
   logAuditEvent.mockResolvedValue(undefined);
 });
@@ -171,6 +194,49 @@ describe("member online renewal", () => {
     expect(created.data.status).toBe("PENDING");
     // The paid period would start after the current plan ends, not before.
     expect(created.data.startDate.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("closes the pending rows when the provider refuses the order", async () => {
+    razorpay.createOrder.mockResolvedValue({
+      ok: false,
+      error: "The payment provider refused the order.",
+    });
+    db.payment.updateMany.mockResolvedValue({ count: 1 });
+    db.membership.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await renewMemberPlanOnlineAction();
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toBe("The payment provider refused the order.");
+    }
+    expect(db.payment.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: "PENDING" }),
+        data: expect.objectContaining({ status: "FAILED" }),
+      })
+    );
+    expect(db.membership.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: "PENDING" }),
+        data: { status: "CANCELLED" },
+      })
+    );
+  });
+
+  it("stops a member who asks too often", async () => {
+    rateLimit.success = false;
+    rateLimit.retryAfterSeconds = 600;
+
+    const result = await renewMemberPlanOnlineAction();
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toContain("Too many renewal attempts");
+    }
+    expect(db.payment.findFirst).not.toHaveBeenCalled();
+    expect(db.payment.create).not.toHaveBeenCalled();
+    expect(razorpay.createOrder).not.toHaveBeenCalled();
   });
 
   it("rejects online renewal when the provider is not set up", async () => {
