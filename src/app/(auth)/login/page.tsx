@@ -28,8 +28,20 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawCallback = searchParams.get("callbackUrl");
+  const urlError = searchParams.get("error");
   const isVerified = searchParams.get("verified") === "true";
   const isReset = searchParams.get("reset") === "true";
+
+  const initialUrlError =
+    urlError === "AccessDenied"
+      ? "Access denied. Your account may be suspended, deactivated, or blocked by database checks."
+      : urlError === "Configuration"
+      ? "Authentication configuration or database connection error. Check Vercel environment variables and Supabase status."
+      : urlError === "OAuthAccountNotLinked"
+      ? "This email is linked to another sign-in method."
+      : urlError
+      ? `Sign-in failed (${urlError}).`
+      : null;
 
   const [activeRole, setActiveRole] = useState<LoginRole>("GYM");
   const [authMethod, setAuthMethod] = useState<AuthMethod>("PASSWORD");
@@ -37,7 +49,7 @@ function LoginForm() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialUrlError);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -88,7 +100,12 @@ function LoginForm() {
       });
 
       if (res?.error) {
-        setError(res.error === "CredentialsSignin" ? "Invalid login credentials." : res.error);
+        const code = (res as { code?: string }).code;
+        if (res.error === "CredentialsSignin") {
+          setError(code && code !== "credentials" ? code : "Invalid login credentials.");
+        } else {
+          setError(res.error);
+        }
         setLoading(false);
         return;
       }
@@ -208,7 +225,12 @@ function LoginForm() {
       });
 
       if (res?.error) {
-        setError(res.error === "CredentialsSignin" ? "Invalid verification code." : res.error);
+        const code = (res as { code?: string }).code;
+        if (res.error === "CredentialsSignin") {
+          setError(code && code !== "credentials" ? code : "Invalid verification code.");
+        } else {
+          setError(res.error);
+        }
         setLoading(false);
         return;
       }

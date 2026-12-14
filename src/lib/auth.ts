@@ -1,5 +1,12 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+
+class AuthCredentialsError extends CredentialsSignin {
+  constructor(message: string) {
+    super(message);
+    this.code = message;
+  }
+}
 import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db";
@@ -41,6 +48,7 @@ declare module "next-auth" {
 }
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  trustHost: true,
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
@@ -65,7 +73,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (loginChallengeToken && otp) {
           const challenge = verifyLogin2faChallengeToken(loginChallengeToken);
           if (!challenge.valid || !challenge.payload) {
-            throw new Error(challenge.error || "2FA verification session expired. Please log in again.");
+            throw new AuthCredentialsError(challenge.error || "2FA verification session expired. Please log in again.");
           }
 
           const otpResult = await verifyEmailOtp({
@@ -75,7 +83,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           });
 
           if (!otpResult.ok) {
-            throw new Error(otpResult.error || "Invalid 2FA verification code.");
+            throw new AuthCredentialsError(otpResult.error || "Invalid 2FA verification code.");
           }
 
           const user = await prisma.user.findUnique({
@@ -89,7 +97,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           });
 
           if (!user || user.status === "SUSPENDED" || user.status === "DEACTIVATED") {
-            throw new Error("Your account has been deactivated or suspended.");
+            throw new AuthCredentialsError("Your account has been deactivated or suspended.");
           }
 
           // Reset attempts & lockout on successful 2FA
@@ -137,7 +145,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // PATH B: Primary Credentials Authentication
         // -------------------------------------------------------------
         if (!credentials?.email || !credentials?.password) {
-          throw new Error("Login identifier and password are required");
+          throw new AuthCredentialsError("Login identifier and password are required");
         }
 
         const inputIdentifier = (credentials.email as string).trim();
@@ -155,7 +163,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const rl = await checkRateLimit(rateLimitKey, 5, 15 * 60);
         if (!rl.success) {
           const waitMins = Math.max(1, Math.ceil(rl.retryAfterSeconds / 60));
-          throw new Error(`Too many login attempts. Locked out for ${waitMins} minutes.`);
+          throw new AuthCredentialsError(`Too many login attempts. Locked out for ${waitMins} minutes.`);
         }
 
         // 2. Search user by email, memberId, or phone.
@@ -218,43 +226,43 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         if (!user || !user.password) {
-          throw new Error("Invalid login credentials");
+          throw new AuthCredentialsError("Invalid login credentials");
         }
 
         if (user.status === "SUSPENDED") {
-          throw new Error("Your account has been suspended");
+          throw new AuthCredentialsError("Your account has been suspended");
         }
 
         if (user.status === "DEACTIVATED") {
-          throw new Error("Your account has been deactivated");
+          throw new AuthCredentialsError("Your account has been deactivated");
         }
 
         if (user.status === "PENDING_VERIFICATION") {
-          throw new Error("Please verify your email address to activate your account.");
+          throw new AuthCredentialsError("Please verify your email address to activate your account.");
         }
 
         // Enforce Portal Role Boundary
         if (portalRole === "GYM") {
           if (user.role === "CUSTOMER") {
-            throw new Error("This is a Gym Member account. Please select the 'Gym Member' tab above to log in.");
+            throw new AuthCredentialsError("This is a Gym Member account. Please select the 'Gym Member' tab above to log in.");
           }
           if (user.role === "TRAINER") {
-            throw new Error("This is a Trainer account. Please select the 'Trainer' tab above to log in.");
+            throw new AuthCredentialsError("This is a Trainer account. Please select the 'Trainer' tab above to log in.");
           }
         } else if (portalRole === "TRAINER") {
           if (user.role !== "TRAINER" && user.role !== "SUPER_ADMIN") {
-            throw new Error("This is not a Trainer account. Please select the appropriate portal tab above.");
+            throw new AuthCredentialsError("This is not a Trainer account. Please select the appropriate portal tab above.");
           }
         } else if (portalRole === "MEMBER") {
           if (user.role !== "CUSTOMER" && user.role !== "SUPER_ADMIN") {
-            throw new Error("This is a staff or admin account. Please select the 'Gym Admin' tab above to log in.");
+            throw new AuthCredentialsError("This is a staff or admin account. Please select the 'Gym Admin' tab above to log in.");
           }
         }
 
         // 3. Check Database Temporary Lockout (Uniform security across all roles)
         if (user.lockedUntil && user.lockedUntil > new Date()) {
           const remainingMinutes = Math.max(1, Math.ceil((user.lockedUntil.getTime() - Date.now()) / (60 * 1000)));
-          throw new Error(`Account temporarily locked due to failed attempts. Please try again in ${remainingMinutes} minutes.`);
+          throw new AuthCredentialsError(`Account temporarily locked due to failed attempts. Please try again in ${remainingMinutes} minutes.`);
         }
 
         const isValid = await bcrypt.compare(
@@ -276,11 +284,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           });
 
           if (isLocked) {
-            throw new Error("5 failed attempts. Account temporarily locked for 15 minutes.");
+            throw new AuthCredentialsError("5 failed attempts. Account temporarily locked for 15 minutes.");
           }
 
           const attemptsRemaining = Math.max(0, 5 - nextAttempts);
-          throw new Error(`Invalid login credentials. ${attemptsRemaining} attempt${attemptsRemaining === 1 ? "" : "s"} remaining.`);
+          throw new AuthCredentialsError(`Invalid login credentials. ${attemptsRemaining} attempt${attemptsRemaining === 1 ? "" : "s"} remaining.`);
         }
 
 
