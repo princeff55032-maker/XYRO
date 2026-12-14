@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { expireStalePendingPayments } from "@/lib/payments/expire-pending-payments";
+import { expireOverdueMemberships } from "@/lib/memberships/expire-memberships";
 import { sendAppEmail } from "@/lib/email";
+import { sendWhatsAppMessage } from "@/lib/whatsapp";
 import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +36,11 @@ export async function GET(request: Request) {
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
 
+  // Transition overdue active memberships to EXPIRED (and suspend if enabled).
+  const membershipSweep = await expireOverdueMemberships(now);
+
   let emailsSent = 0;
+  let whatsAppSent = 0;
   let skipped = 0;
   let failed = 0;
 
@@ -44,6 +50,8 @@ export async function GET(request: Request) {
     },
     select: {
       gymId: true,
+      enableEmail: true,
+      enableWhatsapp: true,
       expiryReminder30Days: true,
       expiryReminder15Days: true,
       expiryReminder7Days: true,
@@ -75,7 +83,7 @@ export async function GET(request: Request) {
           plan: { select: { name: true } },
           member: {
             include: {
-              user: { select: { id: true, name: true, email: true } },
+              user: { select: { id: true, name: true, email: true, phone: true } },
             },
           },
         },
@@ -84,7 +92,12 @@ export async function GET(request: Request) {
 
       for (const membership of memberships) {
         const email = membership.member.user.email?.trim();
-        if (!email || email.endsWith("@xyro.local") || !email.includes("@")) {
+        const phone = membership.member.user.phone?.trim();
+        const canEmail =
+          settings.enableEmail && Boolean(email && !email.endsWith("@xyro.local") && email.includes("@"));
+        const canWhatsApp = settings.enableWhatsapp && Boolean(phone && phone.length >= 10);
+
+        if (!canEmail && !canWhatsApp) {
           skipped += 1;
           continue;
         }
@@ -106,25 +119,48 @@ export async function GET(request: Request) {
         }
 
         const expiry = formatDate(membership.endDate);
-        const result = await sendAppEmail({
-          to: email,
-          subject: `Your ${gym.name} membership ends in ${window.days} day${window.days === 1 ? "" : "s"}`,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #E5D9C5; border-radius: 16px; background-color: #FAF8F5;">
-              <h2 style="color: #8B5E34; margin-top: 0;">Membership renewal reminder</h2>
-              <p style="color: #33281E; font-size: 14px; line-height: 1.6;">Hello ${membership.member.user.name},</p>
-              <p style="color: #33281E; font-size: 14px; line-height: 1.6;">
-                Your ${membership.plan?.name || "gym"} membership at ${gym.name} ends on <strong>${expiry}</strong>
-                (${window.days} day${window.days === 1 ? "" : "s"} from now).
-              </p>
-              <p style="color: #33281E; font-size: 14px; line-height: 1.6;">Contact the front desk to renew and keep your access.</p>
-              <p style="font-size: 12px; color: #6B5B4D;">This is an automated message from ${gym.name}.</p>
-            </div>
-          `,
-        });
+        let deliveredAny = false;
 
-        if (!result.ok) {
-          failed += 1;
+        if (canEmail && email) {
+          const result = await sendAppEmail({
+            to: email,
+            subject: `Your ${gym.name} membership ends in ${window.days} day${window.days === 1 ? "" : "s"}`,
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #E5D9C5; border-radius: 16px; background-color: #FAF8F5;">
+                <h2 style="color: #8B5E34; margin-top: 0;">Membership renewal reminder</h2>
+                <p style="color: #33281E; font-size: 14px; line-height: 1.6;">Hello ${membership.member.user.name},</p>
+                <p style="color: #33281E; font-size: 14px; line-height: 1.6;">
+                  Your ${membership.plan?.name || "gym"} membership at ${gym.name} ends on <strong>${expiry}</strong>
+                  (${window.days} day${window.days === 1 ? "" : "s"} from now).
+                </p>
+                <p style="color: #33281E; font-size: 14px; line-height: 1.6;">Contact the front desk to renew and keep your access.</p>
+                <p style="font-size: 12px; color: #6B5B4D;">This is an automated message from ${gym.name}.</p>
+              </div>
+            `,
+          });
+
+          if (result.ok) {
+            emailsSent += 1;
+            deliveredAny = true;
+          } else {
+            failed += 1;
+          }
+        }
+
+        if (canWhatsApp && phone) {
+          const waResult = await sendWhatsAppMessage({
+            gymId: settings.gymId,
+            recipientPhone: phone,
+            templateName: `expiry_${window.days}d`,
+            message: `Hello ${membership.member.user.name}, your ${membership.plan?.name || "gym"} membership at ${gym.name} ends on ${expiry} (${window.days} day${window.days === 1 ? "" : "s"} remaining). Renew via the member portal or front desk.`,
+          });
+          if (waResult.ok) {
+            whatsAppSent += 1;
+            deliveredAny = true;
+          }
+        }
+
+        if (!deliveredAny) {
           continue;
         }
 
@@ -138,7 +174,6 @@ export async function GET(request: Request) {
             metadata: { days: window.days, membershipId: membership.id },
           },
         });
-        emailsSent += 1;
       }
     }
   }
@@ -149,9 +184,12 @@ export async function GET(request: Request) {
   return NextResponse.json({
     ok: true,
     emailsSent,
+    whatsAppSent,
     skipped,
     failed,
     expiredPayments: expiry.expired,
+    expiredMemberships: membershipSweep.expiredMemberships,
+    autoSuspendedMembers: membershipSweep.autoSuspendedMembers,
     ranAt: now.toISOString(),
   });
 }

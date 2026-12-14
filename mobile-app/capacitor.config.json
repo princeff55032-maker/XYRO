@@ -1,0 +1,22 @@
+{
+  "appId": "com.xyro.member",
+  "appName": "XYRO Member",
+  "webDir": "www",
+  "server": {
+    "url": "https://xyro-murex.vercel.app/member",
+    "cleartext": false,
+    "allowNavigation": [
+      "xyro-murex.vercel.app",
+      "checkout.razorpay.com",
+      "api.razorpay.com",
+      "accounts.google.com"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#F9F8F6"
+  },
+  "ios": {
+    "backgroundColor": "#F9F8F6",
+    "contentInset": "automatic"
+  }
+}

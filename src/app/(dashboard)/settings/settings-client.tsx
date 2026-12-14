@@ -22,13 +22,16 @@ import {
   Crown,
   X,
   Loader2,
-  } from "lucide-react";
+  MessageSquare,
+  Download,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateGymSettingsAction, updateGymPreferencesAction } from "../actions";
+import { saveWhatsAppSettingsAction } from "../operations-actions";
 import { formatDate, getInitials } from "@/lib/utils";
 
 interface SettingsClientProps {
@@ -111,6 +114,21 @@ interface SettingsClientProps {
       role: string;
     };
   }>;
+  whatsAppConfig?: {
+    provider: string;
+    phoneNumberId: string;
+    businessId: string;
+    isActive: boolean;
+    hasApiKey: boolean;
+  } | null;
+  whatsAppLogs?: Array<{
+    id: string;
+    recipientPhone: string;
+    templateName: string | null;
+    status: string;
+    createdAt: string;
+  }>;
+  razorpayReady?: boolean;
   stats: {
     totalMembers: number;
     totalTrainers: number;
@@ -152,6 +170,9 @@ export function SettingsClient({
   subscription,
   staff,
   auditLogs = [],
+  whatsAppConfig = null,
+  whatsAppLogs = [],
+  razorpayReady = false,
   stats,
 }: SettingsClientProps) {
   const router = useRouter();
@@ -205,6 +226,145 @@ export function SettingsClient({
     expiryReminder1Day: initialSettings?.expiryReminder1Day ?? true,
     autoSuspendOnExpiry: initialSettings?.autoSuspendOnExpiry ?? false,
   });
+
+  // WhatsApp settings state
+  const [wa, setWa] = useState({
+    provider: whatsAppConfig?.provider || "meta",
+    phoneNumberId: whatsAppConfig?.phoneNumberId || "",
+    businessId: whatsAppConfig?.businessId || "",
+    apiKey: "",
+    isActive: whatsAppConfig?.isActive ?? false,
+  });
+  const [upgradingPlan, setUpgradingPlan] = useState<string | null>(null);
+
+  const windowsDownloadUrl =
+    process.env.NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL ||
+    "https://github.com/princeff55032-maker/XYRO/releases/latest";
+
+  const handleSaveWhatsApp = (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusMsg(null);
+    startTransition(async () => {
+      const res = await saveWhatsAppSettingsAction(wa);
+      if (res.ok) {
+        setWa((prev) => ({ ...prev, apiKey: "" }));
+        setStatusMsg({
+          type: "success",
+          text: "WhatsApp Cloud automation settings saved.",
+        });
+        router.refresh();
+      } else {
+        setStatusMsg({
+          type: "error",
+          text: res.error || "Failed to save WhatsApp configuration.",
+        });
+      }
+    });
+  };
+
+  const handlePlanUpgrade = async (targetPlan: string) => {
+    if (targetPlan !== "STARTER" && targetPlan !== "PRO") {
+      setEnterpriseSubmitted(false);
+      setShowEnterpriseModal(true);
+      return;
+    }
+    if (!razorpayReady) {
+      setEnterpriseSubmitted(false);
+      setShowEnterpriseModal(true);
+      return;
+    }
+
+    setStatusMsg(null);
+    setUpgradingPlan(targetPlan);
+    try {
+      const orderRes = await fetch("/api/billing/saas-order", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ plan: targetPlan }),
+      });
+      const orderData = await orderRes.json();
+      if (!orderData.ok || !orderData.checkout) {
+        setStatusMsg({
+          type: "error",
+          text: orderData.error || "Could not start upgrade checkout.",
+        });
+        setUpgradingPlan(null);
+        return;
+      }
+
+      const loaded = await new Promise<boolean>((resolve) => {
+        if ((window as unknown as { Razorpay?: unknown }).Razorpay) {
+          resolve(true);
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.async = true;
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+        document.body.appendChild(script);
+      });
+
+      const RazorpayCtor = (
+        window as unknown as {
+          Razorpay?: new (opts: Record<string, unknown>) => { open: () => void };
+        }
+      ).Razorpay;
+
+      if (!loaded || !RazorpayCtor) {
+        setStatusMsg({ type: "error", text: "Failed to load Razorpay checkout window." });
+        setUpgradingPlan(null);
+        return;
+      }
+
+      const rzp = new RazorpayCtor({
+        key: orderData.checkout.keyId,
+        order_id: orderData.checkout.orderId,
+        amount: orderData.checkout.amount,
+        currency: orderData.checkout.currency,
+        name: orderData.checkout.gymName,
+        description: orderData.checkout.description,
+        theme: { color: "#8B5E34" },
+        handler: async (resp: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          const verifyRes = await fetch("/api/billing/verify-saas", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              orderId: resp.razorpay_order_id,
+              paymentId: resp.razorpay_payment_id,
+              signature: resp.razorpay_signature,
+              plan: targetPlan,
+            }),
+          });
+          const verifyData = await verifyRes.json();
+          setUpgradingPlan(null);
+          if (verifyData.ok) {
+            setStatusMsg({
+              type: "success",
+              text: `Workspace upgraded to ${targetPlan} plan!`,
+            });
+            router.refresh();
+          } else {
+            setStatusMsg({
+              type: "error",
+              text: verifyData.error || "Payment verification failed.",
+            });
+          }
+        },
+        modal: {
+          ondismiss: () => setUpgradingPlan(null),
+        },
+      });
+      rzp.open();
+    } catch {
+      setUpgradingPlan(null);
+      setStatusMsg({ type: "error", text: "Network error starting billing checkout." });
+    }
+  };
 
   // Enterprise Modal state
   const [showEnterpriseModal, setShowEnterpriseModal] = useState(false);
@@ -976,6 +1136,104 @@ export function SettingsClient({
               </Button>
             </div>
           </form>
+
+          {/* WhatsApp Business Cloud Configuration */}
+          <form onSubmit={handleSaveWhatsApp} className="rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)] space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5D9C5] pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <MessageSquare className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-display text-lg font-bold text-[#33281E]">
+                    WhatsApp Renewal Automation
+                  </h3>
+                  <p className="text-xs text-[#6B5B4D]">
+                    Send automated renewal reminders via Meta WhatsApp Cloud API or Twilio.
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={wa.isActive}
+                onCheckedChange={(v) => setWa((prev) => ({ ...prev, isActive: v }))}
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className={labelCls}>Provider</label>
+                <select
+                  value={wa.provider}
+                  onChange={(e) => setWa((prev) => ({ ...prev, provider: e.target.value }))}
+                  className={inputCls}
+                >
+                  <option value="meta">Meta WhatsApp Cloud API</option>
+                  <option value="twilio">Twilio WhatsApp API</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>
+                  {wa.provider === "twilio" ? "Twilio WhatsApp Sender Number" : "Meta Phone Number ID"}
+                </label>
+                <input
+                  value={wa.phoneNumberId}
+                  onChange={(e) => setWa((prev) => ({ ...prev, phoneNumberId: e.target.value }))}
+                  placeholder={wa.provider === "twilio" ? "+14155238886" : "105928374610293"}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>
+                  {wa.provider === "twilio" ? "Twilio Account SID" : "WhatsApp Business Account ID"}
+                </label>
+                <input
+                  value={wa.businessId}
+                  onChange={(e) => setWa((prev) => ({ ...prev, businessId: e.target.value }))}
+                  placeholder={wa.provider === "twilio" ? "ACxxxxxxxx" : "WABA ID (optional)"}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>
+                  {wa.provider === "twilio" ? "Twilio Auth Token" : "Permanent Access Token"}
+                  {whatsAppConfig?.hasApiKey && " (Saved — leave blank to keep)"}
+                </label>
+                <input
+                  type="password"
+                  value={wa.apiKey}
+                  onChange={(e) => setWa((prev) => ({ ...prev, apiKey: e.target.value }))}
+                  placeholder={whatsAppConfig?.hasApiKey ? "••••••••••••" : "Paste API token"}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="submit" disabled={isPending} className="btn-primary h-10 px-5 rounded-xl text-white font-bold">
+                <Save className="mr-2 h-4 w-4 text-white" />
+                Save WhatsApp Config
+              </Button>
+            </div>
+
+            {whatsAppLogs.length > 0 && (
+              <div className="border-t border-[#E5D9C5] pt-4">
+                <h4 className="font-mono text-[11px] font-bold uppercase text-[#6B5B4D] mb-2">
+                  Recent WhatsApp Dispatches
+                </h4>
+                <div className="divide-y divide-[#E5D9C5] text-xs">
+                  {whatsAppLogs.map((l) => (
+                    <div key={l.id} className="flex items-center justify-between py-2">
+                      <span className="font-mono text-[#33281E]">{l.recipientPhone}</span>
+                      <span className="text-[#6B5B4D]">{l.templateName || "reminder"}</span>
+                      <Badge variant={l.status === "SENT" ? "success" : "destructive"} className="font-mono text-[10px]">
+                        {l.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </form>
         </TabsContent>
 
         {/* 4. Subscription & Plan Tab */}
@@ -1112,13 +1370,18 @@ export function SettingsClient({
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() => {
-                              setEnterpriseSubmitted(false);
-                              setShowEnterpriseModal(true);
-                            }}
+                            disabled={upgradingPlan === tier.plan}
+                            onClick={() => handlePlanUpgrade(tier.plan)}
                             className="w-full text-xs font-bold border-[#8B5E34] text-[#8B5E34] hover:bg-[#8B5E34] hover:text-white"
                           >
-                            Upgrade to {tier.badge}
+                            {upgradingPlan === tier.plan ? (
+                              <>
+                                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                Opening Checkout...
+                              </>
+                            ) : (
+                              `Upgrade to ${tier.badge}`
+                            )}
                           </Button>
                         )}
                       </div>
@@ -1126,6 +1389,27 @@ export function SettingsClient({
                   );
                 })}
               </div>
+            </div>
+
+            {/* Windows Desktop App Download Card */}
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-5">
+              <div>
+                <h4 className="font-display text-sm font-bold text-[#33281E]">
+                  XYro - gym os Desktop App (Windows .exe)
+                </h4>
+                <p className="mt-1 text-xs text-[#6B5B4D]">
+                  Install the native Windows reception app with single-instance lock, window memory, and thermal receipt printing.
+                </p>
+              </div>
+              <a
+                href={windowsDownloadUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-primary inline-flex h-10 items-center gap-2 rounded-xl px-5 text-xs font-bold text-white"
+              >
+                <Download className="h-4 w-4" />
+                Download for Windows
+              </a>
             </div>
           </div>
         </TabsContent>

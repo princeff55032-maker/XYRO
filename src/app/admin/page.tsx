@@ -24,6 +24,7 @@ export default async function SuperAdminPage() {
     totalUsersCount,
     announcements,
     membersList,
+    supportTickets,
   ] = await Promise.all([
     prisma.gym.findMany({
       where: { deletedAt: null },
@@ -128,6 +129,14 @@ export default async function SuperAdminPage() {
       },
       orderBy: { createdAt: "desc" },
       take: 300,
+    }),
+    prisma.supportTicket.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      include: {
+        gym: { select: { name: true, gymCode: true } },
+        user: { select: { name: true, email: true } },
+      },
     }),
   ]);
 
@@ -475,6 +484,19 @@ export default async function SuperAdminPage() {
       announcements={announcements.map((a: (typeof announcements)[number]) => ({
         ...a,
         gymName: a.gym?.name || null,
+      }))}
+      supportTickets={supportTickets.map((t) => ({
+        id: t.id,
+        subject: t.subject,
+        description: t.description,
+        status: t.status,
+        priority: t.priority,
+        response: t.response,
+        createdAt: t.createdAt.toISOString(),
+        gymName: t.gym?.name || "Platform",
+        gymCode: t.gym?.gymCode || "N/A",
+        authorName: t.user.name,
+        authorEmail: t.user.email,
       }))}
     />
   );

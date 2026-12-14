@@ -3,7 +3,7 @@ import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { formatCurrency, formatDate, invoiceNumberFor } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { RecordPaymentDialog, ModifyPaymentDialog, EmailInvoiceButton } from "./payments-form";
+import { RecordPaymentDialog, ModifyPaymentDialog, EmailInvoiceButton, ThermalReceiptButton } from "./payments-form";
 import { ExportPaymentsButton } from "./export-payments-button";
 import type { Prisma } from "@prisma/client";
 
@@ -37,6 +37,7 @@ export default async function PaymentsPage({
   let plans: PlanRow[] = [];
   let totals: PaymentTotals | null = null;
   let ledgerCount = 0;
+  let gymInfo: { name: string; gymCode: string; phone: string } | null = null;
 
   try {
     const results = await Promise.all([
@@ -62,6 +63,10 @@ export default async function PaymentsPage({
         _count: true,
       }),
       prisma.payment.count({ where: { gymId } }),
+      prisma.gym.findUnique({
+        where: { id: gymId },
+        select: { name: true, gymCode: true, phone: true },
+      }),
     ]);
     payments = results[0];
     members = results[1];
@@ -74,6 +79,7 @@ export default async function PaymentsPage({
       _count: results[3]._count,
     };
     ledgerCount = results[4];
+    gymInfo = results[5];
   } catch (err) {
     console.error("[PaymentsPage Fetch Error]:", err);
   }
@@ -190,6 +196,20 @@ export default async function PaymentsPage({
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        <ThermalReceiptButton
+                          receipt={{
+                            invoiceNumber: invoiceNumberFor(p.id),
+                            gymName: gymInfo?.name || "XYRO Gym",
+                            gymCode: gymInfo?.gymCode || "XYRO",
+                            gymPhone: gymInfo?.phone,
+                            memberName: p.member?.user?.name || "Direct Walk-in",
+                            amount: Number(p.totalAmount),
+                            method: p.method.replace("_", " "),
+                            status: p.status,
+                            date: formatDate(p.paidAt || p.createdAt),
+                            notes: p.notes,
+                          }}
+                        />
                         <EmailInvoiceButton paymentId={p.id} />
                         <ModifyPaymentDialog
                           payment={{

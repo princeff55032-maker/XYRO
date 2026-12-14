@@ -1,13 +1,14 @@
 # XYRO
 
 Gym management platform for a single facility: members, memberships, plans, payments and
-invoices, attendance, leads, trainers, classes, workouts, diets and gym settings. Built with
-Next.js 16 (App Router), Prisma 7, PostgreSQL and Auth.js.
+invoices, thermal 80mm receipts, attendance & QR check-in kiosk, leads, trainers, classes,
+workouts, diets, expenses, equipment maintenance, WhatsApp reminders, support desk, and
+gym settings. Built with Next.js 16 (App Router), Prisma 7, PostgreSQL and Auth.js.
 
 ## Scope
 
 - One gym per owner account. There is no branch switching.
-- WhatsApp, equipment and expenses are data models only. They are not shown in the UI.
+- Includes Windows desktop wrapper (`src-tauri/`) and standalone Capacitor Member app (`mobile-app/`).
 - Member and trainer accounts sign in to their own portal; staff use role-based permissions.
 
 ## Local setup
@@ -61,12 +62,14 @@ build on every push and pull request.
   `npx prisma migrate deploy`. For a database created earlier with `db push`, mark the
   baseline once with `npx prisma migrate resolve --applied 20261212000000_init`.
 
-## Scheduled reminders
+## Scheduled reminders & expiry sweep
 
-`GET /api/cron/reminders` sends expiry reminder emails for the windows enabled in gym
-settings (30, 15, 7, 3 and 1 days). It requires `CRON_SECRET` as
-`Authorization: Bearer <secret>` or `x-cron-secret`. On Vercel, `vercel.json` schedules it
-daily at 03:00 UTC and Vercel sends the `CRON_SECRET` bearer token automatically.
+`GET /api/cron/reminders` transitions overdue `ACTIVE` memberships to `EXPIRED` (and suspends
+members when `autoSuspendOnExpiry` is enabled), closes stale pending online payments, and sends
+expiry reminders via email and active WhatsApp configurations for enabled windows (30, 15, 7, 3
+and 1 days). It requires `CRON_SECRET` as `Authorization: Bearer <secret>` or `x-cron-secret`.
+On Vercel, `vercel.json` schedules it daily at 03:00 UTC and Vercel sends the `CRON_SECRET`
+bearer token automatically.
 
 ## Health and monitoring
 

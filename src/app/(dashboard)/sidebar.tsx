@@ -16,6 +16,10 @@ import {
   Settings,
   LogOut,
   ShieldCheck,
+  Wallet,
+  Wrench,
+  LifeBuoy,
+  MonitorCheck,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { hasPermission, type Permission } from "@/lib/permissions";
@@ -45,7 +49,9 @@ const navSections: NavSection[] = [
     items: [
       { href: "/plans", label: "Membership Plans", icon: BadgePercent, permission: "settings.manage" },
       { href: "/payments", label: "Payments Ledger", icon: CreditCard, permission: "payments.view" },
+      { href: "/expenses", label: "Expenses & Profit", icon: Wallet, permission: "expenses.manage" },
       { href: "/attendance", label: "Attendance Logs", icon: ScanLine, permission: "members.view" },
+      { href: "/kiosk", label: "QR Check-In Kiosk", icon: MonitorCheck, permission: "access_control.manage" },
     ],
   },
   {
@@ -53,7 +59,9 @@ const navSections: NavSection[] = [
     items: [
       { href: "/trainers", label: "Trainers", icon: Dumbbell, permission: "trainers.view" },
       { href: "/workouts", label: "Workouts & Diets", icon: Salad, permission: "workouts.manage" },
+      { href: "/equipment", label: "Equipment", icon: Wrench, permission: "equipment.manage" },
       { href: "/settings", label: "Gym Settings", icon: Settings, permission: "settings.manage" },
+      { href: "/support", label: "Support Desk", icon: LifeBuoy, permission: "settings.manage" },
     ],
   },
 ];

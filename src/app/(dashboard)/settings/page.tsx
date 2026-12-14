@@ -1,5 +1,6 @@
 import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
+import { isRazorpayConfigured } from "@/lib/payments/razorpay";
 import { SettingsClient } from "./settings-client";
 import type { Prisma } from "@prisma/client";
 
@@ -35,6 +36,20 @@ export default async function SettingsPage() {
   let totalTrainers = 0;
   let totalPlans = 0;
   let auditLogs: AuditLogRow[] = [];
+  let whatsAppConfig: {
+    provider: string;
+    phoneNumberId: string;
+    businessId: string;
+    isActive: boolean;
+    hasApiKey: boolean;
+  } | null = null;
+  let whatsAppLogs: Array<{
+    id: string;
+    recipientPhone: string;
+    templateName: string | null;
+    status: string;
+    createdAt: string;
+  }> = [];
 
   try {
     const results = await Promise.all([
@@ -91,6 +106,28 @@ export default async function SettingsPage() {
         orderBy: { createdAt: "desc" },
         take: 50,
       }),
+      prisma.whatsAppSettings.findUnique({
+        where: { gymId },
+        select: {
+          provider: true,
+          phoneNumberId: true,
+          businessId: true,
+          isActive: true,
+          apiKey: true,
+        },
+      }),
+      prisma.whatsAppLog.findMany({
+        where: { gymId },
+        orderBy: { createdAt: "desc" },
+        take: 15,
+        select: {
+          id: true,
+          recipientPhone: true,
+          templateName: true,
+          status: true,
+          createdAt: true,
+        },
+      }),
     ]);
 
     gym = results[0];
@@ -99,6 +136,22 @@ export default async function SettingsPage() {
     totalTrainers = results[3];
     totalPlans = results[4];
     auditLogs = results[5];
+    if (results[6]) {
+      whatsAppConfig = {
+        provider: results[6].provider || "meta",
+        phoneNumberId: results[6].phoneNumberId || "",
+        businessId: results[6].businessId || "",
+        isActive: results[6].isActive,
+        hasApiKey: Boolean(results[6].apiKey),
+      };
+    }
+    whatsAppLogs = results[7].map((l) => ({
+      id: l.id,
+      recipientPhone: l.recipientPhone,
+      templateName: l.templateName,
+      status: l.status,
+      createdAt: l.createdAt.toISOString(),
+    }));
   } catch (err) {
     console.error("[SettingsPage Fetch Error]:", err);
   }
@@ -127,6 +180,9 @@ export default async function SettingsPage() {
       }
       staff={staff}
       auditLogs={auditLogs}
+      whatsAppConfig={whatsAppConfig}
+      whatsAppLogs={whatsAppLogs}
+      razorpayReady={isRazorpayConfigured()}
       stats={{
         totalMembers,
         totalTrainers,

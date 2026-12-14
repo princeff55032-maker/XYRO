@@ -541,3 +541,47 @@ export async function deleteAnnouncementAction(
     return { ok: false, error: e instanceof Error ? e.message : "Failed to delete announcement" };
   }
 }
+
+// ── Support Tickets ────────────────────────────────────────────
+
+export async function replySupportTicketAction(input: {
+  ticketId: string;
+  status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+  response: string;
+}): Promise<AdminActionResult> {
+  try {
+    const { user: admin } = await requireSuperAdmin();
+
+    const ticket = await prisma.supportTicket.findUnique({
+      where: { id: input.ticketId },
+    });
+    if (!ticket) return { ok: false, error: "Support ticket not found." };
+
+    const cleanResponse = input.response.trim();
+    const isResolved = input.status === "RESOLVED" || input.status === "CLOSED";
+
+    await prisma.supportTicket.update({
+      where: { id: ticket.id },
+      data: {
+        status: input.status,
+        response: cleanResponse || ticket.response,
+        resolvedAt: isResolved ? new Date() : null,
+      },
+    });
+
+    await logAuditEvent({
+      userId: admin.id,
+      gymId: ticket.gymId,
+      action: "SUPPORT_TICKET_UPDATE",
+      resource: "support_ticket",
+      resourceId: ticket.id,
+      metadata: { status: input.status },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/support");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to update support ticket" };
+  }
+}

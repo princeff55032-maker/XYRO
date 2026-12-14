@@ -18,7 +18,11 @@ import {
   Salad,
   Settings,
   LogOut,
-  } from "lucide-react";
+  Wallet,
+  Wrench,
+  LifeBuoy,
+  MonitorCheck,
+} from "lucide-react";
 import { hasPermission, type Permission } from "@/lib/permissions";
 
 type MobileNavItem = {
@@ -45,9 +49,13 @@ export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
     { href: "/leads", label: "Leads", icon: UserPlus, desc: "Trial inquiries & pipeline", permission: "leads.manage" },
     { href: "/classes", label: "Classes & Schedule", icon: Calendar, desc: "Timetables & capacities", permission: "classes.manage" },
     { href: "/plans", label: "Membership Plans", icon: BadgePercent, desc: "Pricing rate cards", permission: "settings.manage" },
+    { href: "/expenses", label: "Expenses & Profit", icon: Wallet, desc: "Facility costs & margin", permission: "expenses.manage" },
+    { href: "/equipment", label: "Equipment", icon: Wrench, desc: "Machines & servicing", permission: "equipment.manage" },
+    { href: "/kiosk", label: "QR Kiosk", icon: MonitorCheck, desc: "Scanner & turnstile keys", permission: "access_control.manage" },
     { href: "/trainers", label: "Trainers & Coaches", icon: Dumbbell, desc: "Staff & assignments", permission: "trainers.view" },
     { href: "/workouts", label: "Workouts & Diets", icon: Salad, desc: "Training splits & nutrition", permission: "workouts.manage" },
-    { href: "/settings", label: "Gym Settings", icon: Settings, desc: "Branding, UPI & security", permission: "settings.manage" },
+    { href: "/settings", label: "Gym Settings", icon: Settings, desc: "Branding, WhatsApp & billing", permission: "settings.manage" },
+    { href: "/support", label: "Support Desk", icon: LifeBuoy, desc: "Contact XYRO support", permission: "settings.manage" },
   ];
 
   const mainNavItems = allMainNavItems.filter((item) => hasPermission(userRole ?? undefined, item.permission));

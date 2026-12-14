@@ -30,6 +30,7 @@ import {
   Send,
   Trash2,
   Loader2,
+  LifeBuoy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,7 +52,8 @@ import {
   toggleUserStatusAction,
   forcePasswordResetAction,
   createAnnouncementAction,
-  } from "./actions";
+  replySupportTicketAction,
+} from "./actions";
 import type { GymStatus, SubscriptionPlan, AccountStatus } from "@prisma/client";
 
 // ─── Types ─────────────────────────────────────────────────────
@@ -171,6 +173,20 @@ interface MemberData {
   createdAt: Date;
 }
 
+interface SupportTicketData {
+  id: string;
+  subject: string;
+  description: string;
+  status: string;
+  priority: string;
+  response: string | null;
+  createdAt: string;
+  gymName: string;
+  gymCode: string;
+  authorName: string;
+  authorEmail: string;
+}
+
 interface SuperAdminClientProps {
   analytics: Analytics;
   gyms: GymData[];
@@ -178,6 +194,7 @@ interface SuperAdminClientProps {
   recentUsers: UserData[];
   recentActivity: ActivityItem[];
   announcements: AnnouncementData[];
+  supportTickets?: SupportTicketData[];
 }
 
 // ─── Helper: Growth badge ──────────────────────────────────────
@@ -373,11 +390,14 @@ export function SuperAdminClient({
   recentUsers,
   recentActivity,
   announcements,
+  supportTickets = [],
 }: SuperAdminClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const [activeTab, setActiveTab] = useState<"overview" | "revenue" | "gyms" | "members" | "users">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "revenue" | "gyms" | "members" | "users" | "support">("overview");
+  const [ticketList, setTicketList] = useState<SupportTicketData[]>(supportTickets);
+  const [ticketReplies, setTicketReplies] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [userRoleFilter, setUserRoleFilter] = useState<string>("ALL");
@@ -615,6 +635,7 @@ export function SuperAdminClient({
     { key: "gyms" as const, label: `Gyms (${gymList.length})`, icon: Building2 },
     { key: "members" as const, label: `Members (${memberList.length})`, icon: Dumbbell },
     { key: "users" as const, label: `Users (${userList.length})`, icon: Users },
+    { key: "support" as const, label: `Support (${ticketList.length})`, icon: LifeBuoy },
   ];
 
   return (
@@ -1474,6 +1495,95 @@ export function SuperAdminClient({
               </table>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ─── TAB: SUPPORT TICKETS ─────────────────────────────── */}
+      {activeTab === "support" && (
+        <div className="space-y-4">
+          {ticketList.length === 0 ? (
+            <div className="rounded-3xl border border-[#E5D9C5] bg-white py-16 text-center text-xs text-[#6B5B4D]">
+              No support tickets submitted by gyms yet.
+            </div>
+          ) : (
+            ticketList.map((ticket) => (
+              <div key={ticket.id} className="rounded-3xl border border-[#E5D9C5] bg-white p-6 space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[#33281E]">{ticket.subject}</h3>
+                    <p className="text-[11px] text-[#6B5B4D]">
+                      {ticket.gymName} ({ticket.gymCode}) · {ticket.authorName} ({ticket.authorEmail}) · {formatDate(ticket.createdAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="font-mono text-[10px]">{ticket.priority}</Badge>
+                    <Badge
+                      variant={
+                        ticket.status === "RESOLVED" || ticket.status === "CLOSED"
+                          ? "success"
+                          : ticket.status === "IN_PROGRESS"
+                          ? "warning"
+                          : "secondary"
+                      }
+                      className="font-mono text-[10px]"
+                    >
+                      {ticket.status}
+                    </Badge>
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed text-[#33281E]">{ticket.description}</p>
+
+                <div className="space-y-2 border-t border-[#E5D9C5] pt-3">
+                  <textarea
+                    rows={2}
+                    placeholder="Write support response for this gym..."
+                    value={ticketReplies[ticket.id] ?? ticket.response ?? ""}
+                    onChange={(e) =>
+                      setTicketReplies((prev) => ({ ...prev, [ticket.id]: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(["IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((nextStatus) => (
+                      <Button
+                        key={nextStatus}
+                        size="sm"
+                        variant={nextStatus === "RESOLVED" ? "default" : "outline"}
+                        disabled={isPending}
+                        onClick={() => {
+                          const replyText = ticketReplies[ticket.id] ?? ticket.response ?? "";
+                          startTransition(async () => {
+                            const res = await replySupportTicketAction({
+                              ticketId: ticket.id,
+                              status: nextStatus,
+                              response: replyText,
+                            });
+                            if (res.ok) {
+                              setTicketList((prev) =>
+                                prev.map((item) =>
+                                  item.id === ticket.id
+                                    ? { ...item, status: nextStatus, response: replyText }
+                                    : item
+                                )
+                              );
+                              showFeedback("success", `Ticket updated to ${nextStatus}.`);
+                              router.refresh();
+                            } else {
+                              showFeedback("error", res.error || "Failed to update ticket.");
+                            }
+                          });
+                        }}
+                        className="h-8 rounded-xl text-[11px]"
+                      >
+                        Mark {nextStatus.replace("_", " ")}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
 

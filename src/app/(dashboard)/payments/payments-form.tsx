@@ -13,6 +13,7 @@ import {
   Mail,
   Check,
   AlertCircle,
+  Printer,
 } from "lucide-react";
 import {
   Dialog,
@@ -718,5 +719,133 @@ export function EmailInvoiceButton({
         </span>
       )}
     </div>
+  );
+}
+
+function escapeReceiptHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function ThermalReceiptButton({
+  receipt,
+}: {
+  receipt: {
+    invoiceNumber: string;
+    gymName: string;
+    gymCode: string;
+    gymPhone?: string | null;
+    memberName: string;
+    amount: number;
+    method: string;
+    status: string;
+    date: string;
+    notes?: string | null;
+  };
+}) {
+  const [open, setOpen] = useState(false);
+
+  const handlePrint = () => {
+    const win = window.open("", "_blank", "width=360,height=620");
+    if (!win) {
+      window.print();
+      return;
+    }
+    const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Receipt ${escapeReceiptHtml(receipt.invoiceNumber)}</title>
+  <style>
+    @page { size: 80mm auto; margin: 4mm; }
+    body { font-family: monospace; font-size: 12px; color: #111; width: 72mm; margin: 0 auto; padding: 8px 0; }
+    .center { text-align: center; }
+    .line { border-top: 1px dashed #444; margin: 8px 0; }
+    .row { display: flex; justify-content: space-between; margin: 4px 0; gap: 8px; }
+    .bold { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="center">
+    <div class="bold" style="font-size:14px;">${escapeReceiptHtml(receipt.gymName)}</div>
+    <div>${escapeReceiptHtml(receipt.gymCode)}${receipt.gymPhone ? " · " + escapeReceiptHtml(receipt.gymPhone) : ""}</div>
+  </div>
+  <div class="line"></div>
+  <div class="row"><span>Receipt #</span><span class="bold">${escapeReceiptHtml(receipt.invoiceNumber)}</span></div>
+  <div class="row"><span>Date</span><span>${escapeReceiptHtml(receipt.date)}</span></div>
+  <div class="row"><span>Member</span><span>${escapeReceiptHtml(receipt.memberName)}</span></div>
+  <div class="row"><span>Method</span><span>${escapeReceiptHtml(receipt.method)}</span></div>
+  <div class="row"><span>Status</span><span class="bold">${escapeReceiptHtml(receipt.status)}</span></div>
+  <div class="line"></div>
+  <div class="row bold" style="font-size:14px;"><span>TOTAL</span><span>${escapeReceiptHtml(formatCurrency(receipt.amount))}</span></div>
+  ${receipt.notes ? `<div class="line"></div><div>Note: ${escapeReceiptHtml(receipt.notes)}</div>` : ""}
+  <div class="line"></div>
+  <div class="center">Thank you for training with us!</div>
+</body>
+</html>`;
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    win.print();
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        title="Print 80mm Thermal Receipt"
+        className="inline-flex items-center gap-1 rounded-lg border border-[#E5D9C5] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#33281E] hover:border-[#8B5E34] hover:text-[#8B5E34] cursor-pointer"
+      >
+        <Printer className="h-3 w-3 text-[#8B5E34]" />
+        <span>Receipt</span>
+      </button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-xs">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-sm">
+              <Printer className="h-4 w-4 text-[#8B5E34]" />
+              80mm Thermal Receipt
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Formatted for standard 58mm / 80mm counter thermal printers.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="rounded-xl border border-dashed border-[#D4C3A9] bg-[#FAF8F5] p-4 font-mono text-xs text-[#33281E] space-y-2">
+            <div className="text-center border-b border-dashed border-[#D4C3A9] pb-2">
+              <p className="font-bold text-sm">{receipt.gymName}</p>
+              <p className="text-[10px] text-[#6B5B4D]">{receipt.gymCode}</p>
+            </div>
+            <div className="space-y-1 text-[11px]">
+              <div className="flex justify-between"><span>Receipt</span><span className="font-bold">{receipt.invoiceNumber}</span></div>
+              <div className="flex justify-between"><span>Date</span><span>{receipt.date}</span></div>
+              <div className="flex justify-between"><span>Member</span><span>{receipt.memberName}</span></div>
+              <div className="flex justify-between"><span>Method</span><span>{receipt.method}</span></div>
+              <div className="flex justify-between"><span>Status</span><span>{receipt.status}</span></div>
+            </div>
+            <div className="flex justify-between border-t border-dashed border-[#D4C3A9] pt-2 text-sm font-bold">
+              <span>TOTAL</span>
+              <span>{formatCurrency(receipt.amount)}</span>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
+              Close
+            </Button>
+            <Button type="button" size="sm" onClick={handlePrint} className="btn-primary text-white">
+              <Printer className="h-3.5 w-3.5 mr-1.5" />
+              Print Receipt
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

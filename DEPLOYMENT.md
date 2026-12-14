@@ -127,6 +127,7 @@ NextAuth reads `AUTH_URL`. Do not set `NEXTAUTH_URL`; the app does not read it.
 | `RAZORPAY_KEY_ID` | From Razorpay Dashboard (test or live key) |
 | `RAZORPAY_KEY_SECRET` | From Razorpay Dashboard |
 | `GEMINI_API_KEY` | Enables the AI assistant |
+| `NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL` | Optional direct `.exe` download URL for XYro - gym os desktop installer |
 
 Email works when `SMTP_USER` and `SMTP_PASS` are set, or when `RESEND_API_KEY`
 is set. `EMAIL_PROVIDER` is not read by the code.
@@ -149,11 +150,12 @@ for the script, `api.razorpay.com` and `lumberjack.razorpay.com` for network
 calls, and `api.razorpay.com` for frames. Update these values if you change
 payment provider.
 
-### Not wired in the UI
+### Wired operations & billing modules
 
-These features exist in the database and in the API, but have no screen:
-WhatsApp automations, equipment tracking and expenses. Do not promise them in
-sales material until a screen exists.
+- **Expenses (`/expenses`)**, **Equipment (`/equipment`)**, **QR Check-In Kiosk (`/kiosk`)**, and **Support Desk (`/support`)** are wired with RBAC permissions.
+- **WhatsApp Automation** is configured per gym under **Settings → Automations & Alerts** (Meta Cloud API or Twilio) and dispatched by `/api/cron/reminders`.
+- **SaaS Plan Upgrades** (`STARTER` / `PRO`) in **Settings → Plan & License** use `/api/billing/saas-order` and `/api/billing/verify-saas` when Razorpay keys are configured.
+- **Desktop & Mobile**: `src-tauri/` builds the Windows `.exe`/`.msi` installer (`XYro - gym os`), and `mobile-app/` provides the Capacitor Android/iOS Member app wrapper.
 
 ### Audit log retention
 

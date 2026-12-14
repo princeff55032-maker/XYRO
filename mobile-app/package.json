@@ -1,0 +1,19 @@
+{
+  "name": "xyro-member-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dedicated XYRO Member Portal mobile app for Android & iOS",
+  "scripts": {
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}

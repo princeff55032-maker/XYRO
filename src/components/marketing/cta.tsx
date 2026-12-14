@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck, Download } from "lucide-react";
+
+const WINDOWS_DOWNLOAD_URL =
+  process.env.NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL ||
+  "https://github.com/princeff55032-maker/XYRO/releases/latest";
 
 export function CTA() {
   return (
@@ -29,6 +33,15 @@ export function CTA() {
             >
               Sign In to Existing Portal
             </Link>
+            <a
+              href={WINDOWS_DOWNLOAD_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-ghost inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-xs font-semibold uppercase tracking-wider text-[#8B5E34] transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+            >
+              <Download className="h-4 w-4" />
+              <span>Windows App (.exe)</span>
+            </a>
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-[#6B5B4D]">
