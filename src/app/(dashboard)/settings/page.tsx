@@ -116,12 +116,14 @@ export default async function SettingsPage() {
     );
   }
 
+  const { settings, subscription, ...plainGym } = gym;
+
   return (
     <SettingsClient
-      gym={gym}
-      settings={gym.settings}
+      gym={plainGym}
+      settings={settings}
       subscription={
-        gym.subscription ? { ...gym.subscription, price: Number(gym.subscription.price) } : null
+        subscription ? { ...subscription, price: Number(subscription.price) } : null
       }
       staff={staff}
       auditLogs={auditLogs}

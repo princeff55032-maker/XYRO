@@ -175,7 +175,8 @@ export async function renewMemberPlanOnlineAction(params?: {
       };
     }
 
-    // Reuse a recent unpaid request so a double click cannot make many rows.
+    // Reuse a recent unpaid request only when it matches the same plan and price;
+    // otherwise close the superseded request so the webhook amount stays exact.
     const existingPending = await prisma.payment.findFirst({
       where: {
         gymId: member.gymId,
@@ -184,14 +185,23 @@ export async function renewMemberPlanOnlineAction(params?: {
         status: "PENDING",
         createdAt: { gte: new Date(now.getTime() - 15 * 60 * 1000) },
       },
+      include: { membership: { select: { planId: true } } },
       orderBy: { createdAt: "desc" },
     });
+
+    const pendingPlanId = existingPending?.membership?.planId;
+    const pendingTotal = existingPending?.totalAmount;
+    const canReusePending =
+      Boolean(existingPending) &&
+      (pendingPlanId === undefined || pendingPlanId === plan.id) &&
+      (pendingTotal === undefined ||
+        Math.round(Number(pendingTotal) * 100) === Math.round(Number(plan.price) * 100));
 
     let paymentId: string;
     let transactionId: string;
     let membershipId: string | null = null;
 
-    if (existingPending) {
+    if (canReusePending && existingPending) {
       paymentId = existingPending.id;
       membershipId = existingPending.membershipId;
       transactionId =
@@ -206,6 +216,22 @@ export async function renewMemberPlanOnlineAction(params?: {
       // grants no access) and the payment stays PENDING until a verified
       // provider callback marks it PAID.
       const pending = await prisma.$transaction(async (tx) => {
+        if (existingPending) {
+          await tx.payment.updateMany({
+            where: { id: existingPending.id, status: "PENDING" },
+            data: {
+              status: "FAILED",
+              notes: "Superseded by a new plan renewal selection.",
+            },
+          });
+          if (existingPending.membershipId) {
+            await tx.membership.updateMany({
+              where: { id: existingPending.membershipId, status: "PENDING" },
+              data: { status: "CANCELLED" },
+            });
+          }
+        }
+
         const membership = await tx.membership.create({
           data: {
             gymId: member.gymId,

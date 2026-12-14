@@ -98,10 +98,10 @@ function ChangePasswordForm() {
 
         {status?.ok ? (
           <Link
-            href={token ? "/login" : "/dashboard"}
+            href="/login"
             className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#8B5E34] text-sm font-bold text-white transition-colors hover:bg-[#774F2B]"
           >
-            {token ? "Go to sign in" : "Go to dashboard"}
+            Go to sign in
           </Link>
         ) : (
           <form onSubmit={submit} className="space-y-4">

@@ -47,22 +47,22 @@ export default async function PublicTrialPage({
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between">
+    <div className="min-h-screen bg-[#F9F8F6] text-[#33281E] flex flex-col justify-between">
       {/* Top Navbar */}
-      <header className="border-b border-white/10 bg-[#09090b]/80 backdrop-blur-xl sticky top-0 z-40">
+      <header className="border-b border-[#E5D9C5] bg-white/90 backdrop-blur-xl sticky top-0 z-40">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#9B7B3C] text-white font-display font-bold">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B5E34] text-white font-display font-bold">
               X
             </div>
-            <span className="font-display font-bold tracking-widest text-white text-sm">
+            <span className="font-display font-bold tracking-widest text-[#33281E] text-sm">
               XYRO
             </span>
           </div>
 
           <div className="text-right">
-            <span className="text-xs font-semibold text-white">{gym.name}</span>
-            <p className="text-[10px] text-muted">Official Partner Facility</p>
+            <span className="text-xs font-semibold text-[#33281E]">{gym.name}</span>
+            <p className="text-[10px] text-[#6B5B4D]">Official Partner Facility</p>
           </div>
         </div>
       </header>
@@ -72,25 +72,25 @@ export default async function PublicTrialPage({
         <div className="grid gap-12 lg:grid-cols-12 items-center">
           {/* Left Column Info */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3.5 py-1 text-xs font-semibold text-amber-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E5D9C5] bg-white px-3.5 py-1 text-xs font-semibold text-[#8B5E34] shadow-xs">
               <Sparkles className="h-3.5 w-3.5" />
               <span>Complimentary Gym Access Pass</span>
             </div>
 
-            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
+            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#33281E] leading-tight">
               Start Your Fitness Journey at{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500">
+              <span className="text-[#8B5E34]">
                 {gym.name}
               </span>
             </h1>
 
-            <p className="text-sm text-gray-300 leading-relaxed">
+            <p className="text-sm text-[#6B5B4D] leading-relaxed">
               Step into a premium workout space equipped with certified fitness trainers, modern strength machines, and motivating fitness classes.
             </p>
 
-            <div className="space-y-3 pt-2 text-xs text-gray-300">
+            <div className="space-y-3 pt-2 text-xs text-[#33281E]">
               <div className="flex items-center gap-3">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-amber-300">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5D9C5] bg-white text-[#8B5E34]">
                   <ShieldCheck className="h-4 w-4" />
                 </div>
                 <span>Zero obligation, no credit card required to claim trial.</span>
@@ -98,7 +98,7 @@ export default async function PublicTrialPage({
 
               {gym.address && (
                 <div className="flex items-center gap-3">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-amber-300">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5D9C5] bg-white text-[#8B5E34]">
                     <MapPin className="h-4 w-4" />
                   </div>
                   <span>
@@ -122,8 +122,8 @@ export default async function PublicTrialPage({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/10 py-6 text-center text-xs text-muted">
-        Powered by <strong className="text-white">XYRO</strong> · The Intelligent Operating System for Modern Gyms
+      <footer className="border-t border-[#E5D9C5] py-6 text-center text-xs text-[#6B5B4D]">
+        Powered by <strong className="text-[#33281E]">XYRO</strong> · The Intelligent Operating System for Modern Gyms
       </footer>
     </div>
   );

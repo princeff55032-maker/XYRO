@@ -83,6 +83,36 @@ function message(e: unknown): string {
 /* Members                                                             */
 /* ------------------------------------------------------------------ */
 
+async function nextMemberSequence(gymId: string, gymCode: string): Promise<number> {
+  const prefix = `${gymCode}-M-`;
+  const [totalCount, latest] = await Promise.all([
+    prisma.member.count({ where: { gymId } }),
+    prisma.member.findFirst({
+      where: { gymId, memberId: { startsWith: prefix } },
+      orderBy: { memberId: "desc" },
+      select: { memberId: true },
+    }),
+  ]);
+  const latestNum = latest
+    ? Number.parseInt(latest.memberId.slice(prefix.length), 10) || 0
+    : 0;
+  return Math.max(totalCount, latestNum) + 1;
+}
+
+async function allocateMemberId(
+  gymId: string,
+  gymCode: string,
+  startingSequence?: number
+): Promise<{ memberId: string; sequence: number }> {
+  let sequence = startingSequence ?? (await nextMemberSequence(gymId, gymCode));
+  let memberId = generateMemberId(gymCode, sequence);
+  while (await prisma.member.findUnique({ where: { memberId }, select: { id: true } })) {
+    sequence += 1;
+    memberId = generateMemberId(gymCode, sequence);
+  }
+  return { memberId, sequence };
+}
+
 export async function addMemberAction(input: {
   name: string;
   email: string;
@@ -133,8 +163,7 @@ export async function addMemberAction(input: {
     // Enforce dynamic member quota according to active subscription plan
     await assertMemberQuota(gym.id);
 
-    const memberCount = await prisma.member.count({ where: { gymId: gym.id } });
-    const memberId = generateMemberId(gym.gymCode, memberCount + 1);
+    const { memberId } = await allocateMemberId(gym.id, gym.gymCode);
     // Random password. The member sets a real password from the emailed invite link.
     const passwordHash = await bcrypt.hash(generateRandomPassword(), 10);
 
@@ -425,6 +454,7 @@ export async function importGymDataAction(
     const { gym } = ctx;
     const { config: planConfig } = await getGymSubscription(gym.id);
     let currentMemberCount = await prisma.member.count({ where: { gymId: gym.id, deletedAt: null } });
+    let nextSequence = await nextMemberSequence(gym.id, gym.gymCode);
 
     let imported = 0;
     let skipped = 0;
@@ -477,8 +507,9 @@ export async function importGymDataAction(
       }
 
       try {
-        currentMemberCount++;
-        const memberId = generateMemberId(gym.gymCode, currentMemberCount);
+        const allocated = await allocateMemberId(gym.id, gym.gymCode, nextSequence);
+        nextSequence = allocated.sequence + 1;
+        const memberId = allocated.memberId;
         const passwordHash = await bcrypt.hash(generateRandomPassword(), 10);
         let newUserId: string | null = null;
 
@@ -551,7 +582,7 @@ export async function importGymDataAction(
             });
 
             if (row.amount !== undefined) {
-              const amountNum = Number(row.amount) || plan.price;
+              const amountNum = Number(row.amount) || Number(plan.price);
               await tx.payment.create({
                 data: {
                   gymId: gym.id,
@@ -580,6 +611,7 @@ export async function importGymDataAction(
           });
         }
 
+        currentMemberCount++;
         imported++;
       } catch (err) {
         errors.push({
@@ -2274,7 +2306,7 @@ export async function exportTenantDataAction(
       rows = payments.map((p) => ({
         "Payment ID": p.id,
         "Member": p.member.user.name,
-        "Amount": p.totalAmount,
+        "Amount": Number(p.totalAmount),
         "Status": p.status,
         "Method": p.method,
         "Date": p.createdAt.toISOString().split("T")[0],
