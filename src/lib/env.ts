@@ -16,7 +16,7 @@ export function getAuthSecret(): string {
 }
 
 export function getDatabaseUrl(): string {
-  const configuredUrl = process.env.DIRECT_URL?.trim() || process.env.DATABASE_URL?.trim();
+  const configuredUrl = process.env.DATABASE_URL?.trim() || process.env.DIRECT_URL?.trim();
   if (!configuredUrl) {
     return required("DATABASE_URL");
   }

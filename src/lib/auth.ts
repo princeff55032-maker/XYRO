@@ -1,12 +1,5 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-
-class AuthCredentialsError extends CredentialsSignin {
-  constructor(message: string) {
-    super(message);
-    this.code = message;
-  }
-}
 import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db";
@@ -15,6 +8,13 @@ import { verifyLogin2faChallengeToken, verifyEmailOtp } from "@/lib/otp";
 import { getAuthSecret } from "@/lib/env";
 import { isSessionVersionStale } from "@/lib/session-version";
 import type { UserRole } from "@prisma/client";
+
+class AuthCredentialsError extends CredentialsSignin {
+  constructor(message: string) {
+    super(message);
+    this.code = message;
+  }
+}
 
 declare module "next-auth" {
   interface Session {
@@ -86,15 +86,23 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             throw new AuthCredentialsError(otpResult.error || "Invalid 2FA verification code.");
           }
 
-          const user = await prisma.user.findUnique({
-            where: { id: challenge.payload.userId },
-            include: {
-              ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
-              gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
-              member: { select: { id: true, memberId: true, gymId: true, gym: { select: { gymCode: true } } } },
-              trainer: { select: { id: true, gymId: true, gym: { select: { gymCode: true } } } },
-            },
-          });
+          let user = null;
+          try {
+            user = await prisma.user.findUnique({
+              where: { id: challenge.payload.userId },
+              include: {
+                ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
+                gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
+                member: { select: { id: true, memberId: true, gymId: true, gym: { select: { gymCode: true } } } },
+                trainer: { select: { id: true, gymId: true, gym: { select: { gymCode: true } } } },
+              },
+            });
+          } catch (err) {
+            console.error("[Auth 2FA DB Query Error]:", err);
+            throw new AuthCredentialsError(
+              "Unable to query database during sign-in. Check /api/health and Supabase migrations."
+            );
+          }
 
           if (!user || user.status === "SUSPENDED" || user.status === "DEACTIVATED") {
             throw new AuthCredentialsError("Your account has been deactivated or suspended.");
@@ -171,23 +179,51 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // portal login does not depend on a nested relation filter matching
         // provider-specific casing/formatting.
         let user = null;
+        try {
+          if (portalRole === "MEMBER") {
+            const member = await prisma.member.findFirst({
+              where: {
+                OR: [
+                  { memberId: { equals: memberIdentifier, mode: "insensitive" } },
+                  { user: { email: { equals: normalizedIdentifier, mode: "insensitive" } } },
+                  { user: { phone: { in: phoneCandidates } } },
+                ],
+                deletedAt: null,
+              },
+              select: { userId: true },
+            });
 
-        if (portalRole === "MEMBER") {
-          const member = await prisma.member.findFirst({
-            where: {
-              OR: [
-                { memberId: { equals: memberIdentifier, mode: "insensitive" } },
-                { user: { email: { equals: normalizedIdentifier, mode: "insensitive" } } },
-                { user: { phone: { in: phoneCandidates } } },
-              ],
-              deletedAt: null,
-            },
-            select: { userId: true },
-          });
-
-          if (member) {
-            user = await prisma.user.findUnique({
-              where: { id: member.userId },
+            if (member) {
+              user = await prisma.user.findUnique({
+                where: { id: member.userId },
+                include: {
+                  ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
+                  gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
+                  member: { select: { id: true, memberId: true, gymId: true, gym: { select: { gymCode: true } } } },
+                  trainer: { select: { id: true, gymId: true, gym: { select: { gymCode: true } } } },
+                },
+              });
+            }
+          } else if (inputIdentifier.includes("@")) {
+            user = await prisma.user.findFirst({
+              where: { email: { equals: normalizedIdentifier, mode: "insensitive" } },
+              include: {
+                ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
+                gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
+                member: { select: { id: true, memberId: true, gymId: true, gym: { select: { gymCode: true } } } },
+                trainer: { select: { id: true, gymId: true, gym: { select: { gymCode: true } } } },
+              },
+            });
+          } else {
+            // Check by memberId or phone
+            user = await prisma.user.findFirst({
+              where: {
+                OR: [
+                  { member: { memberId: { equals: memberIdentifier, mode: "insensitive" } } },
+                  { phone: { in: phoneCandidates } },
+                  { email: { equals: normalizedIdentifier, mode: "insensitive" } },
+                ],
+              },
               include: {
                 ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
                 gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
@@ -196,33 +232,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               },
             });
           }
-        } else if (inputIdentifier.includes("@")) {
-          user = await prisma.user.findFirst({
-            where: { email: { equals: normalizedIdentifier, mode: "insensitive" } },
-            include: {
-              ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
-              gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
-              member: { select: { id: true, memberId: true, gymId: true, gym: { select: { gymCode: true } } } },
-              trainer: { select: { id: true, gymId: true, gym: { select: { gymCode: true } } } },
-            },
-          });
-        } else {
-          // Check by memberId or phone
-          user = await prisma.user.findFirst({
-            where: {
-              OR: [
-                { member: { memberId: { equals: memberIdentifier, mode: "insensitive" } } },
-                { phone: { in: phoneCandidates } },
-                { email: { equals: normalizedIdentifier, mode: "insensitive" } },
-              ],
-            },
-            include: {
-              ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
-              gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
-              member: { select: { id: true, memberId: true, gymId: true, gym: { select: { gymCode: true } } } },
-              trainer: { select: { id: true, gymId: true, gym: { select: { gymCode: true } } } },
-            },
-          });
+        } catch (err) {
+          console.error("[Auth DB Query Error]:", err);
+          throw new AuthCredentialsError(
+            "Unable to query database during sign-in. Check /api/health and Supabase migrations."
+          );
         }
 
         if (!user || !user.password) {
@@ -353,40 +367,45 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         const cleanEmail = user.email.toLowerCase();
-        let dbUser = await prisma.user.findUnique({
-          where: { email: cleanEmail },
-          include: {
-            ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
-            gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
-          },
-        });
-
-        if (!dbUser) {
-          // Auto-provision Gym Owner account
-          dbUser = await prisma.user.create({
-            data: {
-              name: user.name || "Gym Administrator",
-              email: cleanEmail,
-              image: user.image,
-              role: "GYM_OWNER",
-              status: "ACTIVE",
-              emailVerified: new Date(),
-            },
+        try {
+          let dbUser = await prisma.user.findUnique({
+            where: { email: cleanEmail },
             include: {
               ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
               gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
             },
           });
-        }
 
-        if (dbUser.status === "SUSPENDED" || dbUser.status === "DEACTIVATED" || dbUser.deletedAt) {
+          if (!dbUser) {
+            // Auto-provision Gym Owner account
+            dbUser = await prisma.user.create({
+              data: {
+                name: user.name || "Gym Administrator",
+                email: cleanEmail,
+                image: user.image,
+                role: "GYM_OWNER",
+                status: "ACTIVE",
+                emailVerified: new Date(),
+              },
+              include: {
+                ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
+                gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
+              },
+            });
+          }
+
+          if (dbUser.status === "SUSPENDED" || dbUser.status === "DEACTIVATED" || dbUser.deletedAt) {
+            return false;
+          }
+
+          user.id = dbUser.id;
+          user.role = dbUser.role;
+          user.gymId = dbUser.ownedGyms[0]?.id || dbUser.gymStaff[0]?.gymId || null;
+          user.gymCode = dbUser.ownedGyms[0]?.gymCode || dbUser.gymStaff[0]?.gym?.gymCode || null;
+        } catch (err) {
+          console.error("[OAuth SignIn Error]:", err);
           return false;
         }
-
-        user.id = dbUser.id;
-        user.role = dbUser.role;
-        user.gymId = dbUser.ownedGyms[0]?.id || dbUser.gymStaff[0]?.gymId || null;
-        user.gymCode = dbUser.ownedGyms[0]?.gymCode || dbUser.gymStaff[0]?.gym?.gymCode || null;
       }
       return true;
     },
