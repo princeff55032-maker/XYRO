@@ -116,15 +116,17 @@ export default async function MemberPortalPage() {
   return (
     <div className="space-y-8">
       {/* 1. Digital QR Pass Banner */}
-      <MemberQrPass
-        memberId={member.memberId}
-        memberName={member.user?.name || "Member"}
-        gymName={member.gym?.name || "Gym"}
-        gymCode={member.gym?.gymCode || "XYRO-001"}
-        planName={activeMembership?.plan?.name}
-        timeSlot={member.timeSlot}
-        isValid={isPassValid}
-      />
+      <div id="qr-pass" className="scroll-mt-20">
+        <MemberQrPass
+          memberId={member.memberId}
+          memberName={member.user?.name || "Member"}
+          gymName={member.gym?.name || "Gym"}
+          gymCode={member.gym?.gymCode || "XYRO-001"}
+          planName={activeMembership?.plan?.name}
+          timeSlot={member.timeSlot}
+          isValid={isPassValid}
+        />
+      </div>
 
       {/* 2. Membership Status & Quick Metric Grid */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -214,7 +216,7 @@ export default async function MemberPortalPage() {
       {/* 4. Workout & Diet Programs Section */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Workout Plan Card */}
-        <div className="flex flex-col rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div id="workout-plan" className="scroll-mt-20 flex flex-col rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-50 text-amber-800 border border-amber-200">
@@ -277,7 +279,7 @@ export default async function MemberPortalPage() {
         </div>
 
         {/* Diet & Nutrition Plan Card */}
-        <div className="flex flex-col rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div id="diet-plan" className="scroll-mt-20 flex flex-col rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -336,7 +338,7 @@ export default async function MemberPortalPage() {
       {/* 4. Check-in History & Payment Receipts */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Attendance History */}
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div id="attendance-history" className="scroll-mt-20 rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <h3 className="font-display text-lg font-bold text-[#33281E] border-b border-[#E5D9C5] pb-4">
             Recent Check-in Logs
           </h3>
@@ -373,7 +375,7 @@ export default async function MemberPortalPage() {
         </div>
 
         {/* Payment History */}
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div id="payments" className="scroll-mt-20 rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
           <h3 className="font-display text-lg font-bold text-[#33281E] border-b border-[#E5D9C5] pb-4">
             Membership Payments & Receipts
           </h3>

@@ -51,10 +51,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/XYRO-Member.apk
 
       - name: Upload XYRO Member APK
         uses: actions/upload-artifact@v4
         with:
           name: xyro-member-android-apk
-          path: mobile-app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: mobile-app/android/app/build/outputs/apk/debug/XYRO-Member.apk
           retention-days: 30

@@ -7,6 +7,7 @@ import "@/lib/utils";
 import { MemberNav } from "./member-nav";
 import { LiveRefresh } from "@/components/live-refresh";
 import { AiAssistant } from "@/components/ai-assistant";
+import { MemberMobileBottomTabs } from "@/components/member/mobile-bottom-tabs";
 import type { Prisma } from "@prisma/client";
 
 type MemberLayoutRow = Prisma.MemberGetPayload<{
@@ -68,11 +69,12 @@ export default async function MemberPortalLayout({
 
       {/* Main Content Area */}
       <div className="relative min-h-[calc(100vh-65px)]">
-        <main className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <main className="relative mx-auto max-w-7xl px-4 py-8 pb-24 md:pb-8 sm:px-6">
           <LiveRefresh />
           {children}
         </main>
       </div>
+      <MemberMobileBottomTabs />
       <AiAssistant />
     </div>
   );
