@@ -10,10 +10,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </Link>
         {children}
       </div>
-
-      <p className="relative z-10 pb-8 text-center font-mono text-xs text-[#6B5B4D]">
-        XYRO · The intelligent operating system for modern gyms
-      </p>
     </main>
   );
 }
