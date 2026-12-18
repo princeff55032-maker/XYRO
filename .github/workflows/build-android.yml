@@ -1,0 +1,56 @@
+name: Build XYRO Member Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "mobile-app/**"
+      - ".github/workflows/build-android.yml"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install mobile-app dependencies
+        working-directory: mobile-app
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare Android project & assets
+        working-directory: mobile-app
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          if [ -f ../src-tauri/icons/icon.png ]; then
+            mkdir -p assets
+            cp ../src-tauri/icons/icon.png assets/icon.png
+            npx -y @capacitor/assets generate --android || true
+          fi
+          npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: mobile-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload XYRO Member APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: xyro-member-android-apk
+          path: mobile-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

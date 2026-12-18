@@ -43,7 +43,14 @@ function LoginForm() {
       ? `Sign-in failed (${urlError}).`
       : null;
 
-  const [activeRole, setActiveRole] = useState<LoginRole>("GYM");
+  const initialRole: LoginRole =
+    rawCallback?.startsWith("/member")
+      ? "MEMBER"
+      : rawCallback?.startsWith("/trainer")
+      ? "TRAINER"
+      : "GYM";
+
+  const [activeRole, setActiveRole] = useState<LoginRole>(initialRole);
   const [authMethod, setAuthMethod] = useState<AuthMethod>("PASSWORD");
 
   const [identifier, setIdentifier] = useState("");

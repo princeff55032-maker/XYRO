@@ -58,8 +58,13 @@ export function CommandPalette({ userRole }: { userRole?: string | null }) {
         setOpen(false);
       }
     };
+    const onOpenEvent = () => setOpen(true);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("xyro:open-command-palette", onOpenEvent);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("xyro:open-command-palette", onOpenEvent);
+    };
   }, []);
 
   const filtered = useMemo(() => {

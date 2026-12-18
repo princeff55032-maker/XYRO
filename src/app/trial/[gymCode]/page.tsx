@@ -80,12 +80,12 @@ export default async function PublicTrialPage({
 
             <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#33281E] leading-tight">
               Start Your Fitness Journey at{" "}
-              <span className="text-[#8B5E34]">
+              <span className="text-[#8B5E34] capitalize">
                 {gym.name}
               </span>
             </h1>
 
-            <p className="text-sm text-[#6B5B4D] leading-relaxed">
+            <p className="text-sm text-[#5C4D40] leading-relaxed">
               Step into a premium workout space equipped with certified fitness trainers, modern strength machines, and motivating fitness classes.
             </p>
 
@@ -123,8 +123,8 @@ export default async function PublicTrialPage({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#E5D9C5] py-6 text-center text-xs text-[#6B5B4D]">
-        Powered by <strong className="text-[#33281E]">XYRO</strong> · The Intelligent Operating System for Modern Gyms
+      <footer className="border-t border-[#E5D9C5] py-6 text-center text-xs text-[#5C4D40]">
+        Powered by <Link href="/" className="font-bold text-[#33281E] hover:text-[#8B5E34]">XYRO</Link>
       </footer>
     </div>
   );

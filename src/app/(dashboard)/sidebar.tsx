@@ -20,6 +20,7 @@ import {
   Wrench,
   LifeBuoy,
   MonitorCheck,
+  Search,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { hasPermission, type Permission } from "@/lib/permissions";
@@ -97,6 +98,20 @@ export function Sidebar({
             <p className="font-mono text-[10px] text-[#8B5E34] font-semibold truncate">{gymCode ?? "XYRO-001"}</p>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("xyro:open-command-palette"))}
+          className="mt-2 flex w-full items-center justify-between rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-2.5 py-1.5 text-[11px] text-[#5C4D40] hover:border-[#8B5E34] hover:text-[#33281E] transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-1.5">
+            <Search className="h-3 w-3 text-[#8B5E34]" />
+            <span>Quick Jump</span>
+          </span>
+          <kbd className="rounded border border-[#E5D9C5] bg-white px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[#33281E]">
+            ⌘K
+          </kbd>
+        </button>
 
         {userRole === "SUPER_ADMIN" && (
           <Link

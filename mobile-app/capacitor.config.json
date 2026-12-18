@@ -5,15 +5,33 @@
   "server": {
     "url": "https://xyro-murex.vercel.app/member",
     "cleartext": false,
+    "errorPath": "offline.html",
     "allowNavigation": [
       "xyro-murex.vercel.app",
+      "www.akirathrifts.in",
+      "*.razorpay.com",
       "checkout.razorpay.com",
       "api.razorpay.com",
       "accounts.google.com"
     ]
   },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#F9F8F6"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#F9F8F6",
+      "showSpinner": false
+    }
+  },
   "android": {
-    "backgroundColor": "#F9F8F6"
+    "backgroundColor": "#F9F8F6",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
   },
   "ios": {
     "backgroundColor": "#F9F8F6",

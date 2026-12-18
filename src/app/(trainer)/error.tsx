@@ -1,7 +1,10 @@
 "use client";
 
-import { RouteError } from "@/components/route-error";
+import MemberPortalError from "../(member)/error";
 
-export default function Error(props: { error: Error & { digest?: string }; reset: () => void }) {
-  return <RouteError {...props} />;
+export default function TrainerPortalError(props: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return <MemberPortalError {...props} />;
 }

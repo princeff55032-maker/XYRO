@@ -18,8 +18,8 @@ const capabilities = [
   {
     icon: BellRing,
     tag: "RETENTION ENGINE",
-    title: "Automated Renewal Radar (7D & 24H)",
-    desc: "Proactively engage members nearing renewal dates with automated email reminders, eliminating manual receptionist phone calls and recovering recurring revenue.",
+    title: "Automated Renewal Radar (30D to 24H)",
+    desc: "Proactively engage members nearing renewal dates with automated WhatsApp and email reminders, eliminating manual phone follow-ups and recovering recurring revenue.",
     accent: "#8B5E34",
   },
   {
@@ -64,7 +64,7 @@ export function Features() {
           Engineered for High-Performance Gyms.{" "}
           <span className="text-[#8B5E34]">Nothing Generic.</span>
         </h2>
-        <p className="mt-5 text-fluid-body leading-relaxed text-[#6B5B4D]">
+        <p className="mt-5 text-fluid-body leading-relaxed text-[#5C4D40]">
           Replace fragmented spreadsheets, paper logs, and manual messaging with a unified operating system built specifically for boutique health gyms, box gyms, and personal training facilities.
         </p>
       </div>
@@ -83,7 +83,7 @@ export function Features() {
                 >
                   <c.icon className="h-5 w-5" />
                 </div>
-                <span className="font-mono text-[10px] font-bold tracking-widest text-[#6B5B4D] uppercase">
+                <span className="font-mono text-[10px] font-bold tracking-widest text-[#5C4D40] uppercase">
                   {c.tag}
                 </span>
               </div>
