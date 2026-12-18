@@ -27,8 +27,11 @@ export function getDatabaseUrl(): string {
   }
 
   const url = new URL(cleanUrl);
-  if (url.port === "6543") {
-    url.port = "5432";
+  // Supabase Session pooler (5432) is hard-capped at 15 clients on Nano/Free tier
+  // and throws EMAXCONNSESSION under Vercel serverless concurrency. Use Transaction
+  // pooler (6543) for runtime app queries.
+  if (url.port === "5432" || !url.port) {
+    url.port = "6543";
   }
   url.searchParams.delete("pgbouncer");
   return url.toString();
