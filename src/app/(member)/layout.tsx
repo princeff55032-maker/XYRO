@@ -6,6 +6,7 @@ import { Logo } from "@/components/marketing/logo";
 import "@/lib/utils";
 import { MemberNav } from "./member-nav";
 import { LiveRefresh } from "@/components/live-refresh";
+import { AiAssistant } from "@/components/ai-assistant";
 import type { Prisma } from "@prisma/client";
 
 type MemberLayoutRow = Prisma.MemberGetPayload<{
@@ -72,6 +73,7 @@ export default async function MemberPortalLayout({
           {children}
         </main>
       </div>
+      <AiAssistant />
     </div>
   );
 }

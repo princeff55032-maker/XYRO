@@ -3,6 +3,8 @@ import { requireTenant } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { Sidebar } from "./sidebar";
 import { LiveRefresh } from "@/components/live-refresh";
+import { AiAssistant } from "@/components/ai-assistant";
+import { CommandPalette } from "@/components/dashboard/command-palette";
 import { DesktopTitleBar } from "@/components/desktop/title-bar";
 import { MobileBottomNav } from "@/components/dashboard/mobile-bottom-nav";
 
@@ -63,8 +65,9 @@ export default async function DashboardLayout({
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation for Gym Owners */}
       <MobileBottomNav userRole={session.user.role} />
+      <CommandPalette userRole={session.user.role} />
+      <AiAssistant />
     </div>
   );
 }

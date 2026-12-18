@@ -5,7 +5,7 @@ import { Logo } from "@/components/marketing/logo";
 import { Footer } from "@/components/marketing/footer";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — XYRO Gym Management Platform",
+  title: "Privacy Policy",
   description:
     "How XYRO Fitness Technologies collects, encrypts, processes, and safeguards gym facility data, member records, and biometric telemetry.",
   alternates: { canonical: "/privacy" },

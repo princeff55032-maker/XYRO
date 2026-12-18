@@ -6,6 +6,7 @@ import prisma from "@/lib/db";
 import { getClientIp, checkRateLimit, resetRateLimit } from "@/lib/ratelimit";
 import { verifyLogin2faChallengeToken, verifyEmailOtp } from "@/lib/otp";
 import { getAuthSecret } from "@/lib/env";
+import { findUserForLogin, getPortalRoleMismatchError } from "@/lib/auth-lookup";
 import { isSessionVersionStale } from "@/lib/session-version";
 import type { UserRole } from "@prisma/client";
 
@@ -157,15 +158,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         const inputIdentifier = (credentials.email as string).trim();
-        const memberIdentifier = inputIdentifier.replace(/\s+/g, "");
-        const normalizedIdentifier = inputIdentifier.toLowerCase();
-        const phoneDigits = inputIdentifier.replace(/\D/g, "");
-        const phoneCandidates = Array.from(
-          new Set([inputIdentifier, phoneDigits, phoneDigits ? `+${phoneDigits}` : ""])
-        ).filter(Boolean);
         const portalRole = (credentials.portalRole as string | undefined)?.toUpperCase();
         const ip = await getClientIp();
-        const rateLimitKey = `login:${ip}:${normalizedIdentifier}`;
+        const rateLimitKey = `login:${ip}:${inputIdentifier.toLowerCase()}`;
 
         // 1. Check IP+Identifier Sliding-Window Rate Limit (5 attempts / 15 minutes)
         const rl = await checkRateLimit(rateLimitKey, 5, 15 * 60);
@@ -175,63 +170,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         // 2. Search user by email, memberId, or phone.
-        // Resolve member identifiers through the Member table first so the
-        // portal login does not depend on a nested relation filter matching
-        // provider-specific casing/formatting.
         let user = null;
         try {
-          if (portalRole === "MEMBER") {
-            const member = await prisma.member.findFirst({
-              where: {
-                OR: [
-                  { memberId: { equals: memberIdentifier, mode: "insensitive" } },
-                  { user: { email: { equals: normalizedIdentifier, mode: "insensitive" } } },
-                  { user: { phone: { in: phoneCandidates } } },
-                ],
-                deletedAt: null,
-              },
-              select: { userId: true },
-            });
-
-            if (member) {
-              user = await prisma.user.findUnique({
-                where: { id: member.userId },
-                include: {
-                  ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
-                  gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
-                  member: { select: { id: true, memberId: true, gymId: true, gym: { select: { gymCode: true } } } },
-                  trainer: { select: { id: true, gymId: true, gym: { select: { gymCode: true } } } },
-                },
-              });
-            }
-          } else if (inputIdentifier.includes("@")) {
-            user = await prisma.user.findFirst({
-              where: { email: { equals: normalizedIdentifier, mode: "insensitive" } },
-              include: {
-                ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
-                gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
-                member: { select: { id: true, memberId: true, gymId: true, gym: { select: { gymCode: true } } } },
-                trainer: { select: { id: true, gymId: true, gym: { select: { gymCode: true } } } },
-              },
-            });
-          } else {
-            // Check by memberId or phone
-            user = await prisma.user.findFirst({
-              where: {
-                OR: [
-                  { member: { memberId: { equals: memberIdentifier, mode: "insensitive" } } },
-                  { phone: { in: phoneCandidates } },
-                  { email: { equals: normalizedIdentifier, mode: "insensitive" } },
-                ],
-              },
-              include: {
-                ownedGyms: { select: { id: true, gymCode: true }, take: 1 },
-                gymStaff: { select: { gymId: true, gym: { select: { gymCode: true } } }, take: 1 },
-                member: { select: { id: true, memberId: true, gymId: true, gym: { select: { gymCode: true } } } },
-                trainer: { select: { id: true, gymId: true, gym: { select: { gymCode: true } } } },
-              },
-            });
-          }
+          user = await findUserForLogin(inputIdentifier, portalRole);
         } catch (err) {
           console.error("[Auth DB Query Error]:", err);
           throw new AuthCredentialsError(
@@ -247,7 +188,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           throw new AuthCredentialsError("Your account has been suspended");
         }
 
-        if (user.status === "DEACTIVATED") {
+        if (user.deletedAt || user.status === "DEACTIVATED") {
           throw new AuthCredentialsError("Your account has been deactivated");
         }
 
@@ -255,22 +196,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           throw new AuthCredentialsError("Please verify your email address to activate your account.");
         }
 
-        // Enforce Portal Role Boundary
-        if (portalRole === "GYM") {
-          if (user.role === "CUSTOMER") {
-            throw new AuthCredentialsError("This is a Gym Member account. Please select the 'Gym Member' tab above to log in.");
-          }
-          if (user.role === "TRAINER") {
-            throw new AuthCredentialsError("This is a Trainer account. Please select the 'Trainer' tab above to log in.");
-          }
-        } else if (portalRole === "TRAINER") {
-          if (user.role !== "TRAINER" && user.role !== "SUPER_ADMIN") {
-            throw new AuthCredentialsError("This is not a Trainer account. Please select the appropriate portal tab above.");
-          }
-        } else if (portalRole === "MEMBER") {
-          if (user.role !== "CUSTOMER" && user.role !== "SUPER_ADMIN") {
-            throw new AuthCredentialsError("This is a staff or admin account. Please select the 'Gym Admin' tab above to log in.");
-          }
+        const roleMismatchError = getPortalRoleMismatchError(user.role, portalRole);
+        if (roleMismatchError) {
+          throw new AuthCredentialsError(roleMismatchError);
         }
 
         // 3. Check Database Temporary Lockout (Uniform security across all roles)

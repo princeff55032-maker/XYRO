@@ -87,6 +87,7 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+  @@index([userId])
   @@map("accounts")
 }
 
@@ -97,6 +98,7 @@ model Session {
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("sessions")
 }
 
@@ -262,6 +264,7 @@ model GymStaff {
 
   @@unique([gymId, userId])
   @@index([gymId])
+  @@index([userId])
   @@map("gym_staff")
 }
 
@@ -312,6 +315,7 @@ model Member {
   @@index([gymId, createdAt])
   @@index([gymId, isActive])
   @@index([gymId, deletedAt])
+  @@index([trainerId])
   @@map("members")
 }
 
@@ -376,6 +380,7 @@ model Membership {
 
   @@index([gymId])
   @@index([memberId])
+  @@index([planId])
   @@index([status])
   @@index([endDate])
   @@map("memberships")
@@ -427,6 +432,7 @@ model Payment {
 
   @@index([gymId])
   @@index([memberId])
+  @@index([membershipId])
   @@index([status])
   @@index([gymId, paidAt])
   @@index([gymId, status])
@@ -548,6 +554,7 @@ model WorkoutPlan {
 
   @@index([gymId])
   @@index([memberId])
+  @@index([trainerId])
   @@map("workout_plans")
 }
 
@@ -599,6 +606,7 @@ model DietPlan {
 
   @@index([gymId])
   @@index([memberId])
+  @@index([trainerId])
   @@map("diet_plans")
 }
 
@@ -676,6 +684,7 @@ model GymClass {
   bookings ClassBooking[]
 
   @@index([gymId])
+  @@index([trainerId])
   @@map("gym_classes")
 }
 
@@ -876,6 +885,7 @@ model SupportTicket {
   user User @relation(fields: [userId], references: [id])
 
   @@index([gymId])
+  @@index([userId])
   @@index([status])
   @@map("support_tickets")
 }

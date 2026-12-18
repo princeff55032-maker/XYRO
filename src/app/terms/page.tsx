@@ -5,7 +5,7 @@ import { Logo } from "@/components/marketing/logo";
 import { Footer } from "@/components/marketing/footer";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — XYRO Gym Management Platform",
+  title: "Terms of Service",
   description:
     "Institutional terms of service, acceptable use policy, and subscription agreements for gym owners, administrators, and fitness facilities using XYRO.",
   alternates: { canonical: "/terms" },

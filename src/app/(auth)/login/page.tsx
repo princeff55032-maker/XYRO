@@ -266,7 +266,13 @@ function LoginForm() {
   // Helper to determine destination route after successful auth
   async function handleRedirectAfterLogin() {
     const session = await getSession();
-    let targetUrl = rawCallback;
+    const isSafeRelativeCallback =
+      Boolean(rawCallback) &&
+      rawCallback!.startsWith("/") &&
+      !rawCallback!.startsWith("//") &&
+      !rawCallback!.startsWith("/\\") &&
+      !rawCallback!.includes("://");
+    let targetUrl = isSafeRelativeCallback ? rawCallback : null;
 
     if (
       !targetUrl ||
@@ -290,7 +296,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-lg space-y-6">
+    <div className="w-full max-w-lg space-y-4">
       {/* 3-Role Persona Selector */}
       {!(authMethod === "OTP" && otpStep === "VERIFY") && (
         <div className="rounded-2xl border border-[#E5D9C5] bg-white p-1.5 shadow-[0_4px_20px_rgba(51,40,30,0.04)]">
@@ -347,7 +353,7 @@ function LoginForm() {
       )}
 
       {/* Main Form Card */}
-      <div className="rounded-3xl border border-[#E5D9C5] bg-white p-8 md:p-10 shadow-[0_12px_40px_rgba(51,40,30,0.06)]">
+      <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_12px_40px_rgba(51,40,30,0.06)]">
         {/* Header */}
         <div className="text-center">
           <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F9F8F6] border border-[#E5D9C5] text-[#8B5E34]">
@@ -524,6 +530,7 @@ function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B5B4D] hover:text-[#33281E] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

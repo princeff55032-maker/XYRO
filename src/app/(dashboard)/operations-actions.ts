@@ -15,7 +15,13 @@ export type OpActionResult<T = unknown> = {
 };
 
 function errMessage(e: unknown): string {
-  return e instanceof Error ? e.message : "Operation failed";
+  if (e instanceof Error) {
+    if (e.message.startsWith("Unauthorized") || e.message.startsWith("Forbidden")) {
+      return e.message;
+    }
+    console.error("[Operations Action Error]:", e);
+  }
+  return "Operation failed. Please try again.";
 }
 
 /* ------------------------------------------------------------------ */

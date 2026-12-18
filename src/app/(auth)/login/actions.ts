@@ -2,6 +2,7 @@
 
 
 import prisma from "@/lib/db";
+import { findUserForLogin, getPortalRoleMismatchError } from "@/lib/auth-lookup";
 import { getClientIp, checkRateLimit } from "@/lib/ratelimit";
 import {
   generateAndSendEmailOtp,
@@ -58,23 +59,7 @@ export async function requestLoginOtpAction(input: {
       };
     }
 
-    // Lookup user by email, memberId, or phone
-    let user = null;
-    if (inputIdentifier.includes("@")) {
-      user = await prisma.user.findUnique({
-        where: { email: inputIdentifier.toLowerCase() },
-      });
-    } else {
-      user = await prisma.user.findFirst({
-        where: {
-          OR: [
-            { member: { memberId: { equals: inputIdentifier, mode: "insensitive" } } },
-            { phone: inputIdentifier },
-            { email: inputIdentifier.toLowerCase() },
-          ],
-        },
-      });
-    }
+    const user = await findUserForLogin(inputIdentifier, portalRole);
 
     if (!user) {
       return { ok: false, error: "No account found matching this identifier." };
@@ -84,7 +69,7 @@ export async function requestLoginOtpAction(input: {
       return { ok: false, error: "Your account has been suspended." };
     }
 
-    if (user.status === "DEACTIVATED") {
+    if (user.deletedAt || user.status === "DEACTIVATED") {
       return { ok: false, error: "Your account has been deactivated." };
     }
 
@@ -96,34 +81,9 @@ export async function requestLoginOtpAction(input: {
       };
     }
 
-    // Enforce Portal Role Boundary
-    if (portalRole === "GYM") {
-      if (user.role === "CUSTOMER") {
-        return {
-          ok: false,
-          error: "This is a Gym Member account. Please select the 'Gym Member' tab above to log in.",
-        };
-      }
-      if (user.role === "TRAINER") {
-        return {
-          ok: false,
-          error: "This is a Trainer account. Please select the 'Trainer' tab above to log in.",
-        };
-      }
-    } else if (portalRole === "TRAINER") {
-      if (user.role !== "TRAINER" && user.role !== "SUPER_ADMIN") {
-        return {
-          ok: false,
-          error: "This is not a Trainer account. Please select the appropriate portal tab above.",
-        };
-      }
-    } else if (portalRole === "MEMBER") {
-      if (user.role !== "CUSTOMER" && user.role !== "SUPER_ADMIN") {
-        return {
-          ok: false,
-          error: "This is a staff or admin account. Please select the 'Gym Admin' tab above to log in.",
-        };
-      }
+    const roleMismatchError = getPortalRoleMismatchError(user.role, portalRole);
+    if (roleMismatchError) {
+      return { ok: false, error: roleMismatchError };
     }
 
     // Check Temporary Lockout

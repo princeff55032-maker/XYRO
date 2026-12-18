@@ -5,6 +5,7 @@ import prisma from "@/lib/db";
 import { Logo } from "@/components/marketing/logo";
 import { MemberNav } from "../(member)/member-nav";
 import { LiveRefresh } from "@/components/live-refresh";
+import { AiAssistant } from "@/components/ai-assistant";
 import type { Prisma } from "@prisma/client";
 
 type TrainerLayoutRow = Prisma.TrainerGetPayload<{
@@ -67,6 +68,7 @@ export default async function TrainerPortalLayout({
           {children}
         </main>
       </div>
+      <AiAssistant />
     </div>
   );
 }

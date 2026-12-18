@@ -44,17 +44,20 @@ export function CTA() {
             </a>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-[#6B5B4D]">
-            <div className="flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#8B5E34]" />
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5 text-xs text-[#5C4D40]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#8B5E34]" />
               <span>Zero setup fees</span>
-            </div>
-            <span>·</span>
-            <div>No credit card required</div>
-            <span>·</span>
-            <div>Instant isolated database provisioning</div>
-            <span>·</span>
-            <div>Full CSV &amp; PDF ledger export anytime</div>
+            </span>
+            <span className="rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1">
+              No credit card required
+            </span>
+            <span className="rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1">
+              Instant isolated workspace
+            </span>
+            <span className="rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1">
+              Full CSV &amp; PDF export anytime
+            </span>
           </div>
         </div>
       </div>

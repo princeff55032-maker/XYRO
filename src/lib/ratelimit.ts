@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { headers } from "next/headers";
 import prisma from "@/lib/db";
 
@@ -73,11 +74,13 @@ export async function checkRateLimit(
   const windowMs = windowSeconds * 1000;
   const expiresAt = new Date(now + windowMs);
 
+  const recordId = randomUUID();
+
   try {
     // 1. Database-backed single-statement atomic rate limiting (Race-Condition Free)
     const result: Array<{ count: number; expiresAt: Date }> = await prisma.$queryRaw`
-      INSERT INTO "rate_limit_records" ("key", "count", "expiresAt")
-      VALUES (${identifier}, 1, ${expiresAt})
+      INSERT INTO "rate_limit_records" ("id", "key", "count", "expiresAt")
+      VALUES (${recordId}, ${identifier}, 1, ${expiresAt})
       ON CONFLICT ("key") DO UPDATE
       SET 
         "count" = CASE 

@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { LegacyStorageCleanup } from "@/components/auth/legacy-storage-cleanup";
-import { AiAssistant } from "@/components/ai-assistant";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -73,7 +72,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body suppressHydrationWarning className="noise min-h-full bg-background font-sans text-foreground">
         <LegacyStorageCleanup />
         {children}
-        <AiAssistant />
       </body>
     </html>
   );

@@ -6,7 +6,6 @@ import { Platform } from "@/components/marketing/platform";
 import { Pricing } from "@/components/marketing/pricing";
 import { CTA } from "@/components/marketing/cta";
 import { Footer } from "@/components/marketing/footer";
-import { IntroOverlay } from "@/components/marketing/intro-overlay";
 
 export const metadata: Metadata = {
   title: "XYRO — The Operating System for Modern Gyms & Fitness Centers",
@@ -56,7 +55,6 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-      <IntroOverlay />
       <Navbar />
       <Hero />
       <Features />

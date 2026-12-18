@@ -2,31 +2,32 @@ import Link from "next/link";
 import { Logo } from "./logo";
 import { ShieldCheck } from "lucide-react";
 
+const WINDOWS_DOWNLOAD_URL =
+  process.env.NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL ||
+  "https://github.com/princeff55032-maker/XYRO/releases/latest";
+
 const columns = [
   {
-    title: "Facility Operations",
+    title: "Product",
     links: [
-      { label: "Turnstile Biometrics", href: "#features" },
-      { label: "GST & UPI Invoicing", href: "#features" },
-      { label: "Live Floor Occupancy", href: "#features" },
-      { label: "Gym Class Timetables", href: "#features" },
-      { label: "7-Day Renewal Radar", href: "#features" },
+      { label: "Operations Suite", href: "#features" },
+      { label: "System Architecture", href: "#platform" },
+      { label: "Commercial Pricing", href: "#pricing" },
+      { label: "Windows App (.exe)", href: WINDOWS_DOWNLOAD_URL, external: true },
     ],
   },
   {
-    title: "Facility Types",
+    title: "Workspaces",
     links: [
-      { label: "Boutique Strength Gyms", href: "#pricing" },
-      { label: "CrossFit & HIIT Boxes", href: "#pricing" },
-      { label: "Personal Training Academies", href: "#pricing" },
-      { label: "Multi-City Gym Franchises", href: "#pricing" },
+      { label: "Start Free Gym", href: "/register" },
+      { label: "Owner & Staff Login", href: "/login" },
+      { label: "Member & Coach Portal", href: "/login" },
+      { label: "Forgot Password", href: "/forgot-password" },
     ],
   },
   {
-    title: "Platform & Security",
+    title: "Legal & Trust",
     links: [
-      { label: "Multi-Tenant Architecture", href: "#platform" },
-      { label: "Turnstile Hardware API", href: "#platform" },
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Terms of Service", href: "/terms" },
     ],
@@ -35,30 +36,43 @@ const columns = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#E5D9C5] bg-[#F3EFEA]">
+    <footer className="border-t border-[#3D2E20] bg-[#231A11] text-[#F3EFEA]">
       <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
         <div className="grid gap-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div className="space-y-4">
-            <Logo />
-            <p className="max-w-xs text-xs md:text-sm leading-relaxed text-[#6B5B4D]">
-              The high-performance operating system for modern health gyms and fitness centers. Engineered with zero compromise.
+            <div className="[&_span]:!text-white">
+              <Logo />
+            </div>
+            <p className="max-w-xs text-xs md:text-sm leading-relaxed text-[#D4C3A9]">
+              The operating system for modern gyms and fitness centers. Built for speed, auditability, and multi-portal control.
             </p>
           </div>
 
           {columns.map((c) => (
             <div key={c.title}>
-              <h4 className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#33281E] uppercase">
+              <h4 className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#E5D9C5] uppercase">
                 {c.title}
               </h4>
               <ul className="mt-5 space-y-2.5">
                 {c.links.map((l) => (
                   <li key={l.label}>
-                    <Link
-                      href={l.href}
-                      className="text-xs text-[#6B5B4D] transition-colors duration-200 hover:text-[#8B5E34]"
-                    >
-                      {l.label}
-                    </Link>
+                    {"external" in l && l.external ? (
+                      <a
+                        href={l.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-[#D4C3A9] transition-colors duration-200 hover:text-white"
+                      >
+                        {l.label}
+                      </a>
+                    ) : (
+                      <Link
+                        href={l.href}
+                        className="text-xs text-[#D4C3A9] transition-colors duration-200 hover:text-white"
+                      >
+                        {l.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -66,17 +80,17 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-[#E5D9C5] pt-8 sm:flex-row">
-          <p className="text-xs text-[#6B5B4D]">
-            © {new Date().getFullYear()} XYRO Fitness Technologies Inc. All rights reserved.
+        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 sm:flex-row">
+          <p className="text-xs text-[#D4C3A9]">
+            © {new Date().getFullYear()} XYRO Fitness Technologies. All rights reserved.
           </p>
-          <div className="flex items-center gap-3 text-xs text-[#6B5B4D]">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[#D4C3A9]">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#8B5E34]" />
-              <span>SOC-2 Type II Certified Host</span>
+              <ShieldCheck className="h-3.5 w-3.5 text-[#E5D9C5]" />
+              <span>Tenant-Isolated Workspace</span>
             </span>
             <span>·</span>
-            <span>ISO 27001 Tenancy</span>
+            <span>Encrypted Passwords &amp; Audit Logs</span>
           </div>
         </div>
       </div>

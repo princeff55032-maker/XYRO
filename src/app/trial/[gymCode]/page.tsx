@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import prisma from "@/lib/db";
 import { PublicTrialForm } from "./trial-form";
@@ -51,24 +52,24 @@ export default async function PublicTrialPage({
       {/* Top Navbar */}
       <header className="border-b border-[#E5D9C5] bg-white/90 backdrop-blur-xl sticky top-0 z-40">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B5E34] text-white font-display font-bold">
               X
             </div>
             <span className="font-display font-bold tracking-widest text-[#33281E] text-sm">
               XYRO
             </span>
-          </div>
+          </Link>
 
           <div className="text-right">
-            <span className="text-xs font-semibold text-[#33281E]">{gym.name}</span>
-            <p className="text-[10px] text-[#6B5B4D]">Official Partner Facility</p>
+            <span className="text-xs font-semibold text-[#33281E] capitalize">{gym.name}</span>
+            <p className="text-[10px] font-medium text-[#5C4D40]">Official Partner Facility</p>
           </div>
         </div>
       </header>
 
       {/* Main Hero & Form */}
-      <main className="mx-auto w-full max-w-5xl px-6 py-12 flex-1 flex flex-col justify-center">
+      <main className="mx-auto w-full max-w-5xl px-6 py-12 pt-14 flex-1 flex flex-col justify-center">
         <div className="grid gap-12 lg:grid-cols-12 items-center">
           {/* Left Column Info */}
           <div className="lg:col-span-6 space-y-6">

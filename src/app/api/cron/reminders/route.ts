@@ -5,6 +5,7 @@ import { expireOverdueMemberships } from "@/lib/memberships/expire-memberships";
 import { sendAppEmail } from "@/lib/email";
 import { sendWhatsAppMessage } from "@/lib/whatsapp";
 import { formatDate } from "@/lib/utils";
+import { verifyCronRequest } from "@/lib/cron-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -16,19 +17,13 @@ const REMINDER_WINDOWS = [
   { days: 1, field: "expiryReminder1Day" },
 ] as const;
 
-function isAuthorised(request: Request, secret: string): boolean {
-  const bearer = request.headers.get("authorization");
-  if (bearer === `Bearer ${secret}`) return true;
-  return request.headers.get("x-cron-secret") === secret;
-}
-
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
   if (!secret) {
     console.error("[Cron Reminders]: CRON_SECRET is not configured.");
     return NextResponse.json({ error: "Cron not configured" }, { status: 503 });
   }
-  if (!isAuthorised(request, secret)) {
+  if (!verifyCronRequest(request, secret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
