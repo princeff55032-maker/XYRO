@@ -14,6 +14,15 @@ import {
   HeartPulse,
 } from "lucide-react";
 import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -117,6 +126,15 @@ export function DailyProgressTracker({
     setDeletingId(null);
     router.refresh();
   };
+
+  const weightTrend = records
+    .filter((r) => typeof r.weight === "number")
+    .slice(0, 14)
+    .reverse()
+    .map((r) => ({
+      date: new Date(r.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+      weight: Number(r.weight),
+    }));
 
   const inputCls =
     "h-9 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none focus:border-[#8B5E34] focus:bg-white transition";
@@ -234,6 +252,59 @@ export function DailyProgressTracker({
           <p className="text-[10px] text-[#6B5B4D] mt-1">Daily active lifestyle tracking</p>
         </div>
       </div>
+
+      {/* Weight Trend Sparkline */}
+      {weightTrend.length >= 2 && (
+        <div className="rounded-2xl border border-[#E5D9C5] bg-[#FAF9F7] p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#8B5E34]">
+              Weight Trend (Last {weightTrend.length} Logs)
+            </span>
+            <span className="font-mono text-[10px] text-[#5C4D40]">kg</span>
+          </div>
+          <div className="h-44 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={weightTrend} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="weightGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#8B5E34" stopOpacity={0.25} />
+                    <stop offset="100%" stopColor="#8B5E34" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="#E5D9C5" vertical={false} strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fill: "#5C4D40", fontSize: 10 }}
+                  axisLine={{ stroke: "#E5D9C5" }}
+                  tickLine={false}
+                />
+                <YAxis
+                  domain={["dataMin - 2", "dataMax + 2"]}
+                  tick={{ fill: "#5C4D40", fontSize: 10 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: "#FFFFFF",
+                    border: "1px solid #E5D9C5",
+                    borderRadius: "12px",
+                    fontSize: "12px",
+                  }}
+                  formatter={(v) => [`${Number(v)} kg`, "Weight"]}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="weight"
+                  stroke="#8B5E34"
+                  strokeWidth={2}
+                  fill="url(#weightGrad)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       {/* Progress History List */}
       <div className="space-y-3">

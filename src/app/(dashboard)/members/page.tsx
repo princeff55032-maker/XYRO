@@ -36,18 +36,31 @@ const PAGE_SIZE = 25;
 export default async function MembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; status?: string }>;
 }) {
   const session = await requirePagePermission("members.view");
   const gymId = session.user.gymId!;
 
   const params = await searchParams;
   const q = (params.q || "").trim();
+  const statusFilter = (params.status || "all").toLowerCase();
   const page = Math.max(1, Number.parseInt(params.page || "1", 10) || 1);
+  const now = new Date();
+  const inSevenDays = new Date(now.getTime() + 7 * 86400000);
+
+  const statusWhere: Prisma.MemberWhereInput =
+    statusFilter === "active"
+      ? { isActive: true, memberships: { some: { status: "ACTIVE" } } }
+      : statusFilter === "expiring"
+      ? { memberships: { some: { status: "ACTIVE", endDate: { gte: now, lte: inSevenDays } } } }
+      : statusFilter === "expired"
+      ? { memberships: { some: { status: "EXPIRED" } } }
+      : {};
 
   const where: Prisma.MemberWhereInput = {
     gymId,
     deletedAt: null,
+    ...statusWhere,
     ...(q
       ? {
           OR: [
@@ -108,9 +121,10 @@ export default async function MembersPage({
   }
 
   const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
-  const pageHref = (target: number) => {
+  const pageHref = (target: number, nextStatus = statusFilter) => {
     const query = new URLSearchParams();
     if (q) query.set("q", q);
+    if (nextStatus && nextStatus !== "all") query.set("status", nextStatus);
     if (target > 1) query.set("page", String(target));
     const suffix = query.toString();
     return suffix ? `/members?${suffix}` : "/members";
@@ -132,6 +146,9 @@ export default async function MembersPage({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <form action="/members" className="flex items-center gap-2">
+            {statusFilter !== "all" && (
+              <input type="hidden" name="status" value={statusFilter} />
+            )}
             <label htmlFor="member-search" className="sr-only">
               Search members
             </label>
@@ -166,6 +183,31 @@ export default async function MembersPage({
           <ImportMembersDialog />
           <AddMemberDialog plans={plans} />
         </div>
+      </div>
+
+      {/* Saved Segment Tabs */}
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          { key: "all", label: "All Members" },
+          { key: "active", label: "Active Plans" },
+          { key: "expiring", label: "Expiring in 7d" },
+          { key: "expired", label: "Expired" },
+        ].map((tab) => {
+          const active = statusFilter === tab.key;
+          return (
+            <Link
+              key={tab.key}
+              href={pageHref(1, tab.key)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                active
+                  ? "bg-[#8B5E34] text-white shadow-xs"
+                  : "border border-[#E5D9C5] bg-white text-[#5C4D40] hover:border-[#8B5E34] hover:text-[#33281E]"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
       </div>
 
       {members.length === 0 ? (

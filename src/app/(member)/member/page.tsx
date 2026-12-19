@@ -15,6 +15,8 @@ import { formatDate, formatCurrency, daysRemaining } from "@/lib/utils";
 import { MemberQrPass } from "./qr-pass";
 import { MemberPaymentCheckout } from "./member-payment-checkout";
 import { DailyProgressTracker } from "./daily-progress-tracker";
+import { WeeklyConsistencyCard } from "@/components/member/weekly-consistency-card";
+import { WorkoutSessionCard } from "@/components/member/workout-session-card";
 import type { Prisma } from "@prisma/client";
 
 type MemberPortalRow = Prisma.MemberGetPayload<{
@@ -34,6 +36,12 @@ type MemberPortalRow = Prisma.MemberGetPayload<{
 export const metadata = {
   title: "Member Portal",
 };
+
+function countWeeklyCheckins(records: Array<{ date: Date }>): number {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 7);
+  return records.filter((a) => new Date(a.date) >= cutoff).length;
+}
 
 export default async function MemberPortalPage() {
   const session = await auth();
@@ -112,6 +120,7 @@ export default async function MemberPortalPage() {
   const attendanceList = member.attendance || [];
   const paymentsList = member.payments || [];
   const progressList = member.progressRecords || [];
+  const weeklyCheckins = countWeeklyCheckins(attendanceList);
 
   return (
     <div className="space-y-8">
@@ -127,6 +136,12 @@ export default async function MemberPortalPage() {
           isValid={isPassValid}
         />
       </div>
+
+      {/* Weekly Consistency & Streak Ring */}
+      <WeeklyConsistencyCard
+        weeklyCheckins={weeklyCheckins}
+        totalRecentVisits={attendanceList.length}
+      />
 
       {/* 2. Membership Status & Quick Metric Grid */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -238,31 +253,7 @@ export default async function MemberPortalPage() {
 
           <div className="mt-6 flex-1 space-y-3">
             {currentWorkout?.exercises && currentWorkout.exercises.length > 0 ? (
-              currentWorkout.exercises.map((ex) => (
-                <div
-                  key={ex.id}
-                  className="flex items-center justify-between rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 transition hover:bg-[#F3EFEA]"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-[#8B5E34]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#8B5E34]">
-                        {ex.dayOfWeek}
-                      </span>
-                      <p className="font-bold text-sm text-[#33281E] truncate">
-                        {ex.exerciseName}
-                      </p>
-                    </div>
-                    <p className="mt-1 text-xs text-[#6B5B4D]">
-                      {ex.muscleGroup ? `${ex.muscleGroup} • ` : ""}
-                      {ex.sets} Sets × {ex.reps} Reps
-                      {ex.weight ? ` @ ${ex.weight}` : ""}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-xs font-mono text-[#6B5B4D]">
-                    {ex.restSeconds}s rest
-                  </span>
-                </div>
-              ))
+              <WorkoutSessionCard exercises={currentWorkout.exercises} />
             ) : (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5D9C5] py-12 text-center bg-[#F9F8F6]">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#E5D9C5] text-[#6B5B4D] mb-2">

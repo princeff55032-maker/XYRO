@@ -27,6 +27,7 @@ type DashboardStats = {
   total_members: number;
   new_members: number;
   month_revenue: number;
+  month_expenses: number;
   today_revenue: number;
   today_checkins: number;
   inside_now: number;
@@ -54,6 +55,7 @@ export default async function DashboardPage() {
   let totalMembers = 0;
   let newMembersThisMonth = 0;
   let monthlyInflow = 0;
+  let monthlyExpenses = 0;
   let todayInflow = 0;
   let todayCheckins = 0;
   let currentlyInside = 0;
@@ -76,9 +78,15 @@ export default async function DashboardPage() {
     totalAmount: number;
     member: { user: { name: string } | null } | null;
   }> = [];
+  let absenteeMembers: Array<{
+    id: string;
+    memberId: string;
+    user: { name: string; phone: string | null } | null;
+  }> = [];
   const days: { day: string; revenue: number }[] = [];
 
   try {
+    const fourteenDaysAgo = new Date(todayStart.getTime() - 14 * 86400000);
     // Run the three query groups in parallel so they cost one round trip.
     const [statsRows, dailyRevenue, lists] = await Promise.all([
       // 1. One aggregate query for the counters and the gym header.
@@ -90,6 +98,7 @@ export default async function DashboardPage() {
         (SELECT COUNT(*) FROM "members" WHERE "gymId" = ${gymId} AND "deletedAt" IS NULL)::int AS total_members,
         (SELECT COUNT(*) FROM "members" WHERE "gymId" = ${gymId} AND "deletedAt" IS NULL AND "createdAt" >= ${monthStart})::int AS new_members,
         (SELECT COALESCE(SUM("totalAmount"), 0) FROM "payments" WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${monthStart})::float8 AS month_revenue,
+        (SELECT COALESCE(SUM("amount"), 0) FROM "expenses" WHERE "gymId" = ${gymId} AND "date" >= ${monthStart})::float8 AS month_expenses,
         (SELECT COALESCE(SUM("totalAmount"), 0) FROM "payments" WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${todayStart})::float8 AS today_revenue,
         (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart})::int AS today_checkins,
         (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart} AND "checkIn" >= ${twoHoursAgo} AND "checkOut" IS NULL)::int AS inside_now,
@@ -133,11 +142,26 @@ export default async function DashboardPage() {
         orderBy: { paidAt: "desc" },
         take: 5,
       }),
+      prisma.member.findMany({
+        where: {
+          gymId,
+          deletedAt: null,
+          isActive: true,
+          memberships: { some: { status: "ACTIVE" } },
+          attendance: { none: { date: { gte: fourteenDaysAgo } } },
+        },
+        select: {
+          id: true,
+          memberId: true,
+          user: { select: { name: true, phone: true } },
+        },
+        take: 6,
+      }),
       ]),
     ]);
 
     const stats = statsRows[0];
-    const [expiringSoonRes, recentMembersRes, recentPaymentsRes] = lists;
+    const [expiringSoonRes, recentMembersRes, recentPaymentsRes, absenteeRes] = lists;
 
     if (stats) {
       gym = { name: stats.gym_name || "Gym Workspace", gymCode: stats.gym_code || "XYRO-001" };
@@ -145,6 +169,7 @@ export default async function DashboardPage() {
       totalMembers = Number(stats.total_members);
       newMembersThisMonth = Number(stats.new_members);
       monthlyInflow = Number(stats.month_revenue);
+      monthlyExpenses = Number(stats.month_expenses);
       todayInflow = Number(stats.today_revenue);
       todayCheckins = Number(stats.today_checkins);
       currentlyInside = Number(stats.inside_now);
@@ -153,6 +178,7 @@ export default async function DashboardPage() {
 
     expiringSoon = expiringSoonRes;
     recentMembers = recentMembersRes;
+    absenteeMembers = absenteeRes;
     recentPayments = recentPaymentsRes.map((payment) => ({
       ...payment,
       totalAmount: Number(payment.totalAmount),
@@ -220,7 +246,7 @@ export default async function DashboardPage() {
           label="Today's Revenue"
           value={formatCurrency(todayInflow)}
           icon={IndianRupee}
-          hint={`MTD Inflow: ${formatCurrency(monthlyInflow)}`}
+          hint={`MTD: ${formatCurrency(monthlyInflow)} · Net: ${formatCurrency(monthlyInflow - monthlyExpenses)}`}
         />
         <StatCard
           label="Active Member Roster"
@@ -368,6 +394,49 @@ export default async function DashboardPage() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* At-Risk Absentee Radar (14+ Days Inactive) */}
+      <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="mb-4 flex items-center justify-between border-b border-[#E5D9C5] pb-3">
+          <div>
+            <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">
+              At-Risk Absentee Radar (14d Inactive)
+            </h3>
+            <p className="text-[11px] text-[#5C4D40] mt-0.5">
+              Active members with zero check-ins in the last 14 days — follow up before they churn
+            </p>
+          </div>
+          <Badge variant={absenteeMembers.length > 0 ? "warning" : "success"} className="text-[10px] font-mono">
+            {absenteeMembers.length} Flagged
+          </Badge>
+        </div>
+
+        {absenteeMembers.length === 0 ? (
+          <p className="py-4 text-center text-xs text-[#5C4D40]">
+            All active members have checked in within the last 14 days.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {absenteeMembers.map((m) => (
+              <Link
+                key={m.id}
+                href={`/members?q=${encodeURIComponent(m.memberId)}`}
+                className="flex items-center justify-between rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-3 text-xs transition hover:border-[#8B5E34]"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-bold text-[#33281E]">{m.user?.name || "Member"}</p>
+                  <p className="truncate font-mono text-[10px] text-[#5C4D40]">
+                    {m.user?.phone || m.memberId}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
+                  14d+ Away
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
