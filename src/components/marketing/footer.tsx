@@ -17,6 +17,8 @@ const columns = [
       { label: "Features", href: "#features" },
       { label: "How it works", href: "#platform" },
       { label: "Pricing", href: "#pricing" },
+      { label: "Download apps", href: "/download" },
+      { label: "System status", href: "/status" },
       { label: "Windows app (.exe)", href: WINDOWS_DOWNLOAD_URL, external: true },
       { label: "Android app (.apk)", href: ANDROID_DOWNLOAD_URL, external: true },
     ],

@@ -473,6 +473,56 @@ export default async function SuperAdminPage() {
     planDistribution,
     planMrr,
 
+    // MRR risk & expansion snapshot
+    expiringRiskMrr: gyms.reduce((sum, g) => {
+      const sub = g.subscription;
+      if (!sub || sub.status !== "ACTIVE") return sum;
+      const daysToEnd = Math.floor((sub.endDate.getTime() - now.getTime()) / 86400000);
+      if (daysToEnd >= 0 && daysToEnd <= 7) {
+        return sum + (Number(sub.price ?? 0) || planMonthlyPrice[sub.plan] || 0);
+      }
+      return sum;
+    }, 0),
+    upgradeOpportunityMrr: (planDistribution.FREE || 0) * planMonthlyPrice.STARTER,
+
+    // Triangular 6-month tenant retention cohorts (M0–M5 based on signup month & recorded activity)
+    cohorts: (() => {
+      const rows: Array<{ month: string; size: number; retention: Array<number | null> }> = [];
+      for (let offset = 5; offset >= 0; offset--) {
+        const cStart = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+        const cEnd = new Date(now.getFullYear(), now.getMonth() - offset + 1, 0, 23, 59, 59, 999);
+        const label = cStart.toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
+        const cohortGyms = gyms.filter((g) => g.createdAt >= cStart && g.createdAt <= cEnd);
+        if (cohortGyms.length === 0) continue;
+
+        const retention: Array<number | null> = [];
+        for (let m = 0; m <= 5; m++) {
+          if (m > offset) {
+            retention.push(null);
+            continue;
+          }
+          if (m === 0) {
+            retention.push(100);
+            continue;
+          }
+          const periodStart = new Date(cStart.getFullYear(), cStart.getMonth() + m, 1);
+          const periodEnd = new Date(cStart.getFullYear(), cStart.getMonth() + m + 1, 0, 23, 59, 59, 999);
+          const retained = cohortGyms.filter((g) => {
+            if (g.status !== "ACTIVE") return false;
+            const paidInPeriod = g.payments.some((p) => {
+              const d = p.paidAt || p.createdAt;
+              return d >= periodStart && d <= periodEnd;
+            });
+            const loggedInSince = g.owner?.lastLoginAt && g.owner.lastLoginAt >= periodStart;
+            return paidInPeriod || loggedInSince;
+          }).length;
+          retention.push(Math.round((retained / cohortGyms.length) * 100));
+        }
+        rows.push({ month: label, size: cohortGyms.length, retention });
+      }
+      return rows;
+    })(),
+
     // Monthly trend (last 6 months)
     monthlyTrend,
 

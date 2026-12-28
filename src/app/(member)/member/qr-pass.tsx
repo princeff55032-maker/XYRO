@@ -11,6 +11,7 @@ import {
   Maximize2,
   WifiOff,
   Sun,
+  Moon,
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +40,7 @@ export function MemberQrPass({
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [gateModeOpen, setGateModeOpen] = useState(false);
+  const [gateDark, setGateDark] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const isFetchingRef = useRef(false);
 
@@ -290,28 +292,52 @@ export function MemberQrPass({
       {/* Full-Screen High-Contrast Gate Scan Modal */}
       {gateModeOpen && qrUrl && (
         <div
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white p-6 text-center"
+          className={`fixed inset-0 z-[100] flex flex-col items-center justify-center p-6 text-center transition-colors ${
+            gateDark ? "bg-[#14110F] text-[#F9F8F6]" : "bg-white text-[#33281E]"
+          }`}
           role="dialog"
           aria-modal="true"
           aria-label="Full-screen turnstile QR pass"
         >
-          <button
-            type="button"
-            onClick={() => setGateModeOpen(false)}
-            aria-label="Close Gate Mode"
-            className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full border border-[#E5D9C5] bg-[#F9F8F6] text-[#33281E] hover:border-[#8B5E34] cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="absolute right-5 top-5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setGateDark((d) => !d)}
+              aria-pressed={gateDark}
+              aria-label={gateDark ? "Use light Gate Mode background" : "Use dark Gate Mode background"}
+              className={`flex h-11 w-11 items-center justify-center rounded-full border cursor-pointer ${
+                gateDark
+                  ? "border-[#5C4D40] bg-[#231B14] text-[#D4A373] hover:border-[#D4A373]"
+                  : "border-[#E5D9C5] bg-[#F9F8F6] text-[#33281E] hover:border-[#8B5E34]"
+              }`}
+            >
+              {gateDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setGateModeOpen(false)}
+              aria-label="Close Gate Mode"
+              className={`flex h-11 w-11 items-center justify-center rounded-full border cursor-pointer ${
+                gateDark
+                  ? "border-[#5C4D40] bg-[#231B14] text-[#F9F8F6] hover:border-[#D4A373]"
+                  : "border-[#E5D9C5] bg-[#F9F8F6] text-[#33281E] hover:border-[#8B5E34]"
+              }`}
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
 
           <Badge variant={isValid ? "success" : "destructive"}>
             {isValid ? "ACTIVE PASS" : "PASS INACTIVE"}
           </Badge>
-          <h3 className="mt-3 font-display text-2xl font-bold text-[#33281E]">{memberName}</h3>
-          <p className="mt-1 font-mono text-xs font-semibold text-[#8B5E34]">
+          <h3 className={`mt-3 font-display text-2xl font-bold ${gateDark ? "text-[#F9F8F6]" : "text-[#33281E]"}`}>
+            {memberName}
+          </h3>
+          <p className={`mt-1 font-mono text-xs font-semibold ${gateDark ? "text-[#D4A373]" : "text-[#8B5E34]"}`}>
             {memberId} · {gymName}
           </p>
 
+          {/* Always keep pure white quiet zone around the QR image for optical scanner reliability */}
           <div className="my-6 rounded-2xl border-2 border-[#E5D9C5] bg-white p-4 shadow-lg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -321,12 +347,18 @@ export function MemberQrPass({
             />
           </div>
 
-          <p className="font-mono text-xs text-[#5C4D40] tabular-nums">
+          <p className={`font-mono text-xs tabular-nums ${gateDark ? "text-[#E5D9C5]" : "text-[#5C4D40]"}`}>
             Hold steady at scanner · Refreshes in{" "}
-            <strong className="text-[#33281E]">{secondsRemaining}s</strong>
+            <strong className={gateDark ? "text-white" : "text-[#33281E]"}>{secondsRemaining}s</strong>
           </p>
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1 text-[11px] font-medium text-[#5C4D40]">
-            <Sun className="h-3.5 w-3.5 text-[#8B5E34]" />
+          <p
+            className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium ${
+              gateDark
+                ? "border-[#5C4D40] bg-[#231B14] text-[#E5D9C5]"
+                : "border-[#E5D9C5] bg-[#F9F8F6] text-[#5C4D40]"
+            }`}
+          >
+            <Sun className={`h-3.5 w-3.5 ${gateDark ? "text-[#D4A373]" : "text-[#8B5E34]"}`} />
             <span>Tip: Raise screen brightness if the scanner hesitates</span>
           </p>
         </div>

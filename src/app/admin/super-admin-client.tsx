@@ -52,7 +52,9 @@ import {
 } from "./actions";
 import {
   AreaTrendChart,
+  CohortRetentionHeatmap,
   ColumnTrendChart,
+  MrrWaterfallBar,
   PlanDistributionChart,
   RankedRevenueBars,
 } from "./admin-charts";
@@ -85,6 +87,9 @@ interface Analytics {
   avgRevenuePerGym: number;
   planDistribution: Record<string, number>;
   planMrr?: Record<string, number>;
+  expiringRiskMrr?: number;
+  upgradeOpportunityMrr?: number;
+  cohorts?: Array<{ month: string; size: number; retention: Array<number | null> }>;
   monthlyTrend: { month: string; revenue: number; members: number; gyms: number }[];
   gymRevenueRanking: { name: string; revenue: number; gymCode: string }[];
   healthyGyms: number;
@@ -1197,6 +1202,38 @@ export function SuperAdminClient({
                 Plan Mix &amp; MRR Share
               </h3>
               <PlanDistributionChart segments={planSegments} />
+            </div>
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-5">
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6 lg:col-span-3">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-base font-bold text-[#33281E]">
+                    Tenant Retention Cohorts (M0–M5)
+                  </h3>
+                  <p className="text-[11px] text-[#5C4D40]">
+                    Percentage of workspaces active or transacting each month after signup.
+                  </p>
+                </div>
+              </div>
+              <CohortRetentionHeatmap cohorts={analytics.cohorts || []} />
+            </div>
+
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6 lg:col-span-2">
+              <div className="mb-4">
+                <h3 className="font-display text-base font-bold text-[#33281E]">
+                  MRR Risk &amp; Expansion
+                </h3>
+                <p className="text-[11px] text-[#5C4D40]">
+                  Recurring revenue, renewals due within 7 days, and upgrade headroom.
+                </p>
+              </div>
+              <MrrWaterfallBar
+                activeMrr={analytics.totalSaaSMonthlyRevenue}
+                expiringRiskMrr={analytics.expiringRiskMrr || 0}
+                upgradeOpportunityMrr={analytics.upgradeOpportunityMrr || 0}
+              />
             </div>
           </div>
         </div>

@@ -339,3 +339,113 @@ export function PlanDistributionChart({
     </div>
   );
 }
+
+/**
+ * Triangular M0–M5 cohort retention heatmap computed from real tenant activity.
+ */
+export function CohortRetentionHeatmap({
+  cohorts,
+}: {
+  cohorts: Array<{ month: string; size: number; retention: Array<number | null> }>;
+}) {
+  const columns = ["M0", "M1", "M2", "M3", "M4", "M5"];
+
+  const cellStyle = (pct: number | null) => {
+    if (pct === null) return "bg-[#F9F8F6] text-[#5C4D40]/40";
+    if (pct >= 80) return "bg-[#33281E] text-white";
+    if (pct >= 60) return "bg-[#8B5E34] text-white";
+    if (pct >= 40) return "bg-[#A07850]/85 text-white";
+    if (pct >= 20) return "bg-[#E5D9C5] text-[#33281E]";
+    return "bg-[#F3EFEA] text-[#5C4D40]";
+  };
+
+  if (cohorts.length === 0) {
+    return (
+      <p className="py-10 text-center text-xs text-[#5C4D40]">
+        Cohort history will appear once workspaces span multiple months.
+      </p>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[440px] border-separate border-spacing-1 text-xs">
+        <thead>
+          <tr className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5C4D40]">
+            <th className="px-2 py-1.5 text-left">Cohort</th>
+            <th className="px-2 py-1.5 text-right">Size</th>
+            {columns.map((c) => (
+              <th key={c} className="px-2 py-1.5 text-center">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {cohorts.map((row) => (
+            <tr key={row.month}>
+              <td className="whitespace-nowrap px-2 py-1.5 font-mono font-semibold text-[#33281E]">
+                {row.month}
+              </td>
+              <td className="px-2 py-1.5 text-right font-mono text-[#5C4D40] tabular-nums">
+                {row.size}
+              </td>
+              {columns.map((_, idx) => {
+                const val = row.retention[idx] ?? null;
+                return (
+                  <td
+                    key={idx}
+                    className={`rounded-lg px-2 py-2 text-center font-mono text-[11px] font-bold tabular-nums ${cellStyle(val)}`}
+                  >
+                    {val === null ? "—" : `${val}%`}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * Compact SaaS MRR & risk snapshot bar.
+ */
+export function MrrWaterfallBar({
+  activeMrr,
+  expiringRiskMrr,
+  upgradeOpportunityMrr,
+}: {
+  activeMrr: number;
+  expiringRiskMrr: number;
+  upgradeOpportunityMrr: number;
+}) {
+  const rows = [
+    { label: "Active Recurring MRR", amount: activeMrr, tone: "text-emerald-800", bar: "bg-emerald-600" },
+    { label: "At Risk (Expiring ≤ 7d)", amount: expiringRiskMrr, tone: "text-amber-800", bar: "bg-amber-500" },
+    { label: "Free → Starter Upside", amount: upgradeOpportunityMrr, tone: "text-[#8B5E34]", bar: "bg-[#8B5E34]" },
+  ];
+  const max = Math.max(activeMrr, expiringRiskMrr, upgradeOpportunityMrr, 1);
+
+  return (
+    <div className="space-y-4">
+      {rows.map((row) => (
+        <div key={row.label} className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-[#33281E]">{row.label}</span>
+            <span className={`font-mono font-bold tabular-nums ${row.tone}`}>
+              {formatCurrency(row.amount)}/mo
+            </span>
+          </div>
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3EFEA]">
+            <div
+              style={{ width: `${Math.max(row.amount > 0 ? 5 : 0, Math.round((row.amount / max) * 100))}%` }}
+              className={`h-full rounded-full transition-all duration-300 ${row.bar}`}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

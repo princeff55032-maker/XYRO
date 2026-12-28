@@ -5,6 +5,7 @@ import { ProductShowcase } from "@/components/marketing/product-showcase";
 import { Features } from "@/components/marketing/features";
 import { Platform } from "@/components/marketing/platform";
 import { Pricing } from "@/components/marketing/pricing";
+import { RoiCalculator } from "@/components/marketing/roi-calculator";
 import { CTA } from "@/components/marketing/cta";
 import { Footer } from "@/components/marketing/footer";
 
@@ -61,6 +62,7 @@ export default function Home() {
       <ProductShowcase />
       <Features />
       <Platform />
+      <RoiCalculator />
       <Pricing />
       <CTA />
       <Footer />

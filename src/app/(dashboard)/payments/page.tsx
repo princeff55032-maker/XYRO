@@ -6,6 +6,7 @@ import { formatCurrency, formatDate, invoiceNumberFor } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { RecordPaymentDialog, ModifyPaymentDialog, EmailInvoiceButton, ThermalReceiptButton } from "./payments-form";
 import { ExportPaymentsButton } from "./export-payments-button";
+import { ExportTallyGstButtons } from "./export-tally-button";
 import type { Prisma } from "@prisma/client";
 
 type PaymentRow = Prisma.PaymentGetPayload<{
@@ -107,7 +108,27 @@ export default async function PaymentsPage({
             · {totals?._count || 0} transaction{totals?._count === 1 ? "" : "s"}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportTallyGstButtons
+            gymName={gymInfo?.name || "XYRO Gym"}
+            rows={payments.map((p) => {
+              const dt = p.paidAt || p.createdAt;
+              const yyyy = dt.getFullYear();
+              const mm = String(dt.getMonth() + 1).padStart(2, "0");
+              const dd = String(dt.getDate()).padStart(2, "0");
+              return {
+                invoiceNumber: invoiceNumberFor(p.id),
+                date: formatDate(dt),
+                tallyDate: `${yyyy}${mm}${dd}`,
+                memberName: p.member?.user?.name || "Direct Walk-in",
+                baseAmount: Number(p.amount),
+                taxAmount: Number(p.tax),
+                totalAmount: Number(p.totalAmount),
+                method: p.method,
+                status: p.status,
+              };
+            })}
+          />
           <ExportPaymentsButton
             data={payments.map((p) => ({
               id: p.id,

@@ -5,6 +5,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const routes: Array<{ path: string; priority: number; changeFrequency: "weekly" | "monthly" }> = [
     { path: "", priority: 1, changeFrequency: "weekly" },
+    { path: "/download", priority: 0.7, changeFrequency: "monthly" },
+    { path: "/status", priority: 0.4, changeFrequency: "weekly" },
     { path: "/register", priority: 0.8, changeFrequency: "monthly" },
     { path: "/login", priority: 0.5, changeFrequency: "monthly" },
     { path: "/privacy", priority: 0.3, changeFrequency: "monthly" },

@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Building2,
   CreditCard,
+  ExternalLink,
   Mail,
   MessageCircle,
   Phone,
@@ -203,6 +204,27 @@ export function TenantInspectorDrawer({
                     +{gym.newMembersThisMonth} this month
                   </p>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={`/gym/${encodeURIComponent(gym.gymCode)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs font-semibold text-[#33281E] transition hover:border-[#8B5E34]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-[#8B5E34]" />
+                  Public Gym Page
+                </a>
+                <a
+                  href={`/trial/${encodeURIComponent(gym.gymCode)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs font-semibold text-[#33281E] transition hover:border-[#8B5E34]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-[#8B5E34]" />
+                  Trial Booking Link
+                </a>
               </div>
 
               <div className="rounded-2xl border border-[#E5D9C5] bg-white p-4 space-y-2.5 text-xs">
