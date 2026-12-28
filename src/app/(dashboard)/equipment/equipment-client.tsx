@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { useToast } from "@/components/ui/toast-provider";
 import {
   createEquipmentAction,
   updateEquipmentConditionAction,
@@ -37,6 +38,7 @@ type EquipmentItem = {
 
 export function EquipmentClient({ items }: { items: EquipmentItem[] }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,18 +85,29 @@ export function EquipmentClient({ items }: { items: EquipmentItem[] }) {
     condition: "GOOD" | "FAIR" | "POOR" | "MAINTENANCE"
   ) => {
     startTransition(async () => {
-      await updateEquipmentConditionAction({
+      const res = await updateEquipmentConditionAction({
         equipmentId,
         condition,
         ...(condition === "GOOD" ? { lastMaintenance: new Date().toISOString() } : {}),
       });
+      if (!res.ok) {
+        toast(res.error || "Could not update equipment condition.", "error");
+        return;
+      }
+      toast(`Condition updated to ${condition}.`, "success");
       router.refresh();
     });
   };
 
   const handleDelete = (equipmentId: string) => {
+    if (!window.confirm("Remove this equipment record? This cannot be undone.")) return;
     startTransition(async () => {
-      await deleteEquipmentAction(equipmentId);
+      const res = await deleteEquipmentAction(equipmentId);
+      if (!res.ok) {
+        toast(res.error || "Could not delete equipment.", "error");
+        return;
+      }
+      toast("Equipment removed.", "success");
       router.refresh();
     });
   };
@@ -107,10 +120,10 @@ export function EquipmentClient({ items }: { items: EquipmentItem[] }) {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5D9C5] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">
-            Equipment &amp; Maintenance Registry
+            Equipment
           </h1>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
-            Track strength machines, cardio inventory, condition status, and service dates.
+          <p className="mt-1 text-xs text-[#5C4D40]">
+            Track machines, condition status, and maintenance dates.
           </p>
         </div>
 

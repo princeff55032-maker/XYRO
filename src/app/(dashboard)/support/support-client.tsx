@@ -52,23 +52,24 @@ export function SupportClient({ tickets }: { tickets: TicketRow[] }) {
     <div className="space-y-6">
       <div className="border-b border-[#E5D9C5] pb-4">
         <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">
-          XYRO Platform Support Desk
+          Support
         </h1>
-        <p className="mt-1 text-xs text-[#6B5B4D]">
-          Submit billing questions, hardware turnstile requests, or technical tickets directly to XYRO engineers.
+        <p className="mt-1 text-xs text-[#5C4D40]">
+          Contact the XYRO team with billing, scanner, or account questions.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* New Ticket Form */}
-        <div className="lg:col-span-5 rounded-3xl border border-[#E5D9C5] bg-white p-6">
+        <div className="lg:col-span-5 rounded-2xl border border-[#E5D9C5] bg-white p-6">
           <div className="flex items-center gap-2 border-b border-[#E5D9C5] pb-4">
             <LifeBuoy className="h-5 w-5 text-[#8B5E34]" />
-            <h2 className="font-display text-base font-bold text-[#33281E]">Open a Support Ticket</h2>
+            <h2 className="font-display text-base font-bold text-[#33281E]">Open a Ticket</h2>
           </div>
 
           {feedback && (
             <div
+              role={feedback.ok ? "status" : "alert"}
               className={`mt-4 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
                 feedback.ok
                   ? "border-emerald-200 bg-emerald-50 text-emerald-800"

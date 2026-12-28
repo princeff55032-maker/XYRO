@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { useToast } from "@/components/ui/toast-provider";
 import { createExpenseAction, deleteExpenseAction } from "../operations-actions";
 
 const CATEGORIES = ["RENT", "UTILITIES", "SALARY", "MAINTENANCE", "SUPPLIES", "OTHER"] as const;
@@ -41,6 +42,7 @@ export function ExpensesClient({
   totalExpenses: number;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,8 +83,14 @@ export function ExpensesClient({
   };
 
   const handleDelete = (id: string) => {
+    if (!window.confirm("Delete this expense entry? This cannot be undone.")) return;
     startTransition(async () => {
-      await deleteExpenseAction(id);
+      const res = await deleteExpenseAction(id);
+      if (!res.ok) {
+        toast(res.error || "Could not delete expense.", "error");
+        return;
+      }
+      toast("Expense deleted.", "success");
       router.refresh();
     });
   };
@@ -95,10 +103,10 @@ export function ExpensesClient({
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5D9C5] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">
-            Expenses &amp; Net Profit Ledger
+            Expenses
           </h1>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
-            Track facility rent, staff salaries, utilities, and equipment maintenance against collections.
+          <p className="mt-1 text-xs text-[#5C4D40]">
+            Track rent, salaries, utilities, and maintenance against collected revenue.
           </p>
         </div>
 
@@ -106,14 +114,14 @@ export function ExpensesClient({
           <DialogTrigger asChild>
             <Button className="h-9.5 rounded-xl btn-primary text-white">
               <Plus className="h-4 w-4 mr-1.5" />
-              Record Expense
+              Add Expense
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Record Facility Expense</DialogTitle>
+              <DialogTitle>Add Expense</DialogTitle>
               <DialogDescription>
-                Add an operational outflow to calculate net facility profitability.
+                Record a gym expense to calculate net profit.
               </DialogDescription>
             </DialogHeader>
 
