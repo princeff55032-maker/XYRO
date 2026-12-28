@@ -18,6 +18,7 @@ import { DailyProgressTracker } from "./daily-progress-tracker";
 import { WeeklyConsistencyCard } from "@/components/member/weekly-consistency-card";
 import { WorkoutSessionCard } from "@/components/member/workout-session-card";
 import { ReferralShareCard } from "@/components/member/referral-share-card";
+import { MemberGreeting } from "@/components/member/member-greeting";
 import type { Prisma } from "@prisma/client";
 
 type MemberPortalRow = Prisma.MemberGetPayload<{
@@ -68,6 +69,7 @@ export default async function MemberPortalPage() {
         memberships: {
           include: { plan: true },
           orderBy: { createdAt: "desc" },
+          take: 5,
         },
         attendance: {
           orderBy: { date: "desc" },
@@ -114,11 +116,11 @@ export default async function MemberPortalPage() {
 
   if (!member) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#E5D9C5] bg-white p-12 py-20 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E5D9C5] bg-white p-12 py-20 text-center">
         <p className="font-display text-xl font-bold text-[#33281E]">
           Member Profile Not Found
         </p>
-        <p className="max-w-sm text-xs text-[#6B5B4D]">
+        <p className="max-w-sm text-xs text-[#5C4D40]">
           Your account is not linked to any active gym member record yet. Please contact
           your gym administrator to register your pass.
         </p>
@@ -138,8 +140,19 @@ export default async function MemberPortalPage() {
   const resolvedWeeklyCheckins = weeklyCheckins || countWeeklyCheckins(attendanceList);
   const resolvedTotalCheckins = totalCheckins || attendanceList.length;
 
+  const firstName = (member.user?.name || "Member").trim().split(/\s+/)[0];
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-20 md:pb-6">
+      {/* Adaptive Time-of-Day Greeting & Single Priority Cue */}
+      <MemberGreeting
+        firstName={firstName}
+        gymName={member.gym?.name || "your gym"}
+        isPassValid={isPassValid}
+        daysLeft={daysLeft}
+        hasWorkout={Boolean(currentWorkout?.exercises && currentWorkout.exercises.length > 0)}
+      />
+
       {/* 1. Digital QR Pass Banner */}
       <div id="qr-pass" className="scroll-mt-20">
         <MemberQrPass

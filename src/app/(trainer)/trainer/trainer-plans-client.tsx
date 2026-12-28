@@ -10,6 +10,9 @@ import {
   Search,
   Sparkles,
   Info,
+  Mail,
+  Phone,
+  Copy,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -189,6 +192,10 @@ export function TrainerPlansClient({
   const [dietCalories, setDietCalories] = useState("");
   const [dietDesc, setDietDesc] = useState("");
   const [dietMeals, setDietMeals] = useState("");
+  const [mealDraftType, setMealDraftType] = useState("BREAKFAST");
+  const [mealDraftTime, setMealDraftTime] = useState("08:00");
+  const [mealDraftItems, setMealDraftItems] = useState("");
+  const [mealDraftKcal, setMealDraftKcal] = useState("");
   const [dietLoading, setDietLoading] = useState(false);
   const [dietError, setDietError] = useState<string | null>(null);
 
@@ -333,7 +340,7 @@ export function TrainerPlansClient({
   return (
     <div className="space-y-6">
       {/* Action Bar & Quick Creation Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5D9C5] bg-white p-5">
         <div className="flex flex-1 items-center gap-3 min-w-[240px] max-w-md">
           <div className="relative w-full">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B5B4D]" />
@@ -371,7 +378,7 @@ export function TrainerPlansClient({
       </div>
 
       {/* Main Assigned Members Coaching Section */}
-      <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+      <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5D9C5] pb-4 mb-6">
           <div>
             <h3 className="font-display text-lg font-bold text-[#33281E]">
@@ -436,9 +443,17 @@ export function TrainerPlansClient({
                   </div>
 
                   {/* Contact Info */}
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-[#6B5B4D]">
-                    <span>✉️ {member.user.email}</span>
-                    {member.user.phone && <span>📞 {member.user.phone}</span>}
+                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-[#5C4D40]">
+                    <span className="inline-flex items-center gap-1">
+                      <Mail className="h-3.5 w-3.5 text-[#8B5E34]" />
+                      {member.user.email}
+                    </span>
+                    {member.user.phone && (
+                      <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                        <Phone className="h-3.5 w-3.5 text-[#8B5E34]" />
+                        {member.user.phone}
+                      </span>
+                    )}
                   </div>
 
                   {/* Plan Status Badges */}
@@ -751,7 +766,7 @@ export function TrainerPlansClient({
                   }}
                   className="rounded-lg border border-[#E5D9C5] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-700 hover:text-white transition cursor-pointer"
                 >
-                  🥗 {tmpl.name.split(" ")[0]} ({tmpl.calories} kcal)
+                  {tmpl.name.split(" ")[0]} ({tmpl.calories} kcal)
                 </button>
               ))}
             </div>
@@ -817,7 +832,79 @@ export function TrainerPlansClient({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#5C4D40] uppercase tracking-wider">
+                Quick-Add Meal Row
+              </label>
+              <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-2.5 sm:grid-cols-12">
+                <select
+                  aria-label="Meal type"
+                  value={mealDraftType}
+                  onChange={(e) => setMealDraftType(e.target.value)}
+                  className="h-9 rounded-lg border border-[#E5D9C5] bg-white px-2 text-xs text-[#33281E] sm:col-span-3"
+                >
+                  <option value="BREAKFAST">BREAKFAST</option>
+                  <option value="LUNCH">LUNCH</option>
+                  <option value="SNACK">SNACK</option>
+                  <option value="PRE_WORKOUT">PRE_WORKOUT</option>
+                  <option value="POST_WORKOUT">POST_WORKOUT</option>
+                  <option value="DINNER">DINNER</option>
+                </select>
+                <input
+                  aria-label="Meal time"
+                  type="time"
+                  value={mealDraftTime}
+                  onChange={(e) => setMealDraftTime(e.target.value)}
+                  className="h-9 rounded-lg border border-[#E5D9C5] bg-white px-2 text-xs text-[#33281E] sm:col-span-2"
+                />
+                <input
+                  aria-label="Food items"
+                  value={mealDraftItems}
+                  onChange={(e) => setMealDraftItems(e.target.value)}
+                  placeholder="Food items (e.g. 4 eggs, 2 toast)"
+                  className="col-span-2 h-9 rounded-lg border border-[#E5D9C5] bg-white px-2.5 text-xs text-[#33281E] sm:col-span-4"
+                />
+                <input
+                  aria-label="Calories"
+                  type="number"
+                  min="0"
+                  value={mealDraftKcal}
+                  onChange={(e) => setMealDraftKcal(e.target.value)}
+                  placeholder="kcal"
+                  className="h-9 rounded-lg border border-[#E5D9C5] bg-white px-2 text-xs text-[#33281E] sm:col-span-2"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cleanItems = mealDraftItems.trim();
+                    if (!cleanItems) return;
+                    const line = [
+                      mealDraftType,
+                      mealDraftTime.trim() || "08:00",
+                      cleanItems,
+                      mealDraftKcal.trim(),
+                    ]
+                      .filter((part, idx) => idx < 3 || part.length > 0)
+                      .join(" | ");
+                    setDietMeals((prev) => (prev.trim() ? `${prev.trim()}\n${line}` : line));
+                    if (mealDraftKcal.trim()) {
+                      const added = Number.parseInt(mealDraftKcal.trim(), 10);
+                      if (!Number.isNaN(added) && added > 0) {
+                        setDietCalories((prev) => {
+                          const current = Number.parseInt(prev.trim(), 10);
+                          return String((Number.isNaN(current) ? 0 : current) + added);
+                        });
+                      }
+                    }
+                    setMealDraftItems("");
+                    setMealDraftKcal("");
+                  }}
+                  className="h-9 rounded-lg bg-[#8B5E34] px-2 text-xs font-bold text-white hover:bg-[#754E29] cursor-pointer sm:col-span-1"
+                >
+                  + Add
+                </button>
+              </div>
+
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#5C4D40] uppercase tracking-wider">
                 Daily Meals Matrix (MEAL | Time | Food Items | Calories) *
               </label>
               <textarea
@@ -901,7 +988,33 @@ export function TrainerPlansClient({
               ))}
             </div>
 
-            <div className="mt-4 flex justify-end">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D9C5] pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setWorkoutName(inspectWorkout.name);
+                  setWorkoutDesc("Cloned from existing assigned training split.");
+                  setWorkoutExercises(
+                    inspectWorkout.exercises
+                      .map(
+                        (ex) =>
+                          `${ex.dayOfWeek} | ${ex.exerciseName} | ${ex.sets} | ${ex.reps}${
+                            ex.weight ? ` | ${ex.weight}` : ""
+                          }`
+                      )
+                      .join("\n")
+                  );
+                  setWorkoutMemberId("");
+                  setWorkoutError(null);
+                  setInspectWorkout(null);
+                  setWorkoutOpen(true);
+                }}
+                className="h-9 rounded-xl border-[#E5D9C5] text-xs font-semibold text-[#33281E] hover:bg-[#F3EFEA]"
+              >
+                <Copy className="mr-1.5 h-3.5 w-3.5 text-[#8B5E34]" />
+                Clone to another member
+              </Button>
               <Button
                 type="button"
                 onClick={() => setInspectWorkout(null)}
@@ -952,7 +1065,34 @@ export function TrainerPlansClient({
               ))}
             </div>
 
-            <div className="mt-4 flex justify-end">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D9C5] pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setDietName(inspectDiet.name);
+                  setDietCalories(inspectDiet.totalCalories ? String(inspectDiet.totalCalories) : "");
+                  setDietDesc("Cloned from existing assigned nutrition plan.");
+                  setDietMeals(
+                    inspectDiet.meals
+                      .map(
+                        (meal) =>
+                          `${meal.mealType} | ${meal.time || ""} | ${meal.foodItems}${
+                            meal.calories ? ` | ${meal.calories}` : ""
+                          }`
+                      )
+                      .join("\n")
+                  );
+                  setDietMemberId("");
+                  setDietError(null);
+                  setInspectDiet(null);
+                  setDietOpen(true);
+                }}
+                className="h-9 rounded-xl border-[#E5D9C5] text-xs font-semibold text-[#33281E] hover:bg-[#F3EFEA]"
+              >
+                <Copy className="mr-1.5 h-3.5 w-3.5 text-[#8B5E34]" />
+                Clone to another member
+              </Button>
               <Button
                 type="button"
                 onClick={() => setInspectDiet(null)}

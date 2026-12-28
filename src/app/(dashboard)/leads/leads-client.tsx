@@ -147,11 +147,12 @@ export function LeadsClient({
             {STATUSES.map((st) => (
               <button
                 key={st}
+                type="button"
                 onClick={() => setFilterStatus(st)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer font-mono ${
                   filterStatus === st
                     ? "bg-[#8B5E34] text-white shadow-xs"
-                    : "text-[#6B5B4D] hover:text-[#33281E]"
+                    : "text-[#5C4D40] hover:text-[#33281E]"
                 }`}
               >
                 {st.replace("_", " ")}
@@ -184,34 +185,106 @@ export function LeadsClient({
 
       {/* Leads Table */}
       {filteredLeads.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-3xl border border-[#E5D9C5] bg-white py-16 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-          <p className="font-display text-base font-bold text-[#33281E]">No inquiries recorded in this view</p>
-          <p className="max-w-sm text-xs text-[#6B5B4D]">
-            Share your public trial portal link or manually log walk-in athletes.
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#E5D9C5] bg-white px-6 py-16 text-center">
+          <p className="font-display text-base font-bold text-[#33281E]">No inquiries in this view</p>
+          <p className="max-w-sm text-xs text-[#5C4D40]">
+            Share your public trial link or log a walk-in lead to start tracking conversions.
           </p>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setShowAddModal(true)}
+            className="btn-primary mt-2 rounded-xl"
+          >
+            <Plus className="h-3.5 w-3.5 text-white" />
+            <span>Add Lead</span>
+          </Button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-[#E5D9C5] bg-white shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-          <div className="overflow-x-auto">
+        <div className="overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white">
+          {/* Mobile Stacked Cards */}
+          <div className="divide-y divide-[#E5D9C5] md:hidden">
+            {filteredLeads.map((l) => (
+              <div key={l.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#33281E]">{l.name}</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-[#8B5E34]">
+                      <Phone className="h-3 w-3 shrink-0" />
+                      <span className="font-mono tabular-nums">{l.phone}</span>
+                    </p>
+                    {l.email && <p className="mt-0.5 truncate text-[11px] text-[#5C4D40]">{l.email}</p>}
+                  </div>
+                  <Badge variant="outline" className="shrink-0 font-mono text-[10px] text-[#8B5E34]">
+                    {l.source}
+                  </Badge>
+                </div>
+
+                {l.notes && <p className="text-xs text-[#5C4D40] line-clamp-2">{l.notes}</p>}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D9C5]/70 pt-2.5">
+                  <select
+                    aria-label={`Status for ${l.name}`}
+                    value={l.status}
+                    onChange={(e) => handleStatusChange(l.id, e.target.value)}
+                    className={`min-h-[36px] rounded-xl px-2.5 text-[11px] font-mono font-bold border outline-none cursor-pointer ${
+                      l.status === "CONVERTED"
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : l.status === "TRIAL_BOOKED"
+                        ? "bg-amber-50 border-amber-200 text-amber-800"
+                        : l.status === "LOST"
+                        ? "bg-red-50 border-red-200 text-red-700"
+                        : "bg-[#F9F8F6] border-[#E5D9C5] text-[#33281E]"
+                    }`}
+                  >
+                    <option value="NEW">New Lead</option>
+                    <option value="CONTACTED">Contacted</option>
+                    <option value="TRIAL_BOOKED">Trial Booked</option>
+                    <option value="CONVERTED">Converted</option>
+                    <option value="LOST">Lost</option>
+                  </select>
+
+                  {l.status !== "CONVERTED" ? (
+                    <Button
+                      size="sm"
+                      onClick={() => setConvertModalLead(l)}
+                      className="btn-primary rounded-xl"
+                    >
+                      <UserPlus className="h-3 w-3 text-white" />
+                      <span>Convert</span>
+                    </Button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-emerald-800">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                      Member
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6]">
-                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">
-                    Prospect
+              <thead className="sticky top-0 z-10 bg-[#F9F8F6]">
+                <tr className="border-b border-[#E5D9C5]">
+                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">
+                    Lead
                   </th>
-                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">
+                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">
                     Contact
                   </th>
-                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">
-                    Acquisition Channel
+                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">
+                    Source
                   </th>
-                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">
-                    Trial Booking
+                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">
+                    Trial Date
                   </th>
-                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">
-                    Funnel Stage
+                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">
+                    Stage
                   </th>
-                  <th className="h-10 px-4 text-right font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">
+                  <th className="h-10 px-4 text-right font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">
                     Action
                   </th>
                 </tr>

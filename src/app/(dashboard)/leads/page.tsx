@@ -60,8 +60,8 @@ export default async function LeadsPage({
       <LeadsClient leads={leads} plans={plans} />
 
       {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E5D9C5] bg-white px-4 py-3 text-xs">
-          <span className="text-[#6B5B4D]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5D9C5] bg-white px-4 py-3 text-xs">
+          <span className="text-[#5C4D40] tabular-nums">
             Page {page} of {totalPages} · {leadCount} lead{leadCount === 1 ? "" : "s"}
           </span>
           <div className="flex items-center gap-2">

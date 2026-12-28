@@ -9,6 +9,8 @@ import {
   Clock,
   AlertCircle,
   Maximize2,
+  WifiOff,
+  Sun,
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +39,7 @@ export function MemberQrPass({
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [gateModeOpen, setGateModeOpen] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
   const isFetchingRef = useRef(false);
 
   const fetchSignedPass = useCallback(async () => {
@@ -94,13 +97,41 @@ export function MemberQrPass({
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
+    const onOnline = () => {
+      setIsOffline(false);
+      void fetchSignedPass();
+    };
+    const onOffline = () => {
+      setIsOffline(true);
+    };
+    const offlineCheckTimer = window.setTimeout(() => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setIsOffline(true);
+      }
+    }, 0);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+
     return () => {
       window.clearTimeout(initialFetch);
+      window.clearTimeout(offlineCheckTimer);
       clearInterval(refreshTimer);
       clearInterval(countdownTimer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
     };
   }, [fetchSignedPass]);
+
+  // Close Gate Mode on Escape key
+  useEffect(() => {
+    if (!gateModeOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setGateModeOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [gateModeOpen]);
 
   // Keep phone screen awake while full-screen Gate Mode is open
   useEffect(() => {
@@ -128,7 +159,26 @@ export function MemberQrPass({
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_12px_40px_rgba(51,40,30,0.06)] md:p-8">
+      <div className="relative overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white p-6 md:p-8">
+        {isOffline && (
+          <div
+            role="status"
+            className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+          >
+            <span className="inline-flex items-center gap-2 font-medium">
+              <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
+              <span>Offline — connect to refresh your 30s pass.</span>
+            </span>
+            <button
+              type="button"
+              onClick={fetchSignedPass}
+              disabled={refreshing}
+              className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer disabled:opacity-50"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
           {/* Member Details & Pass Status */}
           <div className="text-center md:text-left">
@@ -147,13 +197,13 @@ export function MemberQrPass({
 
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5 text-xs text-[#5C4D40] md:justify-start">
               <span className="font-mono font-bold text-[#8B5E34]">{memberId}</span>
-              <span>•</span>
+              <span>·</span>
               <span className="font-semibold text-[#33281E]">
                 {planName ?? "Standard Pass"}
               </span>
               {timeSlot && (
                 <>
-                  <span>•</span>
+                  <span>·</span>
                   <span className="inline-flex items-center gap-1 rounded-md border border-[#E5D9C5] bg-[#F9F8F6] px-2 py-0.5 text-[10px] font-semibold text-[#8B5E34]">
                     <Clock className="h-2.5 w-2.5" />
                     {timeSlot}
@@ -262,7 +312,7 @@ export function MemberQrPass({
             {memberId} · {gymName}
           </p>
 
-          <div className="my-6 rounded-3xl border-2 border-[#E5D9C5] bg-white p-4 shadow-lg">
+          <div className="my-6 rounded-2xl border-2 border-[#E5D9C5] bg-white p-4 shadow-lg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qrUrl}
@@ -271,9 +321,13 @@ export function MemberQrPass({
             />
           </div>
 
-          <p className="font-mono text-xs text-[#5C4D40]">
+          <p className="font-mono text-xs text-[#5C4D40] tabular-nums">
             Hold steady at scanner · Refreshes in{" "}
             <strong className="text-[#33281E]">{secondsRemaining}s</strong>
+          </p>
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1 text-[11px] font-medium text-[#5C4D40]">
+            <Sun className="h-3.5 w-3.5 text-[#8B5E34]" />
+            <span>Tip: Raise screen brightness if the scanner hesitates</span>
           </p>
         </div>
       )}

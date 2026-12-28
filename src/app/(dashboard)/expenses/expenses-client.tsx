@@ -314,7 +314,45 @@ export function ExpensesClient({
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white">
-          <div className="overflow-x-auto">
+          {/* Mobile Stacked Cards */}
+          <div className="divide-y divide-[#E5D9C5] md:hidden">
+            {filtered.map((item) => (
+              <div key={item.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#33281E]">
+                      {item.description}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] text-[#5C4D40] tabular-nums">
+                      {formatDate(item.date)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 font-mono text-sm font-bold text-red-700 tabular-nums">
+                    -{formatCurrency(item.amount)}
+                  </p>
+                </div>
+                {item.notes && <p className="text-xs text-[#5C4D40]">{item.notes}</p>}
+                <div className="flex items-center justify-between border-t border-[#E5D9C5]/70 pt-2">
+                  <Badge variant="secondary" className="font-mono text-[10px]">
+                    {item.category}
+                  </Badge>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleDelete(item.id)}
+                    aria-label={`Delete expense ${item.description}`}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-xs">
               <thead className="sticky top-0 z-10 bg-[#F9F8F6]">
                 <tr className="border-b border-[#E5D9C5]">
