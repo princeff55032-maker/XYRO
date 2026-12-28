@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CreditCard } from "lucide-react";
 import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { formatCurrency, formatDate, invoiceNumberFor } from "@/lib/utils";
@@ -125,39 +126,110 @@ export default async function PaymentsPage({
       </div>
 
       {payments.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#E5D9C5] bg-white py-20 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E5D9C5] bg-white px-6 py-16 text-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] text-[#8B5E34]">
+            <CreditCard className="h-5 w-5" />
+          </div>
           <p className="font-display text-base font-bold text-[#33281E]">
             No payment transactions recorded yet
           </p>
-          <p className="max-w-sm text-xs text-[#6B5B4D]">
+          <p className="max-w-sm text-xs text-[#5C4D40]">
             Record your first fee payment via UPI, card, or cash to automatically activate membership validity.
           </p>
+          <div className="mt-2">
+            <RecordPaymentDialog members={memberOptions} plans={plans} />
+          </div>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-[#E5D9C5] bg-white shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-          <div className="overflow-x-auto">
+        <div className="overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white">
+          {/* Mobile Stacked Cards */}
+          <div className="divide-y divide-[#E5D9C5] md:hidden">
+            {payments.map((p) => (
+              <div key={p.id} className="space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#33281E]">
+                      {p.member?.user?.name || "Direct Inflow / Counter"}
+                    </p>
+                    <p className="font-mono text-[11px] text-[#5C4D40] tabular-nums">
+                      {p.method.replace("_", " ")} · {formatDate(p.paidAt || p.createdAt)}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-mono text-sm font-bold text-emerald-800 tabular-nums">
+                      {formatCurrency(p.totalAmount)}
+                    </p>
+                    <Badge
+                      variant={
+                        p.status === "PAID"
+                          ? "success"
+                          : p.status === "PENDING"
+                          ? "warning"
+                          : "destructive"
+                      }
+                      className="mt-1 font-mono text-[10px]"
+                    >
+                      {p.status}
+                    </Badge>
+                  </div>
+                </div>
+                {p.notes && <p className="text-xs text-[#5C4D40]">{p.notes}</p>}
+                <div className="flex items-center justify-end gap-1.5 border-t border-[#E5D9C5]/70 pt-2">
+                  <ThermalReceiptButton
+                    receipt={{
+                      invoiceNumber: invoiceNumberFor(p.id),
+                      gymName: gymInfo?.name || "XYRO Gym",
+                      gymCode: gymInfo?.gymCode || "XYRO",
+                      gymPhone: gymInfo?.phone,
+                      memberName: p.member?.user?.name || "Direct Walk-in",
+                      amount: Number(p.totalAmount),
+                      method: p.method.replace("_", " "),
+                      status: p.status,
+                      date: formatDate(p.paidAt || p.createdAt),
+                      notes: p.notes,
+                    }}
+                  />
+                  <EmailInvoiceButton paymentId={p.id} />
+                  <ModifyPaymentDialog
+                    payment={{
+                      id: p.id,
+                      memberName: p.member?.user?.name || "Direct Walk-in",
+                      amount: Number(p.totalAmount),
+                      method: p.method,
+                      status: p.status,
+                      notes: p.notes,
+                      paidAt: p.paidAt || p.createdAt,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6]">
-                  <th className="h-10 px-5 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+              <thead className="sticky top-0 z-10 bg-[#F9F8F6]">
+                <tr className="border-b border-[#E5D9C5]">
+                  <th className="h-10 px-5 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
                     Member
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
                     Amount
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
                     Payment Method
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
                     Status
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
                     Notes
                   </th>
-                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+                  <th className="h-10 px-4 text-left text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
                     Recorded Date
                   </th>
-                  <th className="h-10 px-4 text-right text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+                  <th className="h-10 px-4 text-right text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
                     Actions
                   </th>
                 </tr>
@@ -190,8 +262,8 @@ export default async function PaymentsPage({
                         {p.status}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3.5 text-[#6B5B4D]">{p.notes || "—"}</td>
-                    <td className="px-4 py-3.5 font-mono text-[#6B5B4D]">
+                    <td className="px-4 py-3.5 text-[#5C4D40]">{p.notes || "—"}</td>
+                    <td className="px-4 py-3.5 font-mono text-[#5C4D40] tabular-nums">
                       {formatDate(p.paidAt || p.createdAt)}
                     </td>
                     <td className="px-4 py-3.5 text-right">
@@ -232,7 +304,7 @@ export default async function PaymentsPage({
 
           {totalPages > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5D9C5] px-4 py-3 text-xs">
-              <span className="text-[#6B5B4D]">
+              <span className="text-[#5C4D40]">
                 Page {page} of {totalPages} · {ledgerCount} transaction{ledgerCount === 1 ? "" : "s"}
               </span>
               <div className="flex items-center gap-2">

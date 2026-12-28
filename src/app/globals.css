@@ -8,7 +8,7 @@
   --color-secondary: #A07850;
   --color-accent: #E5D9C5;
   --color-foreground: #33281E;
-  --color-muted: #6B5B4D;
+  --color-muted: #5C4D40;
   --color-border: #E5D9C5;
   --color-border-strong: #D4C3A9;
 
@@ -27,7 +27,15 @@
   --accent-caramel: #8B5E34;
   --accent-caramel-hover: #754E29;
   --text-espresso: #33281E;
-  --text-taupe: #6B5B4D;
+  --text-taupe: #5C4D40;
+
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-bottom-nav: 30;
+  --z-floating-timer: 35;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
 
   --shadow-warm-sm: 0 4px 20px rgba(51, 40, 30, 0.05);
   --shadow-warm-md: 0 10px 30px rgba(51, 40, 30, 0.08), 0 1px 3px rgba(51, 40, 30, 0.03);
@@ -81,7 +89,7 @@ body {
 .winui-card {
   background-color: #FFFFFF;
   border: 1px solid #E5D9C5;
-  border-radius: 12px;
+  border-radius: 16px;
   box-shadow: 0 4px 20px rgba(51, 40, 30, 0.05);
   color: #33281E;
 }
@@ -92,16 +100,22 @@ body {
 }
 
 .winui-input {
-  height: 32px;
-  border-radius: 6px;
+  height: 40px;
+  border-radius: 10px;
   border: 1px solid #E5D9C5;
   border-bottom: 1.5px solid #8B5E34;
   background-color: #FFFFFF;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 12px;
+  font-size: 13px;
   color: #33281E;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+@media (max-width: 767px) {
+  .winui-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
 }
 .winui-input:focus {
   border-color: #8B5E34;
@@ -242,7 +256,7 @@ a.button-hover-lift:active {
 }
 
 .landing-page .text-muted {
-  color: #6B5B4D !important;
+  color: #5C4D40 !important;
 }
 
 .landing-page .btn-primary {

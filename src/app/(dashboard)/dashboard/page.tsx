@@ -14,6 +14,7 @@ import { requireTenant } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
+import { FirstRunChecklist } from "@/components/dashboard/first-run-checklist";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,8 @@ type DashboardStats = {
   month_expenses: number;
   today_revenue: number;
   today_checkins: number;
+  total_checkins: number;
+  plans_count: number;
   inside_now: number;
   overdue_members: number;
   expiring_soon_count: number;
@@ -59,6 +62,8 @@ export default async function DashboardPage() {
   let monthlyExpenses = 0;
   let todayInflow = 0;
   let todayCheckins = 0;
+  let totalCheckins = 0;
+  let plansCount = 0;
   let currentlyInside = 0;
   let expiringSoon: Array<{
     id: string;
@@ -103,6 +108,8 @@ export default async function DashboardPage() {
         (SELECT COALESCE(SUM("amount"), 0) FROM "expenses" WHERE "gymId" = ${gymId} AND "date" >= ${monthStart})::float8 AS month_expenses,
         (SELECT COALESCE(SUM("totalAmount"), 0) FROM "payments" WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${todayStart})::float8 AS today_revenue,
         (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart})::int AS today_checkins,
+        (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId})::int AS total_checkins,
+        (SELECT COUNT(*) FROM "membership_plans" WHERE "gymId" = ${gymId} AND "deletedAt" IS NULL)::int AS plans_count,
         (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart} AND "checkIn" >= ${twoHoursAgo} AND "checkOut" IS NULL)::int AS inside_now,
         (SELECT COUNT(*) FROM "members" m
          WHERE m."gymId" = ${gymId}
@@ -136,7 +143,7 @@ export default async function DashboardPage() {
         where: {
           gymId,
           status: "ACTIVE",
-          endDate: { gte: now, lte: new Date(Date.now() + 7 * 86400000) },
+          endDate: { gte: now, lte: new Date(now.getTime() + 7 * 86400000) },
         },
         include: {
           member: { include: { user: { select: { name: true, email: true, phone: true } } } },
@@ -188,6 +195,8 @@ export default async function DashboardPage() {
       monthlyExpenses = Number(stats.month_expenses);
       todayInflow = Number(stats.today_revenue);
       todayCheckins = Number(stats.today_checkins);
+      totalCheckins = Number(stats.total_checkins);
+      plansCount = Number(stats.plans_count);
       currentlyInside = Number(stats.inside_now);
       overdueMembers = Number(stats.overdue_members);
       expiringSoonCount = Number(stats.expiring_soon_count);
@@ -257,6 +266,13 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+      {/* 3-Step First-Run Setup Checklist (auto-hides once complete) */}
+      <FirstRunChecklist
+        plansCount={plansCount}
+        membersCount={totalMembers}
+        totalCheckins={totalCheckins}
+      />
+
       {/* 4 Outcome Stat Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -307,7 +323,7 @@ export default async function DashboardPage() {
         </div>
 
         {/* Expiring Memberships Window */}
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6">
           <div className="mb-3.5 flex items-center justify-between border-b border-[#E5D9C5] pb-3">
             <h2 className="font-mono text-xs font-bold text-[#8B5E34] uppercase tracking-widest">
               Expiring Soon
@@ -317,20 +333,20 @@ export default async function DashboardPage() {
 
           {expiringSoon.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-xs text-[#6B5B4D]">No active plans expiring within 7 days.</p>
+              <p className="text-xs text-[#5C4D40]">No active plans expiring within 7 days.</p>
             </div>
           ) : (
             <div className="space-y-2">
               {expiringSoon.map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 py-2.5 transition-colors hover:border-[#8B5E34]"
+                  className="flex items-center justify-between gap-2.5 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 py-2.5 transition-colors hover:border-[#8B5E34]"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-[#33281E]">
                       {m.member?.user?.name || "Member"}
                     </p>
-                    <p className="truncate font-mono text-[10px] text-[#6B5B4D]">{m.plan?.name || "Plan"}</p>
+                    <p className="truncate font-mono text-[10px] text-[#5C4D40]">{m.plan?.name || "Plan"}</p>
                   </div>
                   <span className="shrink-0 font-mono text-[10px] font-bold text-[#8B5E34] bg-white px-2 py-0.5 rounded-full border border-[#E5D9C5]">
                     {formatDate(m.endDate)}
@@ -360,13 +376,21 @@ export default async function DashboardPage() {
 
           <div className="divide-y divide-[#E5D9C5]">
             {recentMembers.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#5C4D40]">No members added yet.</p>
+              <div className="flex flex-col items-center gap-2 py-8 text-center">
+                <p className="text-xs text-[#5C4D40]">No members added yet.</p>
+                <Link
+                  href="/members"
+                  className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[#8B5E34] hover:underline"
+                >
+                  Enroll your first member <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
             ) : (
               recentMembers.map((m) => (
                 <div key={m.id} className="flex items-center justify-between py-2.5 text-xs">
                   <div>
                     <p className="font-bold text-[#33281E]">{m.user?.name || "Member"}</p>
-                    <p className="font-mono text-[11px] text-[#6B5B4D]">{m.user?.phone || m.user?.email || "—"}</p>
+                    <p className="font-mono text-[11px] text-[#5C4D40]">{m.user?.phone || m.user?.email || "—"}</p>
                   </div>
                   <span className="font-mono text-[11px] text-[#8B5E34] bg-[#F9F8F6] px-2 py-0.5 rounded-md border border-[#E5D9C5]">
                     {m.memberId}
@@ -393,7 +417,15 @@ export default async function DashboardPage() {
 
           <div className="divide-y divide-[#E5D9C5]">
             {recentPayments.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#5C4D40]">No payments recorded yet.</p>
+              <div className="flex flex-col items-center gap-2 py-8 text-center">
+                <p className="text-xs text-[#5C4D40]">No payments recorded yet.</p>
+                <Link
+                  href="/payments"
+                  className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[#8B5E34] hover:underline"
+                >
+                  Record a payment <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
             ) : (
               recentPayments.map((p) => (
                 <div key={p.id} className="flex items-center justify-between py-2.5 text-xs">
@@ -414,7 +446,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* At-Risk Absentee Radar (14+ Days Inactive) */}
-      <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+      <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6">
         <div className="mb-4 flex items-center justify-between border-b border-[#E5D9C5] pb-3">
           <div>
             <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">

@@ -261,53 +261,64 @@ export function EquipmentClient({ items }: { items: EquipmentItem[] }) {
       {/* KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
-          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
+          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#5C4D40]">
             <span>Total Assets</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-700" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-[#33281E]">{items.length}</p>
-          <p className="mt-1 text-[11px] text-[#6B5B4D]">Registered machines &amp; gear</p>
+          <p className="mt-2 font-display text-2xl font-bold text-[#33281E] tabular-nums">{items.length}</p>
+          <p className="mt-1 text-[11px] text-[#5C4D40]">Registered machines &amp; gear</p>
         </div>
 
         <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
-          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
+          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#5C4D40]">
             <span>Needs Servicing</span>
             <AlertTriangle className="h-4 w-4 text-amber-600" />
           </div>
-          <p className={`mt-2 font-display text-2xl font-bold ${needsAttention > 0 ? "text-amber-700" : "text-emerald-800"}`}>
+          <p className={`mt-2 font-display text-2xl font-bold tabular-nums ${needsAttention > 0 ? "text-amber-700" : "text-emerald-800"}`}>
             {needsAttention}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B5B4D]">Poor or maintenance status</p>
+          <p className="mt-1 text-[11px] text-[#5C4D40]">Poor or maintenance status</p>
         </div>
 
         <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
-          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
+          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#5C4D40]">
             <span>Asset Value</span>
             <Wrench className="h-4 w-4 text-[#8B5E34]" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-[#33281E]">
+          <p className="mt-2 font-display text-2xl font-bold text-[#33281E] tabular-nums">
             {formatCurrency(totalAssetValue)}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B5B4D]">Recorded purchase cost</p>
+          <p className="mt-1 text-[11px] text-[#5C4D40]">Recorded purchase cost</p>
         </div>
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white py-16 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E5D9C5] bg-white px-6 py-16 text-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] text-[#8B5E34]">
+            <Wrench className="h-5 w-5" />
+          </div>
           <p className="font-display text-base font-bold text-[#33281E]">No equipment logged yet</p>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
+          <p className="max-w-sm text-xs text-[#5C4D40]">
             Add treadmills, racks, and strength stations to stay on top of preventive maintenance.
           </p>
+          <Button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="mt-2 h-9.5 rounded-xl btn-primary text-white"
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            Add Equipment
+          </Button>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
-            <div key={item.id} className="flex flex-col justify-between rounded-3xl border border-[#E5D9C5] bg-white p-5">
+            <div key={item.id} className="flex flex-col justify-between rounded-2xl border border-[#E5D9C5] bg-white p-5 transition-colors hover:border-[#8B5E34]">
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="font-display text-base font-bold text-[#33281E]">{item.name}</h3>
-                    <p className="text-xs text-[#6B5B4D]">
+                    <p className="text-xs text-[#5C4D40]">
                       {[item.brand, item.category].filter(Boolean).join(" · ") || "General Floor Equipment"}
                     </p>
                   </div>
@@ -327,7 +338,7 @@ export function EquipmentClient({ items }: { items: EquipmentItem[] }) {
                   </Badge>
                 </div>
 
-                <div className="mt-4 space-y-1 text-xs text-[#6B5B4D]">
+                <div className="mt-4 space-y-1 text-xs text-[#5C4D40]">
                   {item.purchasePrice !== null && (
                     <p>
                       Cost: <strong className="text-[#33281E]">{formatCurrency(item.purchasePrice)}</strong>

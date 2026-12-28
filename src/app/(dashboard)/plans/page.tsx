@@ -1,6 +1,7 @@
 import { requirePagePermission } from "@/lib/tenant";
 import prisma from "@/lib/db";
 import { formatCurrency } from "@/lib/utils";
+import { Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { AddPlanDialog } from "./plans-form";
 import { DeactivatePlanButton } from "./deactivate-plan";
@@ -46,22 +47,28 @@ export default async function PlansPage() {
       </div>
 
       {plans.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#E5D9C5] bg-white py-20 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E5D9C5] bg-white px-6 py-16 text-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] text-[#8B5E34]">
+            <Layers className="h-5 w-5" />
+          </div>
           <p className="font-display text-base font-bold text-[#33281E]">No membership plans yet</p>
-          <p className="max-w-sm text-xs text-[#6B5B4D]">
-            Create your first membership tier — monthly, quarterly, annual, with class and personal training bundles.
+          <p className="max-w-sm text-xs text-[#5C4D40]">
+            Create your first tier — monthly, quarterly, or annual — with optional class and personal training access.
           </p>
+          <div className="mt-2">
+            <AddPlanDialog />
+          </div>
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {plans.map((p) => (
-            <div key={p.id} className="flex flex-col rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)] transition-all duration-300 hover:border-[#8B5E34] hover:shadow-[0_8px_24px_rgba(51,40,30,0.08)]">
+            <div key={p.id} className="flex flex-col rounded-2xl border border-[#E5D9C5] bg-white p-6 transition-colors duration-200 hover:border-[#8B5E34]">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="font-display text-base font-bold text-[#33281E]">{p.name}</h3>
-                  <p className="mt-1 font-mono text-2xl font-bold text-[#8B5E34]">
+                  <p className="mt-1 font-mono text-2xl font-bold text-[#8B5E34] tabular-nums">
                     {formatCurrency(p.price)}
-                    <span className="ml-1 text-xs font-mono font-medium text-[#6B5B4D]">
+                    <span className="ml-1 text-xs font-mono font-medium text-[#5C4D40]">
                       / {p.durationDays}d
                     </span>
                   </p>
@@ -72,7 +79,7 @@ export default async function PlansPage() {
               </div>
 
               {p.description && (
-                <p className="mt-3 text-xs leading-relaxed text-[#6B5B4D]">{p.description}</p>
+                <p className="mt-3 text-xs leading-relaxed text-[#5C4D40]">{p.description}</p>
               )}
 
               <div className="mt-4 flex flex-wrap gap-2">

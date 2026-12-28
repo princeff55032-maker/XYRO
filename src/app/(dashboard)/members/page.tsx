@@ -5,9 +5,10 @@ import { getGymSubscription } from "@/lib/subscriptions";
 import { formatDate, daysRemaining, getInitials } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock } from "lucide-react";
+import { Clock, Users } from "lucide-react";
 import { AddMemberDialog } from "./members-form";
 import { MemberActions } from "./member-actions";
+import { MemberDetailDrawer } from "./member-detail-drawer";
 import { ExportMembersButton } from "./export-members-button";
 import { ImportMembersDialog } from "./import-members-dialog";
 import type { Prisma } from "@prisma/client";
@@ -140,7 +141,7 @@ export default async function MembersPage({
               {totalCount} / {config.maxMembers === 999999 ? "∞" : config.maxMembers} ({config.badge})
             </Badge>
           </div>
-          <p className="mt-0.5 text-xs text-[#6B5B4D]">
+          <p className="mt-0.5 text-xs text-[#5C4D40]">
             {totalCount} registered member{totalCount === 1 ? "" : "s"} across active and paused tiers
           </p>
         </div>
@@ -211,30 +212,149 @@ export default async function MembersPage({
       </div>
 
       {members.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#E5D9C5] bg-white py-16 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)] px-4">
-          <p className="font-display text-base font-bold text-[#33281E]">No members enrolled yet</p>
-          <p className="max-w-sm text-xs text-[#6B5B4D]">
-            Import your existing members from Excel or enroll your first member to assign a dynamic QR pass.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
-            <ImportMembersDialog />
-            <AddMemberDialog plans={plans} />
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E5D9C5] bg-white px-4 py-16 text-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] text-[#8B5E34]">
+            <Users className="h-5 w-5" />
           </div>
+          {q || statusFilter !== "all" ? (
+            <>
+              <p className="font-display text-base font-bold text-[#33281E]">No matching members</p>
+              <p className="max-w-sm text-xs text-[#5C4D40]">
+                Try a different search term or reset your status filter to view all registered members.
+              </p>
+              <Link
+                href="/members"
+                className="mt-2 inline-flex min-h-[40px] items-center rounded-xl border border-[#E5D9C5] bg-white px-4 text-xs font-semibold text-[#33281E] hover:bg-[#F3EFEA]"
+              >
+                Clear filters
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="font-display text-base font-bold text-[#33281E]">No members enrolled yet</p>
+              <p className="max-w-sm text-xs text-[#5C4D40]">
+                Import your existing members from CSV or enroll your first member to issue a 30-second QR pass.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+                <ImportMembersDialog />
+                <AddMemberDialog plans={plans} />
+              </div>
+            </>
+          )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-[#E5D9C5] bg-white shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-          <div className="overflow-x-auto">
+        <div className="overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white">
+          {/* Mobile Stacked Cards */}
+          <div className="divide-y divide-[#E5D9C5] md:hidden">
+            {members.map((m) => {
+              const active = m.memberships[0];
+              const days = active ? daysRemaining(active.endDate) : 0;
+              return (
+                <div key={m.id} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <MemberDetailDrawer
+                      member={{
+                        id: m.id,
+                        memberId: m.memberId,
+                        name: m.user?.name || "Member",
+                        email: m.user?.email || "",
+                        phone: m.user?.phone || "",
+                        gender: m.gender,
+                        timeSlot: m.timeSlot,
+                        address: m.address,
+                        notes: m.notes,
+                        joinDate: m.joinDate.toISOString(),
+                        isActive: m.isActive,
+                        trainerName: m.assignedTrainer?.user?.name || null,
+                        planName: active?.plan?.name || null,
+                        endDate: active ? active.endDate.toISOString() : null,
+                        daysLeft: days,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="flex min-w-0 items-center gap-3 text-left cursor-pointer"
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B5E34] text-xs font-bold text-white">
+                          {getInitials(m.user?.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-[#33281E]">
+                            {m.user?.name || "Member"}
+                          </p>
+                          <p className="font-mono text-[11px] font-semibold text-[#8B5E34]">
+                            {m.memberId}
+                          </p>
+                        </div>
+                      </button>
+                    </MemberDetailDrawer>
+                    <Badge variant={m.isActive ? "success" : "destructive"} className="shrink-0 text-[10px]">
+                      {m.isActive ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C4D40]">
+                    <span>
+                      {active ? (
+                        <>
+                          <strong className="text-[#33281E]">{active.plan?.name || "Plan"}</strong> ·{" "}
+                          <span className={`font-mono tabular-nums ${days <= 7 ? "font-bold text-red-600" : ""}`}>
+                            {days > 0 ? `${days}d left` : "Expired"}
+                          </span>
+                        </>
+                      ) : (
+                        "No active plan"
+                      )}
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums">{m.user?.phone || "—"}</span>
+                  </div>
+
+                  <div className="flex items-center justify-end border-t border-[#E5D9C5]/70 pt-2.5">
+                    <MemberActions
+                      memberId={m.id}
+                      memberName={m.user?.name || "Member"}
+                      memberEmail={m.user?.email || ""}
+                      memberPhone={m.user?.phone || ""}
+                      memberGender={m.gender}
+                      timeSlot={m.timeSlot}
+                      address={m.address}
+                      notes={m.notes}
+                      isActive={m.isActive}
+                      activeMembership={
+                        active
+                          ? {
+                              id: active.id,
+                              planId: active.planId,
+                              planName: active.plan?.name || "Plan",
+                              status: active.status,
+                              startDate: active.startDate,
+                              endDate: active.endDate,
+                              daysRemaining: days,
+                              autoRenew: active.autoRenew,
+                            }
+                          : null
+                      }
+                      plans={plans}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6]">
-                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Member</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Member ID</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Contact</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Active Plan</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Validity</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Coach</th>
-                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Status</th>
-                  <th className="h-10 px-4 text-right font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Actions</th>
+              <thead className="sticky top-0 z-10 bg-[#F9F8F6]">
+                <tr className="border-b border-[#E5D9C5]">
+                  <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">Member</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">Member ID</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">Contact</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">Active Plan</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">Validity</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">Coach</th>
+                  <th className="h-10 px-3 text-left font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">Status</th>
+                  <th className="h-10 px-4 text-right font-mono font-bold uppercase tracking-wider text-[#5C4D40] text-[10px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5D9C5]">
@@ -244,23 +364,48 @@ export default async function MembersPage({
                   return (
                     <tr key={m.id} className="transition-colors hover:bg-[#FAF9F7]">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#8B5E34] text-[11px] font-bold text-white shadow-xs">
-                            {getInitials(m.user?.name)}
-                          </div>
-                          <div>
-                            <p className="font-bold text-[#33281E]">{m.user?.name || "Member"}</p>
-                            <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                              <span className="font-mono text-[10px] text-[#6B5B4D]">Joined {formatDate(m.joinDate)}</span>
-                              {m.timeSlot && (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-[#E5D9C5] bg-[#F9F8F6] px-1.5 py-0.5 text-[9px] font-semibold text-[#8B5E34]">
-                                  <Clock className="h-2.5 w-2.5" />
-                                  {m.timeSlot}
-                                </span>
-                              )}
+                        <MemberDetailDrawer
+                          member={{
+                            id: m.id,
+                            memberId: m.memberId,
+                            name: m.user?.name || "Member",
+                            email: m.user?.email || "",
+                            phone: m.user?.phone || "",
+                            gender: m.gender,
+                            timeSlot: m.timeSlot,
+                            address: m.address,
+                            notes: m.notes,
+                            joinDate: m.joinDate.toISOString(),
+                            isActive: m.isActive,
+                            trainerName: m.assignedTrainer?.user?.name || null,
+                            planName: active?.plan?.name || null,
+                            endDate: active ? active.endDate.toISOString() : null,
+                            daysLeft: days,
+                          }}
+                        >
+                          <button
+                            type="button"
+                            className="flex items-center gap-3 text-left group cursor-pointer"
+                          >
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#8B5E34] text-[11px] font-bold text-white shadow-xs">
+                              {getInitials(m.user?.name)}
                             </div>
-                          </div>
-                        </div>
+                            <div>
+                              <p className="font-bold text-[#33281E] group-hover:text-[#8B5E34] group-hover:underline">
+                                {m.user?.name || "Member"}
+                              </p>
+                              <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                <span className="font-mono text-[10px] text-[#5C4D40]">Joined {formatDate(m.joinDate)}</span>
+                                {m.timeSlot && (
+                                  <span className="inline-flex items-center gap-1 rounded-md border border-[#E5D9C5] bg-[#F9F8F6] px-1.5 py-0.5 text-[9px] font-semibold text-[#8B5E34]">
+                                    <Clock className="h-2.5 w-2.5" />
+                                    {m.timeSlot}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                        </MemberDetailDrawer>
                       </td>
                       <td className="px-3 py-3 font-mono font-bold text-[#8B5E34]">{m.memberId}</td>
                       <td className="px-3 py-3 text-[11px]">
@@ -333,7 +478,7 @@ export default async function MembersPage({
 
           {totalPages > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5D9C5] px-4 py-3 text-xs">
-              <span className="text-[#6B5B4D]">
+              <span className="text-[#5C4D40]">
                 Page {page} of {totalPages} · {filteredCount} matching member{filteredCount === 1 ? "" : "s"}
               </span>
               <div className="flex items-center gap-2">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Navbar } from "@/components/marketing/navbar";
 import { Hero } from "@/components/marketing/hero";
+import { ProductShowcase } from "@/components/marketing/product-showcase";
 import { Features } from "@/components/marketing/features";
 import { Platform } from "@/components/marketing/platform";
 import { Pricing } from "@/components/marketing/pricing";
@@ -57,6 +58,7 @@ export default function Home() {
       />
       <Navbar />
       <Hero />
+      <ProductShowcase />
       <Features />
       <Platform />
       <Pricing />

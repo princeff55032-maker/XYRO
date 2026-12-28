@@ -161,9 +161,9 @@ export default async function MemberPortalPage() {
 
       {/* 2. Membership Status & Quick Metric Grid */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
               Membership Status
             </span>
             <Badge variant={isPassValid ? "success" : "destructive"}>
@@ -173,7 +173,7 @@ export default async function MemberPortalPage() {
           <p className="mt-3 font-display text-xl font-bold text-[#33281E]">
             {activeMembership?.plan?.name || "Expired"}
           </p>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
+          <p className="mt-1 text-xs text-[#5C4D40]">
             {activeMembership
               ? `Valid until ${formatDate(activeMembership.endDate)}`
               : "Contact reception to renew"}
@@ -191,41 +191,41 @@ export default async function MemberPortalPage() {
         </div>
 
 
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
               Days Remaining
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-800">
               <Clock className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-3 font-display text-2xl font-bold text-[#8B5E34]">
+          <p className="mt-3 font-display text-2xl font-bold text-[#8B5E34] tabular-nums">
             {daysLeft} Days
           </p>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
+          <p className="mt-1 text-xs text-[#5C4D40]">
             {daysLeft <= 7 && daysLeft > 0 ? "Renewal due soon" : "Active & in good standing"}
           </p>
         </div>
 
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
               Total Check-ins
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#8B5E34]/10 text-[#8B5E34]">
               <Flame className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-3 font-display text-2xl font-bold text-[#33281E]">
+          <p className="mt-3 font-display text-2xl font-bold text-[#33281E] tabular-nums">
             {resolvedTotalCheckins} Visits
           </p>
-          <p className="mt-1 text-xs text-[#6B5B4D]">Lifetime check-ins</p>
+          <p className="mt-1 text-xs text-[#5C4D40]">Lifetime check-ins</p>
         </div>
 
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#6B5B4D]">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
               Coach &amp; Time Slot
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-800">
@@ -247,17 +247,17 @@ export default async function MemberPortalPage() {
       {/* 4. Workout & Diet Programs Section */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Workout Plan Card */}
-        <div id="workout-plan" className="scroll-mt-20 flex flex-col rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div id="workout-plan" className="scroll-mt-20 flex flex-col rounded-2xl border border-[#E5D9C5] bg-white p-6 md:p-8">
           <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-50 text-amber-800 border border-amber-200">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
                 <Dumbbell className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="font-display text-lg font-bold text-[#33281E]">
                   {currentWorkout ? currentWorkout.name : "My Workout Routine"}
                 </h3>
-                <p className="text-xs text-[#6B5B4D]">
+                <p className="text-xs text-[#5C4D40]">
                   Custom training split tailored for you
                 </p>
               </div>
@@ -271,12 +271,12 @@ export default async function MemberPortalPage() {
             {currentWorkout?.exercises && currentWorkout.exercises.length > 0 ? (
               <WorkoutSessionCard exercises={currentWorkout.exercises} />
             ) : (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5D9C5] py-12 text-center bg-[#F9F8F6]">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#E5D9C5] text-[#6B5B4D] mb-2">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E5D9C5] py-12 text-center bg-[#F9F8F6]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#E5D9C5] text-[#5C4D40] mb-2">
                   <Dumbbell className="h-6 w-6" />
                 </div>
                 <p className="text-sm font-bold text-[#33281E]">No active workout split</p>
-                <p className="text-xs text-[#6B5B4D] max-w-xs mt-1">
+                <p className="text-xs text-[#5C4D40] max-w-xs mt-1">
                   Your trainer or gym floor coach will assign a customized workout program
                   for your goals.
                 </p>
@@ -286,17 +286,17 @@ export default async function MemberPortalPage() {
         </div>
 
         {/* Diet & Nutrition Plan Card */}
-        <div id="diet-plan" className="scroll-mt-20 flex flex-col rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div id="diet-plan" className="scroll-mt-20 flex flex-col rounded-2xl border border-[#E5D9C5] bg-white p-6 md:p-8">
           <div className="flex items-center justify-between border-b border-[#E5D9C5] pb-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
                 <Salad className="h-5 w-5" />
               </div>
               <div>
                 <h3 className="font-display text-lg font-bold text-[#33281E]">
                   {currentDiet ? currentDiet.name : "My Nutrition Plan"}
                 </h3>
-                <p className="text-xs text-[#6B5B4D]">Daily meal schedule and intake goals</p>
+                <p className="text-xs text-[#5C4D40]">Daily meal schedule and intake goals</p>
               </div>
             </div>
             {currentDiet?.totalCalories && (
@@ -309,31 +309,31 @@ export default async function MemberPortalPage() {
               currentDiet.meals.map((meal) => (
                 <div
                   key={meal.id}
-                  className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 space-y-1.5 transition hover:bg-[#F3EFEA]"
+                  className="rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 space-y-1.5 transition hover:bg-[#F3EFEA]"
                 >
                   <div className="flex items-center justify-between">
                     <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800">
                       {meal.mealType}
                     </span>
                     {meal.time && (
-                      <span className="text-xs font-mono text-[#6B5B4D]">
+                      <span className="text-xs font-mono text-[#5C4D40]">
                         {meal.time}
                       </span>
                     )}
                   </div>
                   <p className="text-sm font-semibold text-[#33281E]">{meal.foodItems}</p>
                   {meal.calories && (
-                    <p className="text-xs text-[#6B5B4D]">Approx {meal.calories} kcal</p>
+                    <p className="text-xs text-[#5C4D40]">Approx {meal.calories} kcal</p>
                   )}
                 </div>
               ))
             ) : (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5D9C5] py-12 text-center bg-[#F9F8F6]">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#E5D9C5] text-[#6B5B4D] mb-2">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E5D9C5] py-12 text-center bg-[#F9F8F6]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-[#E5D9C5] text-[#5C4D40] mb-2">
                   <Salad className="h-6 w-6" />
                 </div>
                 <p className="text-sm font-bold text-[#33281E]">No active diet plan</p>
-                <p className="text-xs text-[#6B5B4D] max-w-xs mt-1">
+                <p className="text-xs text-[#5C4D40] max-w-xs mt-1">
                   Ask your trainer for a customized macro-balanced meal schedule.
                 </p>
               </div>
@@ -345,7 +345,7 @@ export default async function MemberPortalPage() {
       {/* 4. Check-in History & Payment Receipts */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Attendance History */}
-        <div id="attendance-history" className="scroll-mt-20 rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div id="attendance-history" className="scroll-mt-20 rounded-2xl border border-[#E5D9C5] bg-white p-6 md:p-8">
           <h3 className="font-display text-lg font-bold text-[#33281E] border-b border-[#E5D9C5] pb-4">
             Recent Check-in Logs
           </h3>
@@ -355,7 +355,7 @@ export default async function MemberPortalPage() {
               attendanceList.map((att) => (
                 <div
                   key={att.id}
-                  className="flex items-center justify-between rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-3 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-3 text-xs"
                 >
                   <div className="flex items-center gap-3">
                     <CheckCircle className="h-4 w-4 text-emerald-700" />
@@ -363,7 +363,7 @@ export default async function MemberPortalPage() {
                       <p className="font-semibold text-[#33281E]">
                         {formatDate(att.date, "long")}
                       </p>
-                      <p className="text-[11px] text-[#6B5B4D]">
+                      <p className="text-[11px] text-[#5C4D40]">
                         Check-in at {att.checkIn ? new Date(att.checkIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Recently"}
                       </p>
                     </div>
@@ -374,17 +374,17 @@ export default async function MemberPortalPage() {
                 </div>
               ))
             ) : (
-              <p className="py-8 text-center text-xs text-[#6B5B4D]">
-                No check-in records logged yet. Use your QR pass to check in!
+              <p className="py-8 text-center text-xs text-[#5C4D40]">
+                No check-in records logged yet. Use your QR pass to check in.
               </p>
             )}
           </div>
         </div>
 
         {/* Payment History */}
-        <div id="payments" className="scroll-mt-20 rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div id="payments" className="scroll-mt-20 rounded-2xl border border-[#E5D9C5] bg-white p-6 md:p-8">
           <h3 className="font-display text-lg font-bold text-[#33281E] border-b border-[#E5D9C5] pb-4">
-            Membership Payments & Receipts
+            Membership Payments &amp; Receipts
           </h3>
 
           <div className="mt-4 space-y-2.5">
@@ -392,16 +392,16 @@ export default async function MemberPortalPage() {
               paymentsList.map((p) => (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-3 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-3 text-xs"
                 >
                   <div className="flex items-center gap-3">
                     <Receipt className="h-4 w-4 text-[#8B5E34]" />
                     <div>
-                      <p className="font-semibold text-[#33281E]">
+                      <p className="font-semibold text-[#33281E] tabular-nums">
                         {formatCurrency(p.totalAmount)}
                       </p>
-                      <p className="text-[11px] text-[#6B5B4D]">
-                        Paid via {p.method} • {formatDate(p.createdAt)}
+                      <p className="text-[11px] text-[#5C4D40]">
+                        Paid via {p.method} · {formatDate(p.createdAt)}
                       </p>
                     </div>
                   </div>
@@ -411,7 +411,7 @@ export default async function MemberPortalPage() {
                 </div>
               ))
             ) : (
-              <p className="py-8 text-center text-xs text-[#6B5B4D]">
+              <p className="py-8 text-center text-xs text-[#5C4D40]">
                 No past transactions recorded.
               </p>
             )}

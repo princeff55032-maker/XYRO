@@ -221,16 +221,16 @@ export function ExpensesClient({
       {/* Summary KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
-          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
+          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#5C4D40]">
             <span>This Month Expenses</span>
             <Wallet className="h-4 w-4 text-[#8B5E34]" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-[#33281E]">{formatCurrency(monthExpenses)}</p>
-          <p className="mt-1 text-[11px] text-[#6B5B4D]">vs {formatCurrency(monthRevenue)} revenue</p>
+          <p className="mt-2 font-display text-2xl font-bold text-[#33281E] tabular-nums">{formatCurrency(monthExpenses)}</p>
+          <p className="mt-1 text-[11px] text-[#5C4D40]">vs {formatCurrency(monthRevenue)} revenue</p>
         </div>
 
         <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
-          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
+          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#5C4D40]">
             <span>This Month Net Profit</span>
             {monthNetProfit >= 0 ? (
               <TrendingUp className="h-4 w-4 text-emerald-700" />
@@ -238,30 +238,30 @@ export function ExpensesClient({
               <TrendingDown className="h-4 w-4 text-red-600" />
             )}
           </div>
-          <p className={`mt-2 font-display text-2xl font-bold ${monthNetProfit >= 0 ? "text-emerald-800" : "text-red-700"}`}>
+          <p className={`mt-2 font-display text-2xl font-bold tabular-nums ${monthNetProfit >= 0 ? "text-emerald-800" : "text-red-700"}`}>
             {formatCurrency(monthNetProfit)}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B5B4D]">Collections minus expenses</p>
+          <p className="mt-1 text-[11px] text-[#5C4D40]">Collections minus expenses</p>
         </div>
 
         <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
-          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
+          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#5C4D40]">
             <span>All-Time Expenses</span>
-            <Wallet className="h-4 w-4 text-[#6B5B4D]" />
+            <Wallet className="h-4 w-4 text-[#5C4D40]" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-[#33281E]">{formatCurrency(totalExpenses)}</p>
-          <p className="mt-1 text-[11px] text-[#6B5B4D]">{expenses.length} recorded entries</p>
+          <p className="mt-2 font-display text-2xl font-bold text-[#33281E] tabular-nums">{formatCurrency(totalExpenses)}</p>
+          <p className="mt-1 text-[11px] text-[#5C4D40]">{expenses.length} recorded entries</p>
         </div>
 
         <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
-          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#6B5B4D]">
+          <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#5C4D40]">
             <span>Cumulative Net Profit</span>
             <TrendingUp className="h-4 w-4 text-[#8B5E34]" />
           </div>
-          <p className={`mt-2 font-display text-2xl font-bold ${totalNetProfit >= 0 ? "text-emerald-800" : "text-red-700"}`}>
+          <p className={`mt-2 font-display text-2xl font-bold tabular-nums ${totalNetProfit >= 0 ? "text-emerald-800" : "text-red-700"}`}>
             {formatCurrency(totalNetProfit)}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B5B4D]">All-time revenue: {formatCurrency(totalRevenue)}</p>
+          <p className="mt-1 text-[11px] text-[#5C4D40]">All-time revenue: {formatCurrency(totalRevenue)}</p>
         </div>
       </div>
 
@@ -275,7 +275,7 @@ export function ExpensesClient({
             className={`rounded-full px-3.5 py-1.5 text-[11px] font-mono font-bold transition cursor-pointer ${
               categoryFilter === cat
                 ? "bg-[#8B5E34] text-white"
-                : "border border-[#E5D9C5] bg-white text-[#6B5B4D] hover:text-[#33281E]"
+                : "border border-[#E5D9C5] bg-white text-[#5C4D40] hover:text-[#33281E]"
             }`}
           >
             {cat}
@@ -284,29 +284,51 @@ export function ExpensesClient({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white py-16 text-center">
-          <p className="font-display text-base font-bold text-[#33281E]">No expenses recorded yet</p>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E5D9C5] bg-white px-6 py-16 text-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] text-[#8B5E34]">
+            <Wallet className="h-5 w-5" />
+          </div>
+          <p className="font-display text-base font-bold text-[#33281E]">
+            {categoryFilter === "ALL" ? "No expenses recorded yet" : `No ${categoryFilter.toLowerCase()} expenses`}
+          </p>
+          <p className="max-w-sm text-xs text-[#5C4D40]">
             Add rent, staff payroll, utility bills, and maintenance costs to track facility margins.
           </p>
+          <Button
+            type="button"
+            onClick={() => (categoryFilter === "ALL" ? setOpen(true) : setCategoryFilter("ALL"))}
+            variant={categoryFilter === "ALL" ? "default" : "outline"}
+            className={`mt-2 h-9.5 rounded-xl ${
+              categoryFilter === "ALL" ? "btn-primary text-white" : "border-[#E5D9C5] text-[#33281E]"
+            }`}
+          >
+            {categoryFilter === "ALL" ? (
+              <>
+                <Plus className="mr-1.5 h-4 w-4" />
+                Add Expense
+              </>
+            ) : (
+              "Show all categories"
+            )}
+          </Button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-[#E5D9C5] bg-white">
+        <div className="overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6]">
-                  <th className="h-10 px-5 text-left font-mono text-[10px] font-bold uppercase text-[#6B5B4D]">Date</th>
-                  <th className="h-10 px-4 text-left font-mono text-[10px] font-bold uppercase text-[#6B5B4D]">Category</th>
-                  <th className="h-10 px-4 text-left font-mono text-[10px] font-bold uppercase text-[#6B5B4D]">Description</th>
-                  <th className="h-10 px-4 text-left font-mono text-[10px] font-bold uppercase text-[#6B5B4D]">Amount</th>
-                  <th className="h-10 px-5 text-right font-mono text-[10px] font-bold uppercase text-[#6B5B4D]">Action</th>
+              <thead className="sticky top-0 z-10 bg-[#F9F8F6]">
+                <tr className="border-b border-[#E5D9C5]">
+                  <th className="h-10 px-5 text-left font-mono text-[10px] font-bold uppercase text-[#5C4D40]">Date</th>
+                  <th className="h-10 px-4 text-left font-mono text-[10px] font-bold uppercase text-[#5C4D40]">Category</th>
+                  <th className="h-10 px-4 text-left font-mono text-[10px] font-bold uppercase text-[#5C4D40]">Description</th>
+                  <th className="h-10 px-4 text-left font-mono text-[10px] font-bold uppercase text-[#5C4D40]">Amount</th>
+                  <th className="h-10 px-5 text-right font-mono text-[10px] font-bold uppercase text-[#5C4D40]">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5D9C5]">
                 {filtered.map((item) => (
                   <tr key={item.id} className="hover:bg-[#FAF9F7]">
-                    <td className="px-5 py-3.5 font-mono text-[#6B5B4D]">{formatDate(item.date)}</td>
+                    <td className="px-5 py-3.5 font-mono text-[#5C4D40] tabular-nums">{formatDate(item.date)}</td>
                     <td className="px-4 py-3.5">
                       <Badge variant="secondary" className="font-mono text-[10px]">
                         {item.category}
@@ -314,9 +336,9 @@ export function ExpensesClient({
                     </td>
                     <td className="px-4 py-3.5">
                       <p className="font-semibold text-[#33281E]">{item.description}</p>
-                      {item.notes && <p className="text-[11px] text-[#6B5B4D]">{item.notes}</p>}
+                      {item.notes && <p className="text-[11px] text-[#5C4D40]">{item.notes}</p>}
                     </td>
-                    <td className="px-4 py-3.5 font-mono font-bold text-red-700">
+                    <td className="px-4 py-3.5 font-mono font-bold text-red-700 tabular-nums">
                       -{formatCurrency(item.amount)}
                     </td>
                     <td className="px-5 py-3.5 text-right">
