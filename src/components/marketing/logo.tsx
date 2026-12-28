@@ -7,12 +7,6 @@ export function LogoMark({ className }: { className?: string }) {
       className={cn("h-8 w-8", className)}
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id="xyro-mark-warm" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#A07850" />
-          <stop offset="1" stopColor="#8B5E34" />
-        </linearGradient>
-      </defs>
       <rect width="64" height="64" rx="14" fill="#8B5E34" />
 
       <rect

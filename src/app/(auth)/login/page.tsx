@@ -18,6 +18,7 @@ import {
   KeyRound,
   Eye,
   EyeOff,
+  CheckCircle2,
 } from "lucide-react";
 import { requestLoginOtpAction, resendLogin2faOtpAction } from "./actions";
 
@@ -380,9 +381,9 @@ function LoginForm() {
               "Enter Verification Code"
             ) : (
               <>
-                {activeRole === "GYM" && "Gym Workspace Login"}
-                {activeRole === "TRAINER" && "Trainer Portal Login"}
-                {activeRole === "MEMBER" && "Gym Member Login"}
+                {activeRole === "GYM" && "Gym Owner Login"}
+                {activeRole === "TRAINER" && "Coach Login"}
+                {activeRole === "MEMBER" && "Member Login"}
               </>
             )}
           </h1>
@@ -394,9 +395,9 @@ function LoginForm() {
               </>
             ) : (
               <>
-                {activeRole === "GYM" && "Full administrative control over your gym"}
-                {activeRole === "TRAINER" && "Manage assigned clients, workout routines & diet charts"}
-                {activeRole === "MEMBER" && "Access your digital QR pass, workouts & diet plans"}
+                {activeRole === "GYM" && "Manage members, billing & daily attendance"}
+                {activeRole === "TRAINER" && "View assigned members, workouts & meal plans"}
+                {activeRole === "MEMBER" && "Access your QR pass, workouts & meal plans"}
               </>
             )}
           </p>
@@ -404,14 +405,16 @@ function LoginForm() {
 
         {/* Banners */}
         {isVerified && (
-          <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 text-center font-medium">
-            ✅ Your email has been verified! You can now log in.
+          <div className="mt-6 flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 font-medium">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+            <span>Your email is verified. You can sign in now.</span>
           </div>
         )}
 
         {isReset && (
-          <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 text-center font-medium">
-            ✅ Password reset successfully! Please sign in with your new password.
+          <div className="mt-6 flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 font-medium">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+            <span>Password updated. Sign in with your new password.</span>
           </div>
         )}
 
@@ -440,14 +443,14 @@ function LoginForm() {
                 setAuthMethod("PASSWORD");
                 setError(null);
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
                 authMethod === "PASSWORD"
                   ? "bg-white text-[#8B5E34] shadow-xs border border-[#E5D9C5]"
                   : "text-[#6B5B4D] hover:text-[#33281E]"
               }`}
             >
-              <Lock className="h-3.5 w-3.5" />
-              <span>Login with Password</span>
+              <Lock className="h-3.5 w-3.5 shrink-0" />
+              <span>Password</span>
             </button>
 
             <button
@@ -457,14 +460,14 @@ function LoginForm() {
                 setError(null);
                 setOtpStep("REQUEST");
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
                 authMethod === "OTP"
                   ? "bg-white text-[#8B5E34] shadow-xs border border-[#E5D9C5]"
                   : "text-[#6B5B4D] hover:text-[#33281E]"
               }`}
             >
-              <KeyRound className="h-3.5 w-3.5" />
-              <span>Login with OTP</span>
+              <KeyRound className="h-3.5 w-3.5 shrink-0" />
+              <span>Email OTP</span>
             </button>
           </div>
         )}
@@ -531,8 +534,8 @@ function LoginForm() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-all focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+                  placeholder="Enter your password"
+                  className="h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/60 outline-none transition-colors focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
                 />
                 <button
                   type="button"
@@ -548,10 +551,10 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white shadow-[0_4px_18px_rgba(139,94,52,0.22)] transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 cursor-pointer"
+              className="btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-white disabled:opacity-60 cursor-pointer"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {loading ? "Signing In…" : "Sign In with Password"}
+              {loading ? "Signing in…" : "Sign in"}
             </button>
           </form>
         )}
@@ -660,10 +663,10 @@ function LoginForm() {
               type="button"
               onClick={() => handleOtpSubmit(otp.join(""))}
               disabled={loading || otp.join("").length !== 6}
-              className="btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white shadow-[0_4px_18px_rgba(139,94,52,0.22)] transition-all hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
+              className="btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-white disabled:opacity-60 cursor-pointer"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {loading ? "Verifying…" : "Verify & Sign In"}
+              {loading ? "Verifying…" : "Verify & sign in"}
             </button>
 
             {/* Resend Code Section */}
@@ -724,7 +727,7 @@ function LoginForm() {
                     : "/dashboard";
                 signIn("google", { callbackUrl: safeCallback });
               }}
-              className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#E5D9C5] bg-white text-xs font-bold text-[#33281E] shadow-xs hover:border-[#8B5E34] hover:bg-[#FAF9F7] transition cursor-pointer"
+              className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-[#E5D9C5] bg-white text-xs font-bold text-[#33281E] shadow-xs hover:border-[#8B5E34] hover:bg-[#FAF9F7] transition-colors cursor-pointer"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24">
                 <path
@@ -751,12 +754,12 @@ function LoginForm() {
 
         {activeRole === "GYM" && !(authMethod === "OTP" && otpStep === "VERIFY") && (
           <p className="mt-6 text-center text-xs text-[#6B5B4D]">
-            New facility owner?{" "}
+            New here?{" "}
             <Link
               href="/register"
               className="font-semibold text-[#8B5E34] transition-colors hover:underline"
             >
-              Provision a new XYRO workspace
+              Create a free gym account
             </Link>
           </p>
         )}

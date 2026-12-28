@@ -110,27 +110,38 @@ body {
 }
 
 /* ==========================================================================
-   Premium Micro-Interactions: Subtle .3s ease-in-out hover transitions
+   Micro-Interactions: Crisp, GPU-friendly transitions + reduced motion
    ========================================================================== */
 .btn-primary,
 .btn-ghost,
 button.button-hover-lift,
 a.button-hover-lift {
-  transition: all 0.3s ease-in-out;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease, transform 180ms ease;
 }
 
 .btn-primary:hover,
 .btn-ghost:hover,
 button.button-hover-lift:hover,
 a.button-hover-lift:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 .btn-primary:active,
 .btn-ghost:active,
 button.button-hover-lift:active,
 a.button-hover-lift:active {
-  transform: translateY(0px) scale(0.98);
+  transform: translateY(0px) scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .btn-primary {
@@ -239,35 +250,35 @@ a.button-hover-lift:active {
   color: #FFFFFF !important;
   border: 1px solid #8B5E34;
   border-radius: 9999px;
-  box-shadow: 0 4px 18px rgba(139, 94, 52, 0.22);
-  transition: all 0.3s ease-in-out;
+  box-shadow: 0 3px 12px rgba(139, 94, 52, 0.2);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 .landing-page .btn-primary:hover {
   background: #754E29;
   border-color: #754E29;
-  box-shadow: 0 8px 24px rgba(139, 94, 52, 0.32);
-  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(139, 94, 52, 0.28);
+  transform: translateY(-1px);
 }
 .landing-page .btn-primary:active {
-  transform: translateY(0px) scale(0.98);
+  transform: translateY(0px) scale(0.99);
 }
 
 .landing-page .btn-ghost {
-  border: 1px solid #E5D9C5;
+  border: 1px solid #D4C3A9;
   background: #FFFFFF;
   color: #33281E;
   border-radius: 9999px;
-  box-shadow: 0 2px 8px rgba(51, 40, 30, 0.03);
-  transition: all 0.3s ease-in-out;
+  box-shadow: 0 1px 4px rgba(51, 40, 30, 0.03);
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 .landing-page .btn-ghost:hover {
   border-color: #8B5E34;
   background: #F3EFEA;
   color: #33281E;
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 .landing-page .btn-ghost:active {
-  transform: translateY(0px) scale(0.98);
+  transform: translateY(0px) scale(0.99);
 }
 
 .landing-page .text-gradient-brand {

@@ -7,9 +7,9 @@ import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "#features", label: "Floor Operations" },
-  { href: "#platform", label: "Architecture" },
-  { href: "#pricing", label: "Rate Cards" },
+  { href: "#features", label: "Features" },
+  { href: "#platform", label: "How it works" },
+  { href: "#pricing", label: "Pricing" },
 ];
 
 export function Navbar() {
@@ -26,87 +26,82 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-300 ease-in-out",
-        scrolled ? "py-3" : "py-5 md:py-6"
+        "fixed inset-x-0 top-0 z-50 border-b transition-colors duration-200",
+        scrolled
+          ? "border-[#E5D9C5] bg-[#F9F8F6]/95 backdrop-blur-md shadow-[0_2px_16px_rgba(51,40,30,0.05)]"
+          : "border-transparent bg-[#F9F8F6]/80 backdrop-blur-xs"
       )}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-5">
-        <div
-          className={cn(
-            "flex w-full items-center justify-between rounded-full px-6 py-3 transition-all duration-300 ease-in-out bg-white border border-[#E5D9C5]",
-            scrolled
-              ? "shadow-[0_8px_30px_rgba(51,40,30,0.06)]"
-              : "shadow-[0_4px_20px_rgba(51,40,30,0.04)]"
-          )}
-        >
-          <Link href="/" className="shrink-0 transition-transform duration-300 hover:scale-105">
-            <Logo />
-          </Link>
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+        <Link href="/" className="shrink-0 transition-opacity duration-150 hover:opacity-80">
+          <Logo />
+        </Link>
 
-          <nav className="hidden items-center gap-9 md:flex">
-            {links.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                className="text-xs font-semibold tracking-wider text-[#6B5B4D] uppercase transition-all duration-300 hover:text-[#33281E] hover:-translate-y-0.5"
-              >
-                {l.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="hidden items-center gap-3.5 md:flex">
-            <Link
-              href="/login"
-              className="rounded-full px-4 py-2 text-xs font-semibold text-[#6B5B4D] transition-all duration-300 hover:text-[#33281E] hover:bg-[#F3EFEA] hover:-translate-y-0.5"
+        <nav className="hidden items-center gap-8 md:flex" aria-label="Primary navigation">
+          {links.map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              className="text-sm font-medium text-[#5C4D40] transition-colors duration-150 hover:text-[#33281E]"
             >
-              Sign In
-            </Link>
-            <Link
-              href="/register"
-              className="btn-primary inline-flex h-9 items-center rounded-full px-5 text-xs font-semibold text-white transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0"
-            >
-              Start Your Gym
-            </Link>
-          </div>
+              {l.label}
+            </a>
+          ))}
+        </nav>
 
-          <button
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5D9C5] bg-[#F9F8F6] text-[#33281E] transition-all duration-300 hover:border-[#8B5E34] hover:text-[#8B5E34] md:hidden cursor-pointer"
-            onClick={() => setOpen((v) => !v)}
-            aria-label="Toggle navigation menu"
+        <div className="hidden items-center gap-3 md:flex">
+          <Link
+            href="/login"
+            className="inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold text-[#33281E] transition-colors duration-150 hover:bg-[#F3EFEA]"
           >
-            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+            Sign in
+          </Link>
+          <Link
+            href="/register"
+            className="btn-primary inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold text-white"
+          >
+            Start free
+          </Link>
         </div>
+
+        <button
+          type="button"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5D9C5] bg-white text-[#33281E] transition-colors duration-150 hover:border-[#8B5E34] hover:text-[#8B5E34] md:hidden cursor-pointer"
+          onClick={() => setOpen((v) => !v)}
+          aria-label="Toggle navigation menu"
+          aria-expanded={open}
+        >
+          {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+        </button>
       </div>
 
       {open && (
-        <div className="mx-auto mt-2 w-[calc(100%-2.5rem)] max-w-6xl md:hidden">
-          <div className="flex flex-col gap-1.5 rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_12px_36px_rgba(51,40,30,0.08)]">
+        <div className="border-t border-[#E5D9C5] bg-white px-6 py-4 shadow-[0_12px_32px_rgba(51,40,30,0.08)] md:hidden">
+          <div className="flex flex-col gap-1">
             {links.map((l) => (
               <a
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="rounded-xl px-4 py-3 text-sm font-medium text-[#33281E] transition-colors hover:bg-[#F3EFEA] hover:text-[#8B5E34]"
+                className="rounded-xl px-3 py-3 text-sm font-medium text-[#33281E] transition-colors hover:bg-[#F3EFEA] hover:text-[#8B5E34]"
               >
                 {l.label}
               </a>
             ))}
-            <div className="mt-3 flex gap-3 pt-3 border-t border-[#E5D9C5]">
+            <div className="mt-3 flex gap-3 border-t border-[#E5D9C5] pt-3">
               <Link
                 href="/login"
                 onClick={() => setOpen(false)}
-                className="btn-ghost flex h-11 flex-1 items-center justify-center rounded-full text-xs font-semibold text-[#33281E]"
+                className="btn-ghost flex h-11 flex-1 items-center justify-center rounded-full text-sm font-semibold text-[#33281E]"
               >
-                Sign In
+                Sign in
               </Link>
               <Link
                 href="/register"
                 onClick={() => setOpen(false)}
-                className="btn-primary flex h-11 flex-1 items-center justify-center rounded-full text-xs font-semibold text-white"
+                className="btn-primary flex h-11 flex-1 items-center justify-center rounded-full text-sm font-semibold text-white"
               >
-                Start Your Gym
+                Start free
               </Link>
             </div>
           </div>

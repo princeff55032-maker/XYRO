@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Download, Smartphone } from "lucide-react";
+import { ArrowRight, Download, Smartphone } from "lucide-react";
 
 const WINDOWS_DOWNLOAD_URL =
   process.env.NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL ||
@@ -11,68 +11,56 @@ const ANDROID_DOWNLOAD_URL =
 
 export function CTA() {
   return (
-    <section className="relative mx-auto max-w-6xl px-6 py-24 md:py-32">
-      <div className="relative overflow-hidden rounded-[2.5rem] border border-[#E5D9C5] bg-white px-8 py-16 text-center md:py-24 shadow-[0_12px_40px_rgba(51,40,30,0.05)]">
-        <div className="relative">
-          <h2 className="mx-auto max-w-3xl font-display font-bold text-[#33281E] text-fluid-headline">
-            Elevate Your Fitness Facility to{" "}
-            <span className="text-[#8B5E34]">Institutional Standards.</span>
-          </h2>
-          
-          <p className="mx-auto mt-5 max-w-2xl text-fluid-body leading-relaxed text-[#6B5B4D]">
-            Run members, invoices, attendance and automated email renewal reminders in one workspace. Set up your gym in minutes with zero disruption to daily floor operations.
-          </p>
+    <section className="relative mx-auto max-w-6xl px-6 py-16 md:py-24">
+      <div className="rounded-3xl border border-[#E5D9C5] bg-white px-6 py-14 text-center md:px-12 md:py-20 shadow-[0_12px_36px_rgba(51,40,30,0.04)]">
+        <h2 className="mx-auto max-w-2xl text-balance font-display font-bold text-[#33281E] text-fluid-headline">
+          Ready to retire the spreadsheet?
+        </h2>
 
-          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Link
-              href="/register"
-              className="btn-primary inline-flex h-12 items-center justify-center gap-2.5 rounded-full px-8 text-xs font-semibold uppercase tracking-wider text-white transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0 shadow-[0_4px_18px_rgba(139,94,52,0.25)] cursor-pointer"
-            >
-              <span>Start Your Gym</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/login"
-              className="btn-ghost inline-flex h-12 items-center justify-center rounded-full px-8 text-xs font-semibold uppercase tracking-wider text-[#33281E] transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
-            >
-              Sign In to Existing Portal
-            </Link>
-            <a
-              href={WINDOWS_DOWNLOAD_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-ghost inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-xs font-semibold uppercase tracking-wider text-[#8B5E34] transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
-            >
-              <Download className="h-4 w-4" />
-              <span>Windows App (.exe)</span>
-            </a>
-            <a
-              href={ANDROID_DOWNLOAD_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-ghost inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-xs font-semibold uppercase tracking-wider text-[#33281E] transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
-            >
-              <Smartphone className="h-4 w-4" />
-              <span>Member App (.apk)</span>
-            </a>
-          </div>
+        <p className="mx-auto mt-4 max-w-xl text-balance text-fluid-body leading-relaxed text-[#5C4D40]">
+          Set up your gym in minutes, import your existing member CSV, and start tracking attendance and renewals today.
+        </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5 text-xs text-[#5C4D40]">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#8B5E34]" />
-              <span>Zero setup fees</span>
-            </span>
-            <span className="rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1">
-              No credit card required
-            </span>
-            <span className="rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1">
-              Instant isolated workspace
-            </span>
-            <span className="rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-3 py-1">
-              Full CSV &amp; PDF export anytime
-            </span>
-          </div>
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Link
+            href="/register"
+            className="btn-primary inline-flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full px-8 text-sm font-semibold text-white cursor-pointer"
+          >
+            <span>Start free workspace</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/login"
+            className="btn-ghost inline-flex h-12 w-full sm:w-auto items-center justify-center rounded-full px-8 text-sm font-semibold text-[#33281E] cursor-pointer"
+          >
+            Sign in
+          </Link>
         </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-[#5C4D40]">
+          <a
+            href={WINDOWS_DOWNLOAD_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-[#8B5E34] hover:underline"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Download Windows app (.exe)</span>
+          </a>
+          <a
+            href={ANDROID_DOWNLOAD_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-[#8B5E34] hover:underline"
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+            <span>Member app for Android (.apk)</span>
+          </a>
+        </div>
+
+        <p className="mt-6 text-xs text-[#5C4D40]">
+          Free up to 50 members · No credit card required · Export your data anytime
+        </p>
       </div>
     </section>
   );

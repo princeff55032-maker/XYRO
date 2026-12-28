@@ -154,7 +154,7 @@ export default function RegisterPage() {
                 required
                 value={form.gymName}
                 onChange={(e) => set("gymName", e.target.value)}
-                placeholder="Iron Temple Fitness"
+                placeholder="Forma Fitness"
                 className={inputCls}
               />
             </div>
@@ -172,7 +172,7 @@ export default function RegisterPage() {
                 required
                 value={form.ownerName}
                 onChange={(e) => set("ownerName", e.target.value)}
-                placeholder="Aarav Sharma"
+                placeholder="Vikram Nair"
                 className={inputCls}
               />
             </div>
@@ -316,58 +316,65 @@ export default function RegisterPage() {
             )}
           </div>
 
-          {/* Optional Gym Details */}
-          <div className="sm:col-span-2">
-            <label htmlFor="address" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
-              Gym Address <span className="text-[#6B5B4D] font-normal">(optional)</span>
-            </label>
-            <input
-              id="address"
-              value={form.address}
-              onChange={(e) => set("address", e.target.value)}
-              placeholder="Street, area, landmark"
-              className={inputNoIconCls}
-            />
-          </div>
+          {/* Optional Gym Details (Collapsed by default for faster signup) */}
+          <details className="sm:col-span-2 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6]/70 px-4 py-3">
+            <summary className="cursor-pointer text-xs font-semibold text-[#5C4D40] hover:text-[#33281E]">
+              Add address &amp; GST details (optional — you can do this later)
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label htmlFor="address" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
+                  Gym Address
+                </label>
+                <input
+                  id="address"
+                  value={form.address}
+                  onChange={(e) => set("address", e.target.value)}
+                  placeholder="Street, area, landmark"
+                  className={inputNoIconCls}
+                />
+              </div>
 
-          <div>
-            <label htmlFor="city" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
-              City <span className="text-[#6B5B4D] font-normal">(optional)</span>
-            </label>
-            <input
-              id="city"
-              value={form.city}
-              onChange={(e) => set("city", e.target.value)}
-              placeholder="Mumbai"
-              className={inputNoIconCls}
-            />
-          </div>
+              <div>
+                <label htmlFor="city" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
+                  City
+                </label>
+                <input
+                  id="city"
+                  value={form.city}
+                  onChange={(e) => set("city", e.target.value)}
+                  placeholder="Mumbai"
+                  className={inputNoIconCls}
+                />
+              </div>
 
-          <div>
-            <label htmlFor="state" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
-              State <span className="text-[#6B5B4D] font-normal">(optional)</span>
-            </label>
-            <input
-              id="state"
-              value={form.state}
-              onChange={(e) => set("state", e.target.value)}
-              placeholder="Maharashtra"
-              className={inputNoIconCls}
-            />
-          </div>
+              <div>
+                <label htmlFor="state" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
+                  State
+                </label>
+                <input
+                  id="state"
+                  value={form.state}
+                  onChange={(e) => set("state", e.target.value)}
+                  placeholder="Maharashtra"
+                  className={inputNoIconCls}
+                />
+              </div>
 
-          <div className="sm:col-span-2">
-            <label htmlFor="gst" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
-              GST Number <span className="text-[#6B5B4D] font-normal">(optional)</span>
-            </label>
-            <input
-              id="gst"
-              value={form.gstNumber}
-              onChange={(e) => set("gstNumber", e.target.value)}
-              placeholder="27ABCDE1234F1Z5"
-              className={inputNoIconCls}
-            />
-          </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="gst" className="mb-1.5 block text-xs font-semibold text-[#33281E]">
+                  GST Number
+                </label>
+                <input
+                  id="gst"
+                  value={form.gstNumber}
+                  onChange={(e) => set("gstNumber", e.target.value)}
+                  placeholder="27ABCDE1234F1Z5"
+                  className={inputNoIconCls}
+                />
+              </div>
+            </div>
+          </details>
         </div>
 
         {/* Terms */}
@@ -395,10 +402,10 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white shadow-[0_4px_18px_rgba(139,94,52,0.22)] transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 cursor-pointer"
+          className="btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-white disabled:opacity-60 cursor-pointer"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {loading ? "Creating Workspace & Sending OTP…" : "Create My XYRO Workspace"}
+          {loading ? "Creating account & sending code…" : "Create free account"}
         </button>
 
         <div className="relative my-6">
@@ -407,7 +414,7 @@ export default function RegisterPage() {
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-white px-2 text-[10px] font-mono font-bold text-[#6B5B4D]">
-              Or fast-track with
+              Or continue with
             </span>
           </div>
         </div>
@@ -416,7 +423,7 @@ export default function RegisterPage() {
         <button
           type="button"
           onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
-          className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#E5D9C5] bg-white text-xs font-bold text-[#33281E] shadow-xs hover:border-[#8B5E34] hover:bg-[#FAF9F7] transition cursor-pointer"
+          className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-[#E5D9C5] bg-white text-xs font-bold text-[#33281E] shadow-xs hover:border-[#8B5E34] hover:bg-[#FAF9F7] transition-colors cursor-pointer"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24">
             <path

@@ -71,7 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body suppressHydrationWarning className="noise min-h-full bg-background font-sans text-foreground">
+      <body suppressHydrationWarning className="min-h-full bg-background font-sans text-foreground">
         <ToastProvider>
           <LegacyStorageCleanup />
           {children}
