@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { auth } from "@/lib/auth";
 import { getClientIp, checkRateLimit, resetRateLimit } from "@/lib/ratelimit";
 import { passwordSchema } from "@/lib/validations";
+import { logAuditEvent } from "@/lib/audit";
 
 export async function POST(req: Request) {
   // 1. Enforce server-side session authentication
@@ -84,6 +85,13 @@ export async function POST(req: Request) {
   });
 
   await resetRateLimit(rateLimitKey);
+
+  await logAuditEvent({
+    userId: user.id,
+    action: "PASSWORD_CHANGED",
+    resource: "user",
+    resourceId: user.id,
+  });
 
   return NextResponse.json({ ok: true, message: "Password updated successfully" });
 }

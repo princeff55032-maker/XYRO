@@ -41,7 +41,7 @@ export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
   const allMainNavItems: MobileNavItem[] = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard, permission: "analytics.view" },
     { href: "/members", label: "Members", icon: Users, permission: "members.view" },
-    { href: "/attendance", label: "Scan QR", icon: ScanLine, highlight: true, permission: "members.view" },
+    { href: "/kiosk", label: "Scan QR", icon: ScanLine, highlight: true, permission: "access_control.manage" },
     { href: "/payments", label: "Payments", icon: CreditCard, permission: "payments.view" },
   ];
 
@@ -51,7 +51,7 @@ export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
     { href: "/plans", label: "Membership Plans", icon: BadgePercent, desc: "Pricing rate cards", permission: "settings.manage" },
     { href: "/expenses", label: "Expenses & Profit", icon: Wallet, desc: "Facility costs & margin", permission: "expenses.manage" },
     { href: "/equipment", label: "Equipment", icon: Wrench, desc: "Machines & servicing", permission: "equipment.manage" },
-    { href: "/kiosk", label: "QR Kiosk", icon: MonitorCheck, desc: "Scanner & turnstile keys", permission: "access_control.manage" },
+    { href: "/attendance", label: "Attendance Logs", icon: MonitorCheck, desc: "Check-in history & manual", permission: "members.view" },
     { href: "/trainers", label: "Trainers & Coaches", icon: Dumbbell, desc: "Staff & assignments", permission: "trainers.view" },
     { href: "/workouts", label: "Workouts & Diets", icon: Salad, desc: "Training splits & nutrition", permission: "workouts.manage" },
     { href: "/settings", label: "Gym Settings", icon: Settings, desc: "Branding, WhatsApp & billing", permission: "settings.manage" },
@@ -133,9 +133,12 @@ export function MobileBottomNav({ userRole }: { userRole?: string | null }) {
       )}
 
       {/* Persistent Bottom Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex h-14 items-center justify-around border-t border-[#E5D9C5] bg-white/95 px-2 backdrop-blur-md shadow-[0_-4px_20px_rgba(51,40,30,0.05)]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex h-14 pb-[env(safe-area-inset-bottom)] items-center justify-around border-t border-[#E5D9C5] bg-white/95 px-2 backdrop-blur-md shadow-[0_-4px_20px_rgba(51,40,30,0.05)]">
         {mainNavItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive =
+            item.href === "/dashboard"
+              ? pathname === "/dashboard"
+              : pathname.startsWith(item.href);
           const Icon = item.icon;
 
           if (item.highlight) {

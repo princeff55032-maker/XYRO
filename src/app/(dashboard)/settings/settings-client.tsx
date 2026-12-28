@@ -31,7 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateGymSettingsAction, updateGymPreferencesAction } from "../actions";
-import { saveWhatsAppSettingsAction } from "../operations-actions";
+import { saveWhatsAppSettingsAction, createSupportTicketAction } from "../operations-actions";
 import { formatDate, getInitials } from "@/lib/utils";
 
 interface SettingsClientProps {
@@ -387,14 +387,35 @@ export function SettingsClient({
     }));
   };
 
-  const handleEnterpriseSubmit = (e: React.FormEvent) => {
+  const handleEnterpriseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmittingEnterprise(true);
-    setTimeout(() => {
-      setReferenceId(`ENT-${Math.floor(100000 + Math.random() * 900000)}`);
-      setSubmittingEnterprise(false);
-      setEnterpriseSubmitted(true);
-    }, 1000);
+    setStatusMsg(null);
+    const description = [
+      `Enterprise / Multi-Branch inquiry for ${gym.name} (${gym.gymCode}).`,
+      `Branches: ${enterpriseForm.branches}`,
+      `Contact Phone: ${enterpriseForm.phone || "Not provided"}`,
+      `Requested Features: ${enterpriseForm.features.join(", ") || "Standard Enterprise"}`,
+      enterpriseForm.notes ? `Notes: ${enterpriseForm.notes}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const res = await createSupportTicketAction({
+      subject: `Enterprise Inquiry (${enterpriseForm.branches} branches)`,
+      description,
+      priority: "HIGH",
+    });
+
+    setSubmittingEnterprise(false);
+    if (!res.ok) {
+      setStatusMsg({ type: "error", text: res.error || "Could not submit enterprise request. Please try again." });
+      return;
+    }
+
+    const ticketId = (res.data as { id?: string } | undefined)?.id;
+    setReferenceId(ticketId ? `ENT-${ticketId.slice(-6).toUpperCase()}` : "ENT-SUBMITTED");
+    setEnterpriseSubmitted(true);
   };
 
 

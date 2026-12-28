@@ -61,6 +61,18 @@ describe("generateAndSendEmailOtp", () => {
     expect(logged).not.toContain("member@xyro.test");
     expect(logged).toContain("dispatched");
   });
+
+  it("HTML-escapes userName in outbound OTP email HTML", async () => {
+    await generateAndSendEmailOtp({
+      email: "member@xyro.test",
+      type: "SIGNUP",
+      userName: '<script>alert("xss")</script>',
+    });
+
+    const html = sendAppEmail.mock.calls[sendAppEmail.mock.calls.length - 1][0].html as string;
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&lt;script&gt;");
+  });
 });
 
 describe("2FA challenge token", () => {

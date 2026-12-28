@@ -7,6 +7,13 @@ export interface SendEmailOptions {
   text?: string;
 }
 
+function maskEmailForLog(email: string): string {
+  const [user, domain] = email.split("@");
+  if (!user || !domain) return "[email]";
+  if (user.length <= 2) return `${user[0]}***@${domain}`;
+  return `${user.slice(0, 2)}***@${domain}`;
+}
+
 function getTransporter() {
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD;
@@ -73,7 +80,7 @@ export async function sendAppEmail(options: SendEmailOptions): Promise<{ ok: boo
         html: options.html,
         text: options.text,
       });
-      console.log(`[Email Delivered via Gmail SMTP]: Message ID: ${info.messageId} to ${normalizedTo}`);
+      console.log(`[Email Delivered via Gmail SMTP]: Message ID: ${info.messageId} to ${maskEmailForLog(normalizedTo)}`);
       return { ok: true };
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
@@ -94,6 +101,7 @@ export async function sendAppEmail(options: SendEmailOptions): Promise<{ ok: boo
           Authorization: `Bearer ${resendApiKey}`,
           "Content-Type": "application/json",
         },
+        signal: AbortSignal.timeout(15_000),
         body: JSON.stringify({
           from: fromEmail,
           to: [normalizedTo],
@@ -103,7 +111,7 @@ export async function sendAppEmail(options: SendEmailOptions): Promise<{ ok: boo
       });
 
       if (res.ok) {
-        console.log(`[Email Delivered via Resend]: to ${normalizedTo}`);
+        console.log(`[Email Delivered via Resend]: to ${maskEmailForLog(normalizedTo)}`);
         return { ok: true };
       } else {
         const errorText = await res.text();
@@ -116,7 +124,7 @@ export async function sendAppEmail(options: SendEmailOptions): Promise<{ ok: boo
     }
   }
 
-  console.warn(`[Email Delivery Failed]: ${lastError} | Target: ${normalizedTo}`);
+  console.warn(`[Email Delivery Failed]: ${lastError} | Target: ${maskEmailForLog(normalizedTo)}`);
   return {
     ok: false,
     error: lastError || "No active email service configured",

@@ -11,11 +11,19 @@ export default async function ExpensesPage() {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [expenses, monthRevenueAgg, totalRevenueAgg] = await Promise.all([
+  const [expenses, monthExpensesAgg, totalExpensesAgg, monthRevenueAgg, totalRevenueAgg] = await Promise.all([
     prisma.expense.findMany({
       where: { gymId },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       take: 200,
+    }),
+    prisma.expense.aggregate({
+      where: { gymId, date: { gte: monthStart } },
+      _sum: { amount: true },
+    }),
+    prisma.expense.aggregate({
+      where: { gymId },
+      _sum: { amount: true },
     }),
     prisma.payment.aggregate({
       where: { gymId, status: "PAID", paidAt: { gte: monthStart } },
@@ -27,10 +35,8 @@ export default async function ExpensesPage() {
     }),
   ]);
 
-  const monthExpenses = expenses
-    .filter((e) => e.date >= monthStart)
-    .reduce((sum, e) => sum + Number(e.amount), 0);
-  const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+  const monthExpenses = Number(monthExpensesAgg._sum.amount || 0);
+  const totalExpenses = Number(totalExpensesAgg._sum.amount || 0);
 
   return (
     <ExpensesClient

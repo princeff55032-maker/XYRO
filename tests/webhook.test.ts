@@ -341,4 +341,53 @@ describe("payment webhook", () => {
     expect(membership.update).not.toHaveBeenCalled();
     expect(payment.updateMany).not.toHaveBeenCalled();
   });
+
+  it("rejects a non-INR currency on success", async () => {
+    payment.findFirst.mockResolvedValue({
+      id: "pay_1",
+      status: "PENDING",
+      membershipId: "membership_1",
+      totalAmount: 1500,
+      gymId: "gym_1",
+      member: { userId: "user_1", memberId: "GYM_001-M-000001" },
+    });
+
+    const body = JSON.stringify({
+      order_id: "pay_1",
+      payment_id: "pay_1",
+      payment_status: "SUCCESS",
+      amount: 1500,
+      currency: "USD",
+    });
+    const res = await POST(request(body, sign(body)));
+
+    expect(res.status).toBe(400);
+    expect(payment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("does not resurrect a FAILED or REFUNDED payment back to PAID", async () => {
+    for (const status of ["FAILED", "REFUNDED"] as const) {
+      payment.findFirst.mockResolvedValue({
+        id: "pay_1",
+        status,
+        membershipId: "membership_1",
+        totalAmount: 1500,
+        gymId: "gym_1",
+        member: { userId: "user_1", memberId: "GYM_001-M-000001" },
+      });
+
+      const body = JSON.stringify({
+        order_id: "pay_1",
+        payment_id: "pay_1",
+        payment_status: "SUCCESS",
+        amount: 1500,
+        currency: "INR",
+      });
+      const res = await POST(request(body, sign(body)));
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ status: "ALREADY_PROCESSED" });
+      expect(payment.updateMany).not.toHaveBeenCalled();
+    }
+  });
 });

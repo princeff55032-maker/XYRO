@@ -27,6 +27,11 @@ const SENSITIVE_KEYS = new Set([
   "accesstoken",
   "clientsecret",
   // Personal data. Keep it out of audit records.
+  "email",
+  "useremail",
+  "memberemail",
+  "recipientemail",
+  "gymemail",
   "phone",
   "phonenumber",
   "mobile",

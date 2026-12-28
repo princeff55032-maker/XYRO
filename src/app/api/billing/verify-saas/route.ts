@@ -42,14 +42,16 @@ export async function POST(req: Request) {
 
     const existingUpgrade = await prisma.auditLog.findFirst({
       where: {
-        gymId: ctx.gym.id,
         action: "SAAS_PLAN_UPGRADED",
         resource: "subscription",
         metadata: { path: ["orderId"], equals: orderId },
       },
-      select: { id: true },
+      select: { id: true, gymId: true },
     });
     if (existingUpgrade) {
+      if (existingUpgrade.gymId !== ctx.gym.id) {
+        return NextResponse.json({ ok: false, error: "Order has already been redeemed." }, { status: 409 });
+      }
       return NextResponse.json({ ok: true, plan, alreadyProcessed: true });
     }
 
@@ -59,6 +61,7 @@ export async function POST(req: Request) {
       headers: {
         authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
       },
+      signal: AbortSignal.timeout(10_000),
       cache: "no-store",
     });
 
@@ -69,6 +72,7 @@ export async function POST(req: Request) {
     const remoteOrder = (await orderRes.json()) as {
       id: string;
       amount: number;
+      currency?: string;
       status: string;
       notes?: Record<string, string>;
     };
@@ -78,6 +82,7 @@ export async function POST(req: Request) {
 
     if (
       remoteOrder.status !== "paid" ||
+      String(remoteOrder.currency || "").toUpperCase() !== "INR" ||
       remoteOrder.amount !== expectedPaise ||
       remoteOrder.notes?.type !== "SAAS_UPGRADE" ||
       remoteOrder.notes?.gymId !== ctx.gym.id ||
@@ -87,21 +92,35 @@ export async function POST(req: Request) {
     }
 
     const now = new Date();
-    const nextMonth = new Date(now.getTime() + 30 * 86400000);
 
     const outcome = await prisma.$transaction(async (tx) => {
+      // Serialize concurrent verification calls for the same Razorpay order ID.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${orderId}))`;
+
       const processed = await tx.auditLog.findFirst({
         where: {
-          gymId: ctx.gym.id,
           action: "SAAS_PLAN_UPGRADED",
           resource: "subscription",
           metadata: { path: ["orderId"], equals: orderId },
         },
-        select: { id: true },
+        select: { id: true, gymId: true },
       });
       if (processed) {
+        if (processed.gymId !== ctx.gym.id) {
+          throw new Error("OrderConflict");
+        }
         return { alreadyProcessed: true as const };
       }
+
+      const currentSub = await tx.gymSubscription.findUnique({
+        where: { gymId: ctx.gym.id },
+        select: { endDate: true, status: true },
+      });
+      const baseDate =
+        currentSub && currentSub.status === "ACTIVE" && currentSub.endDate && currentSub.endDate > now
+          ? currentSub.endDate
+          : now;
+      const nextEndDate = new Date(baseDate.getTime() + 30 * 86400000);
 
       await tx.gymSubscription.upsert({
         where: { gymId: ctx.gym.id },
@@ -111,18 +130,17 @@ export async function POST(req: Request) {
           status: "ACTIVE",
           price: config.price,
           startDate: now,
-          endDate: nextMonth,
+          endDate: nextEndDate,
           lastPaymentAt: now,
-          nextPaymentAt: nextMonth,
+          nextPaymentAt: nextEndDate,
         },
         update: {
           plan,
           status: "ACTIVE",
           price: config.price,
-          startDate: now,
-          endDate: nextMonth,
+          endDate: nextEndDate,
           lastPaymentAt: now,
-          nextPaymentAt: nextMonth,
+          nextPaymentAt: nextEndDate,
         },
       });
 
@@ -143,7 +161,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, plan, alreadyProcessed: outcome.alreadyProcessed });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Verification error";
-    const status = msg.startsWith("Unauthorized") ? 401 : msg.startsWith("Forbidden") ? 403 : 500;
-    return NextResponse.json({ ok: false, error: msg }, { status });
+    if (msg === "OrderConflict") {
+      return NextResponse.json({ ok: false, error: "Order has already been redeemed." }, { status: 409 });
+    }
+    if (msg.startsWith("Unauthorized")) {
+      return NextResponse.json({ ok: false, error: msg }, { status: 401 });
+    }
+    if (msg.startsWith("Forbidden")) {
+      return NextResponse.json({ ok: false, error: msg }, { status: 403 });
+    }
+    console.error("[verify-saas Error]:", e);
+    return NextResponse.json({ ok: false, error: "Unable to verify payment right now." }, { status: 500 });
   }
 }

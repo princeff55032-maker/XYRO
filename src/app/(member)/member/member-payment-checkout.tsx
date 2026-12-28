@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CreditCard, Loader2, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,11 @@ function loadCheckoutScript(): Promise<boolean> {
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
     script.async = true;
     script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    script.onerror = () => {
+      checkoutScriptPromise = null;
+      script.remove();
+      resolve(false);
+    };
     document.body.appendChild(script);
   });
   return checkoutScriptPromise;
@@ -58,6 +62,16 @@ export function MemberPaymentCheckout({
     amount: number;
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Auto-open renewal checkout when opened via 1-click reminder link (/member?renew=1)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("renew") === "1") {
+      const timer = window.setTimeout(() => setIsOpen(true), 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, []);
 
   const price = planPrice && planPrice > 0 ? planPrice : null;
 

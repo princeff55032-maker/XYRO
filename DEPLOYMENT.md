@@ -31,10 +31,10 @@ Steps to deploy this Next.js + Prisma app to production on **Vercel** with a hos
 3. Copy the **URI** connection string
 4. Save this as your `DATABASE_URL`
 
-Use the session or direct URL, not a pooler URL on port 6543. The app rewrites a
-Supabase pooler host from port 6543 to 5432 and removes the `pgbouncer` flag. A
-transaction-pooler URL therefore becomes a session-pooler URL with 4 connections
-per instance.
+For serverless production deployments (Vercel), use the **Transaction Pooler** URL
+on **port `6543`** for `DATABASE_URL` (so concurrent Lambdas do not exhaust session
+connections), and keep the **Session/Direct** URL on **port `5432`** for `DIRECT_URL`
+(used when running Prisma migrations).
 
 ---
 
@@ -110,8 +110,11 @@ Copy the output — this becomes your `AUTH_SECRET`.
 | `NEXT_PUBLIC_APP_URL` | Same as `AUTH_URL` |
 | `PAYMENT_WEBHOOK_SECRET` | The Razorpay webhook secret (see the Razorpay section) |
 | `CRON_SECRET` | Bearer token for `/api/cron/reminders` and `/api/cron/retention` |
+| `WHATSAPP_ENCRYPTION_KEY` | Random secret used to AES-256-GCM encrypt saved WhatsApp API keys |
+| `QR_SECRET` | Optional dedicated signing secret for dynamic member QR passes (falls back to `AUTH_SECRET`) |
+| `NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL` | Optional direct URL for the Windows `.exe` installer |
 | `ERROR_MONITORING_WEBHOOK_URL` | Optional JSON error-report endpoint |
-| `DIRECT_URL` | Optional. If set, the app uses it instead of `DATABASE_URL`. Run migrations against `DATABASE_URL`. |
+| `DIRECT_URL` | Optional. Direct/session Postgres URL (port 5432) for running Prisma migrations. |
 
 NextAuth reads `AUTH_URL`. Do not set `NEXTAUTH_URL`; the app does not read it.
 

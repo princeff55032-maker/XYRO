@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { getClientIp, checkRateLimit } from "@/lib/ratelimit";
 import { passwordSchema } from "@/lib/validations";
+import { logAuditEvent } from "@/lib/audit";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
@@ -43,7 +44,11 @@ export async function POST(req: Request) {
     where: { resetToken: hashedToken },
   });
 
-  if (!user || !user.resetTokenExpires || user.resetTokenExpires < new Date()) {
+  if (!user || user.deletedAt || user.status === "SUSPENDED" || user.status === "DEACTIVATED") {
+    return NextResponse.json({ ok: false, error: "Reset token is invalid or account is deactivated" }, { status: 400 });
+  }
+
+  if (!user.resetTokenExpires || user.resetTokenExpires < new Date()) {
     return NextResponse.json({ ok: false, error: "Reset token is invalid or has expired" }, { status: 400 });
   }
 
@@ -53,10 +58,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: parsedPassword.error.issues[0]?.message || "Password does not meet complexity requirements" }, { status: 400 });
   }
 
-  // 3. Hash new password and invalidate reset token immediately (single-use lifecycle)
+  // 3. Hash new password and atomically invalidate reset token (single-use lifecycle)
   const hashed = await bcrypt.hash(password, 10);
-  await prisma.user.update({
-    where: { id: user.id },
+  const updated = await prisma.user.updateMany({
+    where: {
+      id: user.id,
+      resetToken: hashedToken,
+      resetTokenExpires: { gt: new Date() },
+      deletedAt: null,
+    },
     data: {
       password: hashed,
       // End sessions that were issued before the reset.
@@ -67,6 +77,17 @@ export async function POST(req: Request) {
       loginAttempts: 0,
       lockedUntil: null,
     },
+  });
+
+  if (updated.count === 0) {
+    return NextResponse.json({ ok: false, error: "Reset token has already been used or expired" }, { status: 400 });
+  }
+
+  await logAuditEvent({
+    userId: user.id,
+    action: "PASSWORD_RESET_COMPLETED",
+    resource: "user",
+    resourceId: user.id,
   });
 
   return NextResponse.json({ ok: true, message: "Password reset successful" });

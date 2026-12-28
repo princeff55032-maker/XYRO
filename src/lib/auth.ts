@@ -72,9 +72,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // PATH A: Two-Factor Authentication (OTP + Challenge Verification)
         // -------------------------------------------------------------
         if (loginChallengeToken && otp) {
+          const portalRole = (credentials.portalRole as string | undefined)?.toUpperCase();
           const challenge = verifyLogin2faChallengeToken(loginChallengeToken);
           if (!challenge.valid || !challenge.payload) {
             throw new AuthCredentialsError(challenge.error || "2FA verification session expired. Please log in again.");
+          }
+
+          const ip = await getClientIp();
+          const otpRateKey = `login-otp-verify:${ip}:${challenge.payload.userId}`;
+          const rl = await checkRateLimit(otpRateKey, 5, 15 * 60);
+          if (!rl.success) {
+            const waitMins = Math.max(1, Math.ceil(rl.retryAfterSeconds / 60));
+            throw new AuthCredentialsError(`Too many verification attempts. Please wait ${waitMins} minutes.`);
           }
 
           const otpResult = await verifyEmailOtp({
@@ -105,11 +114,26 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             );
           }
 
-          if (!user || user.status === "SUSPENDED" || user.status === "DEACTIVATED") {
+          if (!user || user.deletedAt || user.status === "SUSPENDED" || user.status === "DEACTIVATED") {
             throw new AuthCredentialsError("Your account has been deactivated or suspended.");
           }
 
-          // Reset attempts & lockout on successful 2FA
+          if (user.status === "PENDING_VERIFICATION") {
+            throw new AuthCredentialsError("Please verify your email address to activate your account.");
+          }
+
+          if (user.lockedUntil && user.lockedUntil > new Date()) {
+            const remainingMinutes = Math.max(1, Math.ceil((user.lockedUntil.getTime() - Date.now()) / (60 * 1000)));
+            throw new AuthCredentialsError(`Account temporarily locked due to failed attempts. Please try again in ${remainingMinutes} minutes.`);
+          }
+
+          const roleMismatchError = getPortalRoleMismatchError(user.role, portalRole);
+          if (roleMismatchError) {
+            throw new AuthCredentialsError(roleMismatchError);
+          }
+
+          // Reset attempts, rate limit & lockout on successful 2FA
+          await resetRateLimit(otpRateKey);
           await prisma.user.update({
             where: { id: user.id },
             data: {
@@ -235,7 +259,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
 
         // 4. Reset login attempts & rate limit bucket on successful login
-        resetRateLimit(rateLimitKey);
+        await resetRateLimit(rateLimitKey);
         await prisma.user.update({
           where: { id: user.id },
           data: {
@@ -363,11 +387,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             },
           });
 
+          if (
+            !dbUser ||
+            dbUser.deletedAt ||
+            dbUser.status === "DEACTIVATED" ||
+            dbUser.status === "SUSPENDED"
+          ) {
+            console.warn("[NextAuth JWT]: Account missing, suspended, or deactivated; revoking session.");
+            return null;
+          }
+
           // A password change bumps sessionVersion. An older token is dead.
           // The first request after sign-in has no version yet; the block
           // below copies the current one into the token.
           if (
-            dbUser &&
             typeof token.sessionVersion === "number" &&
             isSessionVersionStale(token.sessionVersion, dbUser.sessionVersion)
           ) {
@@ -375,25 +408,23 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             return null;
           }
 
-          if (dbUser && !dbUser.deletedAt && dbUser.status !== "DEACTIVATED" && dbUser.status !== "SUSPENDED") {
-            token.role = dbUser.role;
-            token.sessionVersion = dbUser.sessionVersion;
-            token.gymId =
-              dbUser.ownedGyms[0]?.id ||
-              dbUser.gymStaff[0]?.gymId ||
-              dbUser.trainer?.gymId ||
-              dbUser.member?.gymId ||
-              token.gymId ||
-              null;
-            token.gymCode =
-              dbUser.ownedGyms[0]?.gymCode ||
-              dbUser.gymStaff[0]?.gym?.gymCode ||
-              dbUser.trainer?.gym?.gymCode ||
-              dbUser.member?.gym?.gymCode ||
-              token.gymCode ||
-              null;
-            token.memberId = dbUser.member?.memberId || token.memberId || null;
-          }
+          token.role = dbUser.role;
+          token.sessionVersion = dbUser.sessionVersion;
+          token.gymId =
+            dbUser.ownedGyms[0]?.id ||
+            dbUser.gymStaff[0]?.gymId ||
+            dbUser.trainer?.gymId ||
+            dbUser.member?.gymId ||
+            token.gymId ||
+            null;
+          token.gymCode =
+            dbUser.ownedGyms[0]?.gymCode ||
+            dbUser.gymStaff[0]?.gym?.gymCode ||
+            dbUser.trainer?.gym?.gymCode ||
+            dbUser.member?.gym?.gymCode ||
+            token.gymCode ||
+            null;
+          token.memberId = dbUser.member?.memberId || token.memberId || null;
         } catch (err) {
           console.warn("[NextAuth JWT]: Database re-hydration fallback:", err);
         }

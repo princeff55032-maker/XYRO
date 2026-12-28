@@ -126,14 +126,18 @@ export async function getGymSubscription(gymId: string): Promise<{
     console.warn("[getGymSubscription Error]:", err);
   }
 
-  const plan: SubscriptionPlan = sub?.status === "ACTIVE" ? sub.plan : "FREE";
+  const isActiveAndUnexpired = Boolean(
+    sub && sub.status === "ACTIVE" && (!sub.endDate || sub.endDate > new Date())
+  );
+  const plan: SubscriptionPlan =
+    sub && isActiveAndUnexpired ? sub.plan : "FREE";
   const config = PLAN_CONFIGS[plan] || PLAN_CONFIGS.FREE;
 
   return {
     subscription: sub,
     plan,
     config,
-    isTrial: !sub || sub.status !== "ACTIVE",
+    isTrial: !isActiveAndUnexpired,
   };
 }
 

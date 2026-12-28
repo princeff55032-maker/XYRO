@@ -11,6 +11,7 @@ export type RateLimitResult = {
 };
 
 // In-Memory fallback store for resilience when DB is temporarily unreachable
+const MAX_IN_MEMORY_KEYS = 10_000;
 const inMemoryStore = new Map<string, { count: number; expiresAt: number }>();
 
 // Periodic in-memory cleanup
@@ -34,15 +35,13 @@ if (typeof setInterval !== "undefined") {
 export async function getClientIp(): Promise<string> {
   try {
     const headerList = await headers();
-    // 1. Trusted Vercel Edge / Cloudflare / Nginx proxy headers
-    const vercelIp = headerList.get("x-vercel-proxied-for");
-    const cfIp = headerList.get("cf-connecting-ip");
+    // 1. Trusted Vercel Edge / Nginx proxy headers (avoid spoofable cf-connecting-ip unless strictly behind Cloudflare)
+    const vercelIp = headerList.get("x-vercel-forwarded-for");
     const realIp = headerList.get("x-real-ip");
     const forwarded = headerList.get("x-forwarded-for");
 
-    if (cfIp) return cfIp.trim();
-    if (realIp) return realIp.trim();
     if (vercelIp) return vercelIp.split(",")[0].trim();
+    if (realIp) return realIp.trim();
     if (forwarded) {
       // Only the last entry is added by the proxy we trust. The first entry is
       // user-controlled and can be spoofed, so never use it as the client IP.
@@ -125,6 +124,16 @@ export async function checkRateLimit(
     const current = inMemoryStore.get(identifier);
 
     if (!current || current.expiresAt < now) {
+      if (inMemoryStore.size >= MAX_IN_MEMORY_KEYS) {
+        for (const [key, val] of inMemoryStore.entries()) {
+          if (val.expiresAt < now) inMemoryStore.delete(key);
+        }
+        while (inMemoryStore.size >= MAX_IN_MEMORY_KEYS) {
+          const oldestKey = inMemoryStore.keys().next().value;
+          if (!oldestKey) break;
+          inMemoryStore.delete(oldestKey);
+        }
+      }
       inMemoryStore.set(identifier, { count: 1, expiresAt: now + windowMs });
       return {
         success: true,

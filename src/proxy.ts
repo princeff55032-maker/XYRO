@@ -15,13 +15,12 @@ export default auth((req) => {
 
   if (decision.action === "allow") return;
 
-  // Keep the host the user came in on. AUTH_URL can point somewhere else
-  // (for example localhost:3000 during a local check).
-  const host = req.headers.get("host") || req.nextUrl.host;
-  const proto =
-    req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
-    req.nextUrl.protocol.replace(":", "");
-  return NextResponse.redirect(new URL(decision.location, `${proto}://${host}`));
+  // Stay on the current request origin to avoid host-header redirect spoofing.
+  const redirectUrl = req.nextUrl.clone();
+  const [targetPath, targetSearch = ""] = decision.location.split("?");
+  redirectUrl.pathname = targetPath;
+  redirectUrl.search = targetSearch ? `?${targetSearch}` : "";
+  return NextResponse.redirect(redirectUrl);
 });
 
 export const config = {

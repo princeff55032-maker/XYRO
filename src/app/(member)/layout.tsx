@@ -8,12 +8,13 @@ import { MemberNav } from "./member-nav";
 import { LiveRefresh } from "@/components/live-refresh";
 import { AiAssistant } from "@/components/ai-assistant";
 import { MemberMobileBottomTabs } from "@/components/member/mobile-bottom-tabs";
+import { homeForRole } from "@/lib/route-guard";
 import type { Prisma } from "@prisma/client";
 
 type MemberLayoutRow = Prisma.MemberGetPayload<{
   include: {
     gym: { select: { name: true; gymCode: true } };
-    user: { select: { name: true; email: true } };
+    user: { select: { name: true; email: true; forcePasswordChange: true } };
   };
 }>;
 
@@ -26,6 +27,9 @@ export default async function MemberPortalLayout({
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/member");
   }
+  if (session.user.role !== "CUSTOMER") {
+    redirect(homeForRole(session.user.role));
+  }
 
   let member: MemberLayoutRow | null = null;
   try {
@@ -33,11 +37,15 @@ export default async function MemberPortalLayout({
       where: { userId: session.user.id },
       include: {
         gym: { select: { name: true, gymCode: true } },
-        user: { select: { name: true, email: true } },
+        user: { select: { name: true, email: true, forcePasswordChange: true } },
       },
     });
   } catch (err) {
     console.error("[MemberPortalLayout Error]:", err);
+  }
+
+  if (member?.user?.forcePasswordChange) {
+    redirect("/change-password");
   }
 
   return (

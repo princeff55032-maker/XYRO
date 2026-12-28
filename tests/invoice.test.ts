@@ -20,7 +20,7 @@ describe("invoiceNumberFor", () => {
     expect(invoiceNumberFor("abc-def_ghi")).toBe(invoiceNumberFor("abcdefghi"));
   });
 
-  it("never returns an empty number", () => {
+  it("keeps the INV- prefix even when input has no alphanumeric characters", () => {
     expect(invoiceNumberFor("---")).toBe("INV-");
   });
 });

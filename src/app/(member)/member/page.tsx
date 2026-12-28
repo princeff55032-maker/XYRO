@@ -17,6 +17,7 @@ import { MemberPaymentCheckout } from "./member-payment-checkout";
 import { DailyProgressTracker } from "./daily-progress-tracker";
 import { WeeklyConsistencyCard } from "@/components/member/weekly-consistency-card";
 import { WorkoutSessionCard } from "@/components/member/workout-session-card";
+import { ReferralShareCard } from "@/components/member/referral-share-card";
 import type { Prisma } from "@prisma/client";
 
 type MemberPortalRow = Prisma.MemberGetPayload<{
@@ -51,6 +52,8 @@ export default async function MemberPortalPage() {
 
   // Fetch complete member profile and records
   let member: MemberPortalRow | null = null;
+  let totalCheckins = 0;
+  let weeklyCheckins = 0;
   try {
     member = await prisma.member.findUnique({
       where: { userId: session.user.id },
@@ -93,6 +96,18 @@ export default async function MemberPortalPage() {
         },
       },
     });
+    if (member) {
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const [totalCount, weekCount] = await Promise.all([
+        prisma.attendance.count({ where: { memberId: member.id, gymId: member.gymId } }),
+        prisma.attendance.count({
+          where: { memberId: member.id, gymId: member.gymId, date: { gte: sevenDaysAgo } },
+        }),
+      ]);
+      totalCheckins = totalCount;
+      weeklyCheckins = weekCount;
+    }
   } catch (err) {
     console.error("[MemberPortalPage Fetch Error]:", err);
   }
@@ -120,7 +135,8 @@ export default async function MemberPortalPage() {
   const attendanceList = member.attendance || [];
   const paymentsList = member.payments || [];
   const progressList = member.progressRecords || [];
-  const weeklyCheckins = countWeeklyCheckins(attendanceList);
+  const resolvedWeeklyCheckins = weeklyCheckins || countWeeklyCheckins(attendanceList);
+  const resolvedTotalCheckins = totalCheckins || attendanceList.length;
 
   return (
     <div className="space-y-8">
@@ -139,8 +155,8 @@ export default async function MemberPortalPage() {
 
       {/* Weekly Consistency & Streak Ring */}
       <WeeklyConsistencyCard
-        weeklyCheckins={weeklyCheckins}
-        totalRecentVisits={attendanceList.length}
+        weeklyCheckins={resolvedWeeklyCheckins}
+        totalRecentVisits={resolvedTotalCheckins}
       />
 
       {/* 2. Membership Status & Quick Metric Grid */}
@@ -202,9 +218,9 @@ export default async function MemberPortalPage() {
             </div>
           </div>
           <p className="mt-3 font-display text-2xl font-bold text-[#33281E]">
-            {member.attendance.length} Visits
+            {resolvedTotalCheckins} Visits
           </p>
-          <p className="mt-1 text-xs text-[#6B5B4D]">Recent attendance records</p>
+          <p className="mt-1 text-xs text-[#6B5B4D]">Lifetime check-ins</p>
         </div>
 
         <div className="rounded-3xl border border-[#E5D9C5] bg-white p-5 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
@@ -402,6 +418,13 @@ export default async function MemberPortalPage() {
           </div>
         </div>
       </div>
+
+      {/* Member Referral Loop */}
+      <ReferralShareCard
+        gymCode={member.gym?.gymCode || "XYRO"}
+        gymName={member.gym?.name || "your gym"}
+        memberId={member.memberId}
+      />
     </div>
   );
 }

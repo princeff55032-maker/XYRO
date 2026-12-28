@@ -8,7 +8,6 @@
     "errorPath": "offline.html",
     "allowNavigation": [
       "xyro-murex.vercel.app",
-      "www.akirathrifts.in",
       "*.razorpay.com",
       "checkout.razorpay.com",
       "api.razorpay.com",
@@ -18,7 +17,7 @@
   "plugins": {
     "StatusBar": {
       "overlaysWebView": false,
-      "style": "DARK",
+      "style": "LIGHT",
       "backgroundColor": "#F9F8F6"
     },
     "SplashScreen": {

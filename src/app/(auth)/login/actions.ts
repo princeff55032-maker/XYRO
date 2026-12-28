@@ -117,7 +117,6 @@ export async function requestLoginOtpAction(input: {
 
     return {
       ok: true,
-      email: user.email,
       maskedEmail: maskEmail(user.email),
       loginChallengeToken,
     };
@@ -155,8 +154,8 @@ export async function resendLogin2faOtpAction(input: {
       where: { email },
     });
 
-    if (!user) {
-      return { ok: false, error: "User not found." };
+    if (!user || user.deletedAt || user.status === "SUSPENDED" || user.status === "DEACTIVATED") {
+      return { ok: false, error: "Account is unavailable or deactivated." };
     }
 
     await generateAndSendEmailOtp({

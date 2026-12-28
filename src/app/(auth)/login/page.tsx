@@ -290,9 +290,9 @@ function LoginForm() {
     ) {
       if (session?.user?.role === "SUPER_ADMIN") {
         targetUrl = "/admin";
-      } else if (session?.user?.role === "TRAINER" || activeRole === "TRAINER") {
+      } else if (session?.user?.role === "TRAINER") {
         targetUrl = "/trainer";
-      } else if (session?.user?.role === "CUSTOMER" || activeRole === "MEMBER") {
+      } else if (session?.user?.role === "CUSTOMER") {
         targetUrl = "/member";
       } else {
         targetUrl = "/dashboard";
@@ -643,6 +643,8 @@ function LoginForm() {
                     }}
                     type="text"
                     inputMode="numeric"
+                    autoComplete={idx === 0 ? "one-time-code" : "off"}
+                    aria-label={`Login code digit ${idx + 1} of 6`}
                     maxLength={1}
                     value={digit}
                     onChange={(e) => handleOtpChange(idx, e.target.value)}
@@ -711,7 +713,17 @@ function LoginForm() {
 
             <button
               type="button"
-              onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+              onClick={() => {
+                const safeCallback =
+                  rawCallback &&
+                  rawCallback.startsWith("/") &&
+                  !rawCallback.startsWith("//") &&
+                  !rawCallback.startsWith("/\\") &&
+                  !rawCallback.includes("://")
+                    ? rawCallback
+                    : "/dashboard";
+                signIn("google", { callbackUrl: safeCallback });
+              }}
               className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#E5D9C5] bg-white text-xs font-bold text-[#33281E] shadow-xs hover:border-[#8B5E34] hover:bg-[#FAF9F7] transition cursor-pointer"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24">

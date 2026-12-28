@@ -36,7 +36,7 @@ describe("audit log", () => {
 
   it("prefers the platform client IP header", async () => {
     headerStore.set("x-forwarded-for", "6.6.6.6");
-    headerStore.set("cf-connecting-ip", "198.51.100.4");
+    headerStore.set("x-vercel-forwarded-for", "198.51.100.4");
     await logAuditEvent({
       userId: "user_1",
       action: "TEST",
@@ -64,7 +64,7 @@ describe("audit log", () => {
     expect(metadata.phone).toBe("[REDACTED]");
     expect(metadata.address).toBe("[REDACTED]");
     expect(metadata.gstin).toBe("[REDACTED]");
-    expect(metadata.email).toBe("member@example.test");
+    expect(metadata.email).toBe("[REDACTED]");
   });
 
   it("redacts sensitive keys inside before and after snapshots", async () => {

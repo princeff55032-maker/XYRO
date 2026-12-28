@@ -35,7 +35,7 @@ export default async function ClassesPage() {
         </div>
 
         <PlanUpgradeGate
-          featureName="Group Classes &amp; Timetables"
+          featureName="Group Classes & Timetables"
           requiredTier="Pro"
           requiredPrice="₹3,499/mo"
           description="Empower your facility with automated class timetables, capacity caps, member self-bookings, and waitlist bumps."

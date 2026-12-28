@@ -207,12 +207,17 @@ export async function POST(req: Request) {
     const record = checkInResult.record!;
 
     // 8. Minimized Secure Response (Zero PII leaks)
+    const daysRemaining = Math.max(
+      0,
+      Math.ceil((activeMembership.endDate.getTime() - Date.now()) / 86400000)
+    );
     return NextResponse.json({
       status: "ACCESS_GRANTED" as AccessStatus,
       message: `Welcome, ${member.user.name}! Turnstile access unlocked.`,
       granted: true,
       memberName: member.user.name,
       planName: activeMembership.plan.name,
+      daysRemaining,
       validUntil: activeMembership.endDate.toISOString(),
       checkInTime: record.checkIn.toISOString(),
     });

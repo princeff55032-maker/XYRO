@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { LegacyStorageCleanup } from "@/components/auth/legacy-storage-cleanup";
+import { ToastProvider } from "@/components/ui/toast-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -19,7 +20,7 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://xyro.fitness"),
   title: {
     default: "XYRO — Your Gym. Your Members. One Powerful Platform.",
     template: "%s — XYRO",
@@ -60,6 +61,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -70,8 +72,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="noise min-h-full bg-background font-sans text-foreground">
-        <LegacyStorageCleanup />
-        {children}
+        <ToastProvider>
+          <LegacyStorageCleanup />
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );

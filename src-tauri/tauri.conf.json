@@ -24,7 +24,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self' https://xyro-murex.vercel.app; script-src 'self' 'unsafe-inline' https://xyro-murex.vercel.app https://checkout.razorpay.com https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://xyro-murex.vercel.app https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://xyro-murex.vercel.app https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://accounts.google.com wss://*.supabase.co; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com https://accounts.google.com;"
     }
   },
   "bundle": {

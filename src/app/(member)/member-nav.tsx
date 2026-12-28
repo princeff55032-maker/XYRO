@@ -7,9 +7,11 @@ import { getInitials } from "@/lib/utils";
 export function MemberNav({
   userName,
   gymName,
+  signOutCallbackUrl = "/login?callbackUrl=/member",
 }: {
   userName: string;
   gymName?: string;
+  signOutCallbackUrl?: string;
 }) {
   return (
     <div className="flex items-center gap-3">
@@ -24,7 +26,7 @@ export function MemberNav({
 
       <button
         type="button"
-        onClick={() => signOut({ callbackUrl: "/login?callbackUrl=/member" })}
+        onClick={() => signOut({ callbackUrl: signOutCallbackUrl })}
         className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5D9C5] bg-white text-[#6B5B4D] transition hover:bg-red-50 hover:text-red-700 hover:border-red-200 cursor-pointer"
         title="Sign Out"
         aria-label="Sign Out"

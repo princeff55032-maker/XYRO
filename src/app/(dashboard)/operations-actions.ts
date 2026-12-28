@@ -7,6 +7,7 @@ import { requireWorkspaceAuth } from "@/lib/tenant";
 import { requirePermission } from "@/lib/permissions";
 import { logAuditEvent } from "@/lib/audit";
 import { roundMoney } from "@/lib/money";
+import { encryptSecret } from "@/lib/secret-box";
 
 export type OpActionResult<T = unknown> = {
   ok: boolean;
@@ -337,7 +338,9 @@ export async function saveWhatsAppSettingsAction(input: {
       select: { id: true, apiKey: true },
     });
 
-    const resolvedApiKey = parsed.data.apiKey?.trim() || existing?.apiKey || null;
+    const rawNewApiKey = parsed.data.apiKey?.trim();
+    const encryptedNewApiKey = rawNewApiKey ? encryptSecret(rawNewApiKey) : null;
+    const resolvedApiKey = encryptedNewApiKey || existing?.apiKey || null;
     if (parsed.data.isActive && (!resolvedApiKey || !parsed.data.phoneNumberId)) {
       return {
         ok: false,
@@ -360,7 +363,7 @@ export async function saveWhatsAppSettingsAction(input: {
           provider: parsed.data.provider,
           phoneNumberId: parsed.data.phoneNumberId || null,
           businessId: parsed.data.businessId || null,
-          ...(parsed.data.apiKey?.trim() ? { apiKey: parsed.data.apiKey.trim() } : {}),
+          ...(encryptedNewApiKey ? { apiKey: encryptedNewApiKey } : {}),
           isActive: parsed.data.isActive,
         },
       }),
@@ -439,7 +442,7 @@ export async function createSupportTicketAction(input: {
 
     revalidatePath("/support");
     revalidatePath("/admin");
-    return { ok: true };
+    return { ok: true, data: { id: ticket.id } };
   } catch (e) {
     return { ok: false, error: errMessage(e) };
   }

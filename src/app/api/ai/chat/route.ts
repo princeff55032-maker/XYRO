@@ -1,18 +1,35 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { homeForRole } from "@/lib/route-guard";
 import { generateAssistantResponse, type UserContext } from "@/lib/ai-assistant";
 import { getClientIp, checkRateLimit } from "@/lib/ratelimit";
 
 export async function POST(req: Request) {
   try {
-    // 1. Sliding-Window Rate Limit: 20 AI prompts per minute per IP
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { error: "Unauthorized: Please sign in to use the assistant." },
+        { status: 401 }
+      );
+    }
+
+    const fallbackUrl = homeForRole(session.user.role);
+    const fallbackLabel =
+      session.user.role === "CUSTOMER"
+        ? "Member Portal"
+        : session.user.role === "TRAINER"
+          ? "Trainer Portal"
+          : "Browse Dashboard";
+
+    // 1. Sliding-Window Rate Limit: 20 AI prompts per minute per authenticated user + IP
     const ip = await getClientIp();
-    const rl = await checkRateLimit(`ai-chat:${ip}`, 20, 60);
+    const rl = await checkRateLimit(`ai-chat:${session.user.id}:${ip}`, 20, 60);
     if (!rl.success) {
       return NextResponse.json(
         {
           reply: "You've sent several queries in a short time. Please wait a moment before asking another question.",
-          actions: [{ label: "Browse Dashboard", url: "/dashboard" }],
+          actions: [{ label: fallbackLabel, url: fallbackUrl }],
         },
         {
           status: 429,
@@ -34,21 +51,12 @@ export async function POST(req: Request) {
     // Input length capping to prevent prompt injection / payload bloat
     const sanitizedMessage = message.trim().slice(0, 1000);
 
-    // Optional user session context (safely isolated)
-    let context: UserContext = { path: typeof path === "string" ? path.slice(0, 200) : undefined };
-    try {
-      const session = await auth();
-      if (session?.user) {
-        context = {
-          userName: session.user.name || undefined,
-          userRole: session.user.role || undefined,
-          gymCode: session.user.gymCode || undefined,
-          path: typeof path === "string" ? path.slice(0, 200) : undefined,
-        };
-      }
-    } catch {
-      // Ignore session errors for public/visitor requests
-    }
+    const context: UserContext = {
+      userName: session.user.name || undefined,
+      userRole: session.user.role || undefined,
+      gymCode: session.user.gymCode || undefined,
+      path: typeof path === "string" ? path.slice(0, 200) : undefined,
+    };
 
     const response = await generateAssistantResponse(sanitizedMessage, context);
 
@@ -61,8 +69,8 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         reply:
-          "I experienced a momentary glitch processing your request. Please ask your question again or explore your dashboard menu.",
-        actions: [{ label: "Go to Dashboard", url: "/dashboard" }],
+          "I experienced a momentary glitch processing your request. Please ask your question again.",
+        actions: [],
       },
       { status: 200 }
     );

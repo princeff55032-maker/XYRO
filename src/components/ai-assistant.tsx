@@ -20,13 +20,25 @@ interface Message {
   timestamp: Date;
 }
 
-const QUICK_PROMPTS = [
-  { label: "🚀 Register Gym", query: "How do I register and setup a new gym on XYRO?" },
+const ADMIN_QUICK_PROMPTS = [
   { label: "🏋️ Add New Member", query: "How do I register a new member and generate their ID?" },
   { label: "💳 Membership Packages", query: "How can I configure membership plans and pricing?" },
   { label: "📱 QR Attendance", query: "How does the digital QR attendance check-in work?" },
   { label: "🏃 Assign Trainers", query: "How do I add trainers and assign clients to them?" },
   { label: "🥗 Workouts & Diets", query: "How do I create custom workout and diet plans for members?" },
+];
+
+const MEMBER_QUICK_PROMPTS = [
+  { label: "📱 Use QR Pass", query: "How do I check in at the gym using my digital QR pass?" },
+  { label: "🏋️ Workout Plan", query: "Where can I see my assigned workout plan and track sets?" },
+  { label: "📈 Progress Tracker", query: "How do I log my body weight and fitness progress?" },
+  { label: "💳 Renew Membership", query: "How do I renew my gym membership online?" },
+];
+
+const TRAINER_QUICK_PROMPTS = [
+  { label: "🥗 Diet & Workout Plans", query: "How do I assign workout and diet plans to my athletes?" },
+  { label: "👥 My Athletes", query: "How can I view progress and attendance for my assigned members?" },
+  { label: "📅 Class Schedule", query: "How are group classes organized for coaches?" },
 ];
 
 
@@ -120,6 +132,34 @@ function renderInlineFormatting(str: string) {
 
 export function AiAssistant() {
   const pathname = usePathname();
+  const isMemberPortal = pathname?.startsWith("/member");
+  const isTrainerPortal = pathname?.startsWith("/trainer");
+
+  const quickPrompts = isMemberPortal
+    ? MEMBER_QUICK_PROMPTS
+    : isTrainerPortal
+      ? TRAINER_QUICK_PROMPTS
+      : ADMIN_QUICK_PROMPTS;
+
+  const defaultActions = isMemberPortal
+    ? [
+        { label: "QR Pass", url: "/member#qr-pass" },
+        { label: "Workouts", url: "/member#workout-plan" },
+      ]
+    : isTrainerPortal
+      ? [{ label: "Trainer Portal", url: "/trainer" }]
+      : [
+          { label: "Gym Dashboard", url: "/dashboard" },
+          { label: "Members Directory", url: "/members" },
+          { label: "Pricing & Plans", url: "/plans" },
+        ];
+
+  const fallbackHome = isMemberPortal
+    ? { label: "Member Portal", url: "/member" }
+    : isTrainerPortal
+      ? { label: "Trainer Portal", url: "/trainer" }
+      : { label: "Go to Dashboard", url: "/dashboard" };
+
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -127,23 +167,26 @@ export function AiAssistant() {
     {
       id: "welcome",
       sender: "bot",
-      text: `### 🤖 Welcome to Help & Support
+      text: isMemberPortal
+        ? `### 👋 Welcome to Help & Support
+
+I'm your **XYRO Member Assistant**. Ask me about your QR pass, workout plan, progress logs, or renewing your membership.`
+        : isTrainerPortal
+          ? `### 👋 Welcome to Help & Support
+
+I'm your **XYRO Coach Assistant**. Ask me about building workout & diet plans or managing your assigned athletes.`
+          : `### 🤖 Welcome to Help & Support
 
 I'm your **XYRO Platform Assistant**. How can I help you today?
 
 Ask me anything about:
-- 🚀 **Registering & Setting Up Your Gym**
 - 🏋️ **Gym Members & Athlete Onboarding**
 - 💳 **Membership Packages & Billing**
 - 📱 **QR Code Attendance & Digital Passes**
 - 🥗 **Workout Routines & Nutrition Charts**
 
 Feel free to choose a quick topic or type your question below.`,
-      actions: [
-        { label: "Gym Dashboard", url: "/dashboard" },
-        { label: "Members Directory", url: "/members" },
-        { label: "Pricing & Plans", url: "/plans" },
-      ],
+      actions: defaultActions,
       timestamp: new Date(),
     },
   ]);
@@ -195,8 +238,8 @@ Feel free to choose a quick topic or type your question below.`,
         {
           id: `bot-${Date.now()}`,
           sender: "bot",
-          text: "I'm having trouble connecting to the knowledge service. Please try again in a moment or visit [/dashboard](/dashboard).",
-          actions: [{ label: "Go to Dashboard", url: "/dashboard" }],
+          text: `I'm having trouble connecting to the knowledge service. Please try again in a moment or return to [${fallbackHome.label}](${fallbackHome.url}).`,
+          actions: [fallbackHome],
           timestamp: new Date(),
         },
       ]);
@@ -213,11 +256,7 @@ Feel free to choose a quick topic or type your question below.`,
         text: `### 🤖 Conversation Reset
 
 What topic would you like to explore? Choose a suggestion below or type your question.`,
-        actions: [
-          { label: "Gym Dashboard", url: "/dashboard" },
-          { label: "Members Directory", url: "/members" },
-          { label: "Membership Plans", url: "/plans" },
-        ],
+        actions: defaultActions,
         timestamp: new Date(),
       },
     ]);
@@ -284,7 +323,7 @@ What topic would you like to explore? Choose a suggestion below or type your que
 
           {/* Quick Prompt Chips */}
           <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E5D9C5] bg-[#FAF9F7] px-4 py-2.5 scrollbar-none">
-            {QUICK_PROMPTS.map((p, i) => (
+            {quickPrompts.map((p, i) => (
               <button
                 key={i}
                 onClick={() => handleSend(p.query)}

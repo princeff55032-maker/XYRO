@@ -1,9 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Download } from "lucide-react";
+import { ArrowRight, ShieldCheck, Download, Smartphone } from "lucide-react";
 
 const WINDOWS_DOWNLOAD_URL =
   process.env.NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL ||
   "https://github.com/princeff55032-maker/XYRO/releases/latest";
+
+const ANDROID_DOWNLOAD_URL =
+  process.env.NEXT_PUBLIC_ANDROID_DOWNLOAD_URL ||
+  "https://github.com/princeff55032-maker/XYRO/actions/workflows/build-android.yml";
 
 export function CTA() {
   return (
@@ -41,6 +45,15 @@ export function CTA() {
             >
               <Download className="h-4 w-4" />
               <span>Windows App (.exe)</span>
+            </a>
+            <a
+              href={ANDROID_DOWNLOAD_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-ghost inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-xs font-semibold uppercase tracking-wider text-[#33281E] transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+            >
+              <Smartphone className="h-4 w-4" />
+              <span>Member App (.apk)</span>
             </a>
           </div>
 

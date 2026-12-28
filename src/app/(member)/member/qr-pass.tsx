@@ -82,7 +82,9 @@ export function MemberQrPass({
     }, 30000);
 
     const countdownTimer = setInterval(() => {
-      setSecondsRemaining((prev) => (prev > 1 ? prev - 1 : 30));
+      if (document.visibilityState === "visible") {
+        setSecondsRemaining((prev) => (prev > 1 ? prev - 1 : 30));
+      }
     }, 1000);
 
     const onVisibilityChange = () => {
@@ -99,6 +101,28 @@ export function MemberQrPass({
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [fetchSignedPass]);
+
+  // Keep phone screen awake while full-screen Gate Mode is open
+  useEffect(() => {
+    if (!gateModeOpen) return;
+    let wakeLock: { release?: () => Promise<void> } | null = null;
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
+    };
+    if (nav.wakeLock) {
+      nav.wakeLock
+        .request("screen")
+        .then((sentinel) => {
+          wakeLock = sentinel;
+        })
+        .catch(() => {
+          // Ignore unsupported or denied wake lock requests
+        });
+    }
+    return () => {
+      void wakeLock?.release?.().catch(() => {});
+    };
+  }, [gateModeOpen]);
 
   const progressPct = Math.max(0, Math.min(100, (secondsRemaining / 30) * 100));
 

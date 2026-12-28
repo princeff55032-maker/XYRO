@@ -11,8 +11,8 @@ export async function generateMetadata({
 }) {
   const { gymCode } = await params;
   const code = (gymCode || "").toUpperCase();
-  const gym = await prisma.gym.findUnique({
-    where: { gymCode: code },
+  const gym = await prisma.gym.findFirst({
+    where: { gymCode: code, deletedAt: null, status: "ACTIVE" },
     select: { name: true },
   });
 
@@ -25,13 +25,20 @@ export async function generateMetadata({
 
 export default async function PublicTrialPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ gymCode: string }>;
+  searchParams: Promise<{ ref?: string }>;
 }) {
   const { gymCode } = await params;
+  const { ref } = await searchParams;
+  const referredBy =
+    typeof ref === "string"
+      ? ref.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || undefined
+      : undefined;
   const code = (gymCode || "").toUpperCase();
-  const gym = await prisma.gym.findUnique({
-    where: { gymCode: code },
+  const gym = await prisma.gym.findFirst({
+    where: { gymCode: code, deletedAt: null, status: "ACTIVE" },
     select: {
       id: true,
       name: true,
@@ -117,6 +124,7 @@ export default async function PublicTrialPage({
               gymCode={gym.gymCode}
               gymName={gym.name}
               gymAddress={gym.address}
+              referredBy={referredBy}
             />
           </div>
         </div>

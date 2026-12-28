@@ -154,6 +154,15 @@ export async function addMemberAction(input: {
       if (!plan) return { ok: false, error: "Selected plan not found in this workspace" };
     }
 
+    // Verify the assigned trainer belongs to this gym (tenant isolation)
+    if (data.trainerId) {
+      const trainer = await prisma.trainer.findFirst({
+        where: { id: data.trainerId, gymId: gym.id, deletedAt: null },
+        select: { id: true },
+      });
+      if (!trainer) return { ok: false, error: "Selected trainer not found in this workspace" };
+    }
+
     const emailTaken = await prisma.user.findUnique({ where: { email: data.email } });
     if (emailTaken) return { ok: false, error: "A user with this email already exists" };
 
@@ -379,6 +388,14 @@ export async function updateMemberDetailsAction(input: {
     });
     if (!member) return { ok: false, error: "Member not found" };
 
+    if (input.trainerId) {
+      const trainer = await prisma.trainer.findFirst({
+        where: { id: input.trainerId, gymId: ctx.gym.id, deletedAt: null },
+        select: { id: true },
+      });
+      if (!trainer) return { ok: false, error: "Selected trainer not found in this workspace" };
+    }
+
     await prisma.$transaction(async (tx) => {
       // Update User details if provided
       if (input.name || input.email || input.phone) {
@@ -453,6 +470,15 @@ export async function importGymDataAction(
     requirePermission(ctx, "members.create");
     const { gym } = ctx;
     const { config: planConfig } = await getGymSubscription(gym.id);
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return { ok: false, error: "No rows provided for import." };
+    }
+    if (rows.length > 500) {
+      return { ok: false, error: "CSV import is limited to 500 rows per batch." };
+    }
+    const ALLOWED_IMPORT_PAYMENT_STATUSES = new Set(["PAID", "PENDING", "FAILED", "REFUNDED"]);
+    const ALLOWED_GENDERS = new Set(["MALE", "FEMALE", "OTHER"]);
+
     let currentMemberCount = await prisma.member.count({ where: { gymId: gym.id, deletedAt: null } });
     let nextSequence = await nextMemberSequence(gym.id, gym.gymCode);
 
@@ -486,7 +512,7 @@ export async function importGymDataAction(
       }
 
       const cleanPhone = row.phone.trim();
-      const cleanEmail = row.email?.trim() || `${cleanPhone.replace(/[^0-9]/g, "")}@xyro.local`;
+      const cleanEmail = (row.email?.trim() || `${cleanPhone.replace(/[^0-9]/g, "")}@xyro.local`).toLowerCase();
 
       // Check if user already exists
       const existingUser = await prisma.user.findFirst({
@@ -496,6 +522,16 @@ export async function importGymDataAction(
       });
 
       if (existingUser) {
+        // Security: never attach an existing owner/staff/super-admin account as a gym member.
+        if (existingUser.role !== "CUSTOMER") {
+          errors.push({
+            row: rowIndex,
+            name: row.name,
+            phone: row.phone,
+            error: "This email or phone belongs to a non-member account and cannot be imported.",
+          });
+          continue;
+        }
         // Check if already in this gym
         const existingMember = await prisma.member.findFirst({
           where: { userId: existingUser.id, gymId: gym.id },
@@ -512,6 +548,10 @@ export async function importGymDataAction(
         const memberId = allocated.memberId;
         const passwordHash = await bcrypt.hash(generateRandomPassword(), 10);
         let newUserId: string | null = null;
+        const rawGender = row.gender?.trim().toUpperCase();
+        const safeGender = rawGender && ALLOWED_GENDERS.has(rawGender)
+          ? (rawGender as "MALE" | "FEMALE" | "OTHER")
+          : undefined;
 
         await prisma.$transaction(async (tx) => {
           let user = existingUser;
@@ -536,7 +576,7 @@ export async function importGymDataAction(
               gymId: gym.id,
               userId: user.id,
               address: row.address?.trim() || null,
-              gender: (row.gender?.toUpperCase() as "MALE" | "FEMALE" | "OTHER") || undefined,
+              gender: safeGender,
               isActive: true,
             },
           });
@@ -552,7 +592,8 @@ export async function importGymDataAction(
             });
 
             if (!plan) {
-              const priceNum = Number(row.amount) || 2499;
+              const parsedPrice = Number(row.amount);
+              const priceNum = Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : 2499;
               plan = await tx.membershipPlan.create({
                 data: {
                   gymId: gym.id,
@@ -564,8 +605,12 @@ export async function importGymDataAction(
               });
             }
 
-            const start = row.startDate ? new Date(row.startDate) : new Date();
-            const end = row.expiryDate ? new Date(row.expiryDate) : new Date(start.getTime() + plan.durationDays * 86400000);
+            const parsedStart = row.startDate ? new Date(row.startDate) : new Date();
+            const start = Number.isNaN(parsedStart.getTime()) ? new Date() : parsedStart;
+            const parsedEnd = row.expiryDate ? new Date(row.expiryDate) : null;
+            const end = parsedEnd && !Number.isNaN(parsedEnd.getTime())
+              ? parsedEnd
+              : new Date(start.getTime() + plan.durationDays * 86400000);
             const now = new Date();
 
             const membership = await tx.membership.create({
@@ -582,7 +627,10 @@ export async function importGymDataAction(
             });
 
             if (row.amount !== undefined) {
-              const amountNum = Number(row.amount) || Number(plan.price);
+              const parsedAmt = Number(row.amount);
+              const amountNum = Number.isFinite(parsedAmt) && parsedAmt >= 0 ? parsedAmt : Number(plan.price);
+              const rawStatus = row.paymentStatus?.trim().toUpperCase() || "PAID";
+              const safeStatus = ALLOWED_IMPORT_PAYMENT_STATUSES.has(rawStatus) ? rawStatus : "PAID";
               await tx.payment.create({
                 data: {
                   gymId: gym.id,
@@ -592,7 +640,7 @@ export async function importGymDataAction(
                   tax: 0,
                   discount: 0,
                   totalAmount: amountNum,
-                  status: (row.paymentStatus?.toUpperCase() as never) || "PAID",
+                  status: safeStatus as never,
                   method: "CASH",
                   paidAt: start,
                   notes: `Imported via Migration CSV — ${plan.name}`,
@@ -672,6 +720,14 @@ export async function assignPlanToMemberAction(input: {
     });
     if (!plan) return { ok: false, error: "Membership plan not found or inactive" };
 
+    const selectedMethod = input.paymentMethod || "CASH";
+    if (!isManualPaymentMethod(selectedMethod)) {
+      return {
+        ok: false,
+        error: "Online payments are recorded only by the payment provider.",
+      };
+    }
+
     const {
       base: basePrice,
       discount: discountAmount,
@@ -716,7 +772,7 @@ export async function assignPlanToMemberAction(input: {
           discount: discountAmount,
           totalAmount: totalAmount,
           status: "PAID",
-          method: (input.paymentMethod as never) || "CASH",
+          method: selectedMethod as never,
           paidAt: new Date(),
           notes:
             input.notes ||
@@ -1057,11 +1113,23 @@ export async function updatePaymentAction(input: {
     });
     if (!payment) return { ok: false, error: "Payment record not found" };
 
+    if (payment.method === "ONLINE" && input.method !== "ONLINE") {
+      return {
+        ok: false,
+        error: "The payment method of an online transaction cannot be changed.",
+      };
+    }
+
     if (!isManualPaymentMethod(input.method)) {
       return {
         ok: false,
         error: "Online payments are recorded only by the payment provider.",
       };
+    }
+
+    const ALLOWED_PAYMENT_STATUSES = new Set(["PAID", "PENDING", "FAILED", "REFUNDED"]);
+    if (!ALLOWED_PAYMENT_STATUSES.has(input.status)) {
+      return { ok: false, error: "Invalid payment status." };
     }
 
     if (!canStaffChangePaymentStatus(payment.method, payment.status, input.status)) {
@@ -1072,19 +1140,33 @@ export async function updatePaymentAction(input: {
     }
 
     const amountNum = Number(input.amount);
-    if (isNaN(amountNum) || amountNum < 0) {
+    if (!Number.isFinite(amountNum) || amountNum < 0 || amountNum > 10_000_000) {
       return { ok: false, error: "Please enter a valid payment amount" };
     }
+
+    let nextPaidAt = payment.paidAt;
+    if (input.paidAt) {
+      const parsedDate = new Date(input.paidAt);
+      if (Number.isNaN(parsedDate.getTime())) {
+        return { ok: false, error: "Please enter a valid payment date" };
+      }
+      nextPaidAt = parsedDate;
+    }
+
+    const preservedTotal = Math.max(
+      0,
+      amountNum + Number(payment.tax || 0) - Number(payment.discount || 0)
+    );
 
     await prisma.payment.update({
       where: { id: payment.id },
       data: {
         amount: amountNum,
-        totalAmount: amountNum,
+        totalAmount: preservedTotal,
         method: input.method as never,
         status: input.status as never,
         notes: input.notes ?? null,
-        paidAt: input.paidAt ? new Date(input.paidAt) : payment.paidAt,
+        paidAt: nextPaidAt,
       },
     });
 
@@ -1118,6 +1200,13 @@ export async function voidPaymentAction(input: {
       where: { id: input.paymentId, gymId: ctx.gym.id },
     });
     if (!payment) return { ok: false, error: "Payment record not found" };
+
+    if (payment.method === "ONLINE") {
+      return {
+        ok: false,
+        error: "Online payments cannot be voided manually. Handle refunds via your payment provider.",
+      };
+    }
 
     const before = { status: payment.status, amount: payment.totalAmount };
 
@@ -1161,6 +1250,13 @@ export async function refundPaymentAction(input: {
       where: { id: input.paymentId, gymId: ctx.gym.id },
     });
     if (!payment) return { ok: false, error: "Payment record not found" };
+
+    if (payment.method === "ONLINE") {
+      return {
+        ok: false,
+        error: "Online payments must be refunded through your payment provider dashboard until automated refunds are enabled.",
+      };
+    }
 
     const before = { status: payment.status, amount: payment.totalAmount };
 
@@ -1261,6 +1357,40 @@ export async function sendPaymentInvoiceEmailAction(
 /* ------------------------------------------------------------------ */
 /* Attendance                                                          */
 /* ------------------------------------------------------------------ */
+
+export async function checkOutMemberAction(attendanceId: string): Promise<ActionResult> {
+  try {
+    const ctx = await requireWorkspaceAuth(
+      ["GYM_OWNER", "GYM_ADMIN", "TRAINER", "RECEPTIONIST", "SUPER_ADMIN"],
+      { requireEmailVerified: true }
+    );
+    requirePermission(ctx, "access_control.manage");
+
+    const record = await prisma.attendance.findFirst({
+      where: { id: attendanceId, gymId: ctx.gym.id },
+      select: { id: true, checkOut: true },
+    });
+    if (!record) return { ok: false, error: "Attendance record not found" };
+    if (record.checkOut) return { ok: true };
+
+    await prisma.attendance.update({
+      where: { id: record.id },
+      data: { checkOut: new Date() },
+    });
+
+    await logAuditEvent({
+      userId: ctx.user.id,
+      gymId: ctx.gym.id,
+      action: "ATTENDANCE_CHECKOUT",
+      resource: "attendance",
+      resourceId: record.id,
+    });
+
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: message(e) };
+  }
+}
 
 export async function recordAttendanceAction(input: {
   memberId: string;
@@ -1503,6 +1633,14 @@ export async function assignMemberToTrainerAction(input: {
     });
     if (!member) return { ok: false, error: "Member not found in this workspace" };
 
+    if (input.trainerId) {
+      const trainer = await prisma.trainer.findFirst({
+        where: { id: input.trainerId, gymId: ctx.gym.id, deletedAt: null },
+        select: { id: true },
+      });
+      if (!trainer) return { ok: false, error: "Trainer not found in this workspace" };
+    }
+
     await prisma.member.update({
       where: { id: member.id },
       data: { trainerId: input.trainerId ?? null },
@@ -1530,26 +1668,28 @@ export async function assignMultipleMembersToTrainerAction(input: {
     });
     if (!trainer) return { ok: false, error: "Trainer not found in this workspace" };
 
-    // 1. Unassign members who were previously assigned to this trainer but not in memberIds
-    await prisma.member.updateMany({
-      where: {
-        gymId: ctx.gym.id,
-        trainerId: trainer.id,
-        id: { notIn: input.memberIds },
-      },
-      data: { trainerId: null },
-    });
-
-    // 2. Assign the selected members to this trainer
-    if (input.memberIds.length > 0) {
-      await prisma.member.updateMany({
+    await prisma.$transaction(async (tx) => {
+      // 1. Unassign members who were previously assigned to this trainer but not in memberIds
+      await tx.member.updateMany({
         where: {
           gymId: ctx.gym.id,
-          id: { in: input.memberIds },
+          trainerId: trainer.id,
+          id: { notIn: input.memberIds },
         },
-        data: { trainerId: trainer.id },
+        data: { trainerId: null },
       });
-    }
+
+      // 2. Assign the selected members to this trainer
+      if (input.memberIds.length > 0) {
+        await tx.member.updateMany({
+          where: {
+            gymId: ctx.gym.id,
+            id: { in: input.memberIds },
+          },
+          data: { trainerId: trainer.id },
+        });
+      }
+    });
 
     await logAuditEvent({
       userId: ctx.user.id,
@@ -1810,14 +1950,41 @@ export async function updateGymPreferencesAction(input: {
     );
     requirePermission(ctx, "settings.manage");
 
+    const { z } = await import("zod");
+    const prefsSchema = z
+      .object({
+        timezone: z.string().trim().min(1).max(64).optional(),
+        currency: z.string().trim().min(1).max(10).optional(),
+        currencySymbol: z.string().trim().min(1).max(6).optional(),
+        dateFormat: z.string().trim().min(1).max(32).optional(),
+        openingTime: z.string().trim().min(1).max(16).optional(),
+        closingTime: z.string().trim().min(1).max(16).optional(),
+        workingDays: z.array(z.string().trim().min(1).max(16)).max(7).optional(),
+        enableQrCheckin: z.boolean().optional(),
+        enableEmail: z.boolean().optional(),
+        enableSms: z.boolean().optional(),
+        expiryReminder30Days: z.boolean().optional(),
+        expiryReminder15Days: z.boolean().optional(),
+        expiryReminder7Days: z.boolean().optional(),
+        expiryReminder3Days: z.boolean().optional(),
+        expiryReminder1Day: z.boolean().optional(),
+        autoSuspendOnExpiry: z.boolean().optional(),
+      })
+      .strict();
+
+    const parsed = prefsSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message || "Invalid preferences payload" };
+    }
+
     await prisma.gymSettings.upsert({
       where: { gymId: ctx.gym.id },
       create: {
         gymId: ctx.gym.id,
-        ...input,
+        ...parsed.data,
       },
       update: {
-        ...input,
+        ...parsed.data,
       },
     });
 
@@ -1858,6 +2025,14 @@ export async function addClassAction(input: {
 
     if (!input.name || !input.dayOfWeek || !input.startTime || !input.endTime) {
       return { ok: false, error: "Class name, day, start, and end times are required." };
+    }
+
+    if (input.trainerId) {
+      const trainer = await prisma.trainer.findFirst({
+        where: { id: input.trainerId, gymId: ctx.gym.id, deletedAt: null },
+        select: { id: true },
+      });
+      if (!trainer) return { ok: false, error: "Selected trainer not found in this workspace." };
     }
 
     await prisma.gymClass.create({
@@ -1939,11 +2114,14 @@ export async function createLeadAction(input: {
       }
 
       const gym = await prisma.gym.findFirst({
-        where: { gymCode: input.gymCode.trim().toUpperCase(), deletedAt: null },
+        where: { gymCode: input.gymCode.trim().toUpperCase(), deletedAt: null, status: "ACTIVE" },
         select: { id: true },
       });
       if (!gym) return { ok: false, error: "This gym could not be found." };
       gymId = gym.id;
+      if (input.source === "REFERRAL") {
+        source = "REFERRAL";
+      }
     } else {
       const ctx = await requireWorkspaceAuth(
         ["GYM_OWNER", "GYM_ADMIN", "RECEPTIONIST", "SUPER_ADMIN"],

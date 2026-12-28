@@ -184,6 +184,9 @@ export function KioskClient({ initialDevices }: { initialDevices: AccessDeviceRe
   };
 
   const handleRotate = (id: string) => {
+    if (!window.confirm("Rotate this device API key? The old key will stop working immediately.")) {
+      return;
+    }
     setDeviceError(null);
     setNewApiKey(null);
     startTransition(async () => {
@@ -198,6 +201,9 @@ export function KioskClient({ initialDevices }: { initialDevices: AccessDeviceRe
   };
 
   const handleRevoke = (id: string) => {
+    if (!window.confirm("Revoke this device? Turnstile/kiosk requests using its key will be denied.")) {
+      return;
+    }
     setDeviceError(null);
     startTransition(async () => {
       const res = await revokeAccessDeviceAction(id);
@@ -335,12 +341,19 @@ export function KioskClient({ initialDevices }: { initialDevices: AccessDeviceRe
       <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5D9C5] pb-4">
           <div>
-            <h2 className="font-display text-base font-bold text-[#33281E] flex items-center gap-2">
+            <h2 className="font-display text-base font-bold text-[#33281E] flex items-center gap-2 flex-wrap">
               <KeyRound className="h-4 w-4 text-[#8B5E34]" />
-              Hardware Access Devices (`/api/access/verify`)
+              <span>Hardware Access Devices</span>
+              <code className="rounded bg-[#F3EFEA] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#8B5E34]">
+                /api/access/verify
+              </code>
             </h2>
-            <p className="text-xs text-[#6B5B4D]">
-              Provision API keys (`x-device-key`) for physical turnstiles, RFID readers, and dedicated reception scanners.
+            <p className="text-xs text-[#6B5B4D] mt-0.5">
+              Provision API keys (
+              <code className="rounded bg-[#F3EFEA] px-1 py-0.5 font-mono text-[11px] text-[#33281E]">
+                x-device-key
+              </code>
+              ) for physical turnstiles, RFID readers, and dedicated reception scanners.
             </p>
           </div>
           <form onSubmit={handleCreateDevice} className="flex gap-2">

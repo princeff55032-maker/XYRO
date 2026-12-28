@@ -200,6 +200,12 @@ export async function renewMemberPlanOnlineAction(params?: {
     let paymentId: string;
     let transactionId: string;
     let membershipId: string | null = null;
+    const reusedExistingOrder = Boolean(
+      canReusePending &&
+        existingPending &&
+        existingPending.transactionId &&
+        existingPending.transactionId.startsWith("order_")
+    );
 
     if (canReusePending && existingPending) {
       paymentId = existingPending.id;
@@ -267,67 +273,76 @@ export async function renewMemberPlanOnlineAction(params?: {
       membershipId = pending.membershipId;
     }
 
-    await prisma.notification.create({
-      data: {
-        gymId: member.gymId,
-        userId: member.userId,
-        type: "PAYMENT_REMINDER",
-        title: "Renewal payment pending",
-        message: `Your request to renew ${plan.name} (₹${Number(plan.price).toLocaleString("en-IN")}) is recorded. Your plan stays the same until the gym confirms the payment.`,
-      },
-    });
+    let orderId = transactionId;
+    let orderAmount = Math.round(Number(plan.price) * 100);
+    let orderCurrency = "INR";
 
-    const { logAuditEvent } = await import("@/lib/audit");
-    await logAuditEvent({
-      userId: member.userId,
-      gymId: member.gymId,
-      action: "MEMBERSHIP_RENEWAL_REQUESTED",
-      resource: "payment",
-      resourceId: paymentId,
-      metadata: {
-        planName: plan.name,
-        amount: plan.price,
-        transactionId,
-        status: "PENDING",
-      },
-    });
-
-    // Open a real checkout for this payment. The amount and the order id come
-    // from the server only; the browser never decides what to charge.
-    const order = await createRazorpayOrder({
-      amountInRupees: Number(plan.price),
-      receipt: paymentId,
-      notes: { paymentId, planId: plan.id, memberId: member.id },
-    });
-
-    if (!order.ok) {
-      // No provider order means no way to pay. Close the request so it does
-      // not sit in the staff queue as if money were coming.
-      await prisma.$transaction(async (tx) => {
-        await tx.payment.updateMany({
-          where: { id: paymentId, status: "PENDING" },
-          data: {
-            status: "FAILED",
-            notes: "The payment provider did not create an order. No charge was made.",
-          },
-        });
-
-        if (membershipId) {
-          await tx.membership.updateMany({
-            where: { id: membershipId, status: "PENDING" },
-            data: { status: "CANCELLED" },
-          });
-        }
+    if (!reusedExistingOrder) {
+      await prisma.notification.create({
+        data: {
+          gymId: member.gymId,
+          userId: member.userId,
+          type: "PAYMENT_REMINDER",
+          title: "Renewal payment pending",
+          message: `Your request to renew ${plan.name} (₹${Number(plan.price).toLocaleString("en-IN")}) is recorded. Your plan stays the same until the gym confirms the payment.`,
+        },
       });
 
-      return { ok: false as const, error: order.error };
-    }
+      const { logAuditEvent } = await import("@/lib/audit");
+      await logAuditEvent({
+        userId: member.userId,
+        gymId: member.gymId,
+        action: "MEMBERSHIP_RENEWAL_REQUESTED",
+        resource: "payment",
+        resourceId: paymentId,
+        metadata: {
+          planName: plan.name,
+          amount: plan.price,
+          transactionId,
+          status: "PENDING",
+        },
+      });
 
-    await prisma.payment.update({
-      where: { id: paymentId },
-      data: { transactionId: order.order.id },
-    });
-    transactionId = order.order.id;
+      // Open a real checkout for this payment. The amount and the order id come
+      // from the server only; the browser never decides what to charge.
+      const order = await createRazorpayOrder({
+        amountInRupees: Number(plan.price),
+        receipt: paymentId,
+        notes: { paymentId, planId: plan.id, memberId: member.id },
+      });
+
+      if (!order.ok) {
+        // No provider order means no way to pay. Close the request so it does
+        // not sit in the staff queue as if money were coming.
+        await prisma.$transaction(async (tx) => {
+          await tx.payment.updateMany({
+            where: { id: paymentId, status: "PENDING" },
+            data: {
+              status: "FAILED",
+              notes: "The payment provider did not create an order. No charge was made.",
+            },
+          });
+
+          if (membershipId) {
+            await tx.membership.updateMany({
+              where: { id: membershipId, status: "PENDING" },
+              data: { status: "CANCELLED" },
+            });
+          }
+        });
+
+        return { ok: false as const, error: order.error };
+      }
+
+      await prisma.payment.update({
+        where: { id: paymentId },
+        data: { transactionId: order.order.id },
+      });
+      transactionId = order.order.id;
+      orderId = order.order.id;
+      orderAmount = order.order.amount;
+      orderCurrency = order.order.currency;
+    }
 
     const gym = await prisma.gym.findUnique({
       where: { id: member.gymId },
@@ -336,9 +351,9 @@ export async function renewMemberPlanOnlineAction(params?: {
 
     const checkout: RazorpayCheckout = {
       keyId: getRazorpayKeyId() as string,
-      orderId: order.order.id,
-      amount: order.order.amount,
-      currency: order.order.currency,
+      orderId,
+      amount: orderAmount,
+      currency: orderCurrency,
       gymName: gym?.name || "XYRO Gym",
       description: `Renewal — ${plan.name}`,
     };

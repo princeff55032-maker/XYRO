@@ -174,6 +174,11 @@ export function TrainerPlansClient({
   const [workoutName, setWorkoutName] = useState("");
   const [workoutDesc, setWorkoutDesc] = useState("");
   const [workoutExercises, setWorkoutExercises] = useState("");
+  const [exDraftDay, setExDraftDay] = useState("MON");
+  const [exDraftName, setExDraftName] = useState("");
+  const [exDraftSets, setExDraftSets] = useState("4");
+  const [exDraftReps, setExDraftReps] = useState("8-12");
+  const [exDraftWeight, setExDraftWeight] = useState("");
   const [workoutLoading, setWorkoutLoading] = useState(false);
   const [workoutError, setWorkoutError] = useState<string | null>(null);
 
@@ -194,9 +199,23 @@ export function TrainerPlansClient({
   /* ─── Handlers ─────────────────────────────────────────────────── */
 
   const openWorkoutForMember = (memberId: string) => {
+    const member = assignedMembers.find((m) => m.id === memberId);
     setWorkoutMemberId(memberId);
     setWorkoutError(null);
-    if (!workoutName) {
+    if (member?.activeWorkoutPlan && member.activeWorkoutPlan.exercises.length > 0) {
+      setWorkoutName(member.activeWorkoutPlan.name);
+      setWorkoutDesc("");
+      setWorkoutExercises(
+        member.activeWorkoutPlan.exercises
+          .map(
+            (ex) =>
+              `${ex.dayOfWeek} | ${ex.exerciseName} | ${ex.sets} | ${ex.reps}${
+                ex.weight ? ` | ${ex.weight}` : ""
+              }`
+          )
+          .join("\n")
+      );
+    } else {
       setWorkoutName("Hypertrophy Split Phase 1");
       setWorkoutDesc("Custom resistance training protocol tailored for athlete's goal");
       setWorkoutExercises(WORKOUT_TEMPLATES[0].exercises);
@@ -205,9 +224,26 @@ export function TrainerPlansClient({
   };
 
   const openDietForMember = (memberId: string) => {
+    const member = assignedMembers.find((m) => m.id === memberId);
     setDietMemberId(memberId);
     setDietError(null);
-    if (!dietName) {
+    if (member?.activeDietPlan && member.activeDietPlan.meals.length > 0) {
+      setDietName(member.activeDietPlan.name);
+      setDietCalories(
+        member.activeDietPlan.totalCalories ? String(member.activeDietPlan.totalCalories) : ""
+      );
+      setDietDesc("");
+      setDietMeals(
+        member.activeDietPlan.meals
+          .map(
+            (meal) =>
+              `${meal.mealType} | ${meal.time || ""} | ${meal.foodItems}${
+                meal.calories ? ` | ${meal.calories}` : ""
+              }`
+          )
+          .join("\n")
+      );
+    } else {
       setDietName(DIET_TEMPLATES[0].name);
       setDietCalories(DIET_TEMPLATES[0].calories);
       setDietDesc(DIET_TEMPLATES[0].desc);
@@ -565,6 +601,72 @@ export function TrainerPlansClient({
             </div>
 
             <div>
+              <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
+                Quick-Add Exercise Row
+              </label>
+              <div className="mb-3 grid grid-cols-2 gap-2 rounded-2xl border border-[#E5D9C5] bg-[#FAF9F7] p-3 sm:grid-cols-12">
+                <select
+                  aria-label="Exercise day"
+                  value={exDraftDay}
+                  onChange={(e) => setExDraftDay(e.target.value)}
+                  className="h-9 rounded-lg border border-[#E5D9C5] bg-white px-2 text-xs text-[#33281E] sm:col-span-2"
+                >
+                  {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+                <input
+                  aria-label="Exercise name"
+                  value={exDraftName}
+                  onChange={(e) => setExDraftName(e.target.value)}
+                  placeholder="Exercise (e.g. Squat)"
+                  className="h-9 rounded-lg border border-[#E5D9C5] bg-white px-2.5 text-xs text-[#33281E] sm:col-span-4"
+                />
+                <input
+                  aria-label="Sets"
+                  value={exDraftSets}
+                  onChange={(e) => setExDraftSets(e.target.value)}
+                  placeholder="Sets"
+                  className="h-9 rounded-lg border border-[#E5D9C5] bg-white px-2 text-xs text-[#33281E] sm:col-span-1"
+                />
+                <input
+                  aria-label="Reps"
+                  value={exDraftReps}
+                  onChange={(e) => setExDraftReps(e.target.value)}
+                  placeholder="Reps"
+                  className="h-9 rounded-lg border border-[#E5D9C5] bg-white px-2 text-xs text-[#33281E] sm:col-span-2"
+                />
+                <input
+                  aria-label="Weight"
+                  value={exDraftWeight}
+                  onChange={(e) => setExDraftWeight(e.target.value)}
+                  placeholder="Load"
+                  className="h-9 rounded-lg border border-[#E5D9C5] bg-white px-2 text-xs text-[#33281E] sm:col-span-2"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cleanName = exDraftName.trim();
+                    if (!cleanName) return;
+                    const line = [
+                      exDraftDay,
+                      cleanName,
+                      exDraftSets.trim() || "3",
+                      exDraftReps.trim() || "10",
+                      exDraftWeight.trim(),
+                    ]
+                      .filter((part, idx) => idx < 4 || part.length > 0)
+                      .join(" | ");
+                    setWorkoutExercises((prev) => (prev.trim() ? `${prev.trim()}\n${line}` : line));
+                    setExDraftName("");
+                    setExDraftWeight("");
+                  }}
+                  className="h-9 rounded-lg bg-[#8B5E34] px-2 text-xs font-bold text-white hover:bg-[#754E29] cursor-pointer sm:col-span-1"
+                >
+                  + Add
+                </button>
+              </div>
+
               <label className="mb-1.5 block text-[11px] font-mono font-bold text-[#6B5B4D] uppercase tracking-wider">
                 Exercise Split Matrix (DAY | Exercise | Sets | Reps | Weight) *
               </label>

@@ -6,10 +6,14 @@ import { Logo } from "@/components/marketing/logo";
 import { MemberNav } from "../(member)/member-nav";
 import { LiveRefresh } from "@/components/live-refresh";
 import { AiAssistant } from "@/components/ai-assistant";
+import { homeForRole } from "@/lib/route-guard";
 import type { Prisma } from "@prisma/client";
 
 type TrainerLayoutRow = Prisma.TrainerGetPayload<{
-  include: { gym: { select: { name: true; gymCode: true } } };
+  include: {
+    gym: { select: { name: true; gymCode: true } };
+    user: { select: { forcePasswordChange: true } };
+  };
 }>;
 
 export default async function TrainerPortalLayout({
@@ -21,6 +25,9 @@ export default async function TrainerPortalLayout({
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/trainer");
   }
+  if (session.user.role !== "TRAINER" && session.user.role !== "SUPER_ADMIN") {
+    redirect(homeForRole(session.user.role));
+  }
 
   let trainer: TrainerLayoutRow | null = null;
   try {
@@ -28,10 +35,15 @@ export default async function TrainerPortalLayout({
       where: { userId: session.user.id },
       include: {
         gym: { select: { name: true, gymCode: true } },
+        user: { select: { forcePasswordChange: true } },
       },
     });
   } catch (err) {
     console.error("[TrainerPortalLayout Error]:", err);
+  }
+
+  if (trainer?.user?.forcePasswordChange) {
+    redirect("/change-password");
   }
 
   return (
@@ -57,6 +69,7 @@ export default async function TrainerPortalLayout({
           <MemberNav
             userName={session.user.name ?? "Coach"}
             gymName={`${trainer?.gym?.name || "Gym"} · Trainer`}
+            signOutCallbackUrl="/login?callbackUrl=/trainer"
           />
         </div>
       </header>

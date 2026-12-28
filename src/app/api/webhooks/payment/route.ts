@@ -227,8 +227,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ received: true, status: "ALREADY_PROCESSED" });
     }
 
-    // 5. Money check. A success needs a positive amount and an exact match.
+    // 5. Money & currency check. A success needs INR, a positive amount, and an exact match.
     if (result === "SUCCESS") {
+      if (currency !== "INR") {
+        console.error(`[Payment Webhook]: Unexpected currency ${currency} on order ${orderId}.`);
+        return NextResponse.json({ error: "Unsupported currency" }, { status: 400 });
+      }
+      if (existingPayment.status !== "PENDING") {
+        return NextResponse.json({ received: true, status: "ALREADY_PROCESSED" });
+      }
       const expectedRupees = Number(existingPayment.totalAmount);
       if (
         reportedAmount === null ||
@@ -295,7 +302,7 @@ export async function POST(req: Request) {
       const paymentUpdate = await tx.payment.updateMany({
         where: {
           id: existingPayment.id,
-          status: { not: "PAID" },
+          status: "PENDING",
         },
         data: {
           status: "PAID",

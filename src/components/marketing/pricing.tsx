@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 const plans = [
   {
+    key: "FREE",
     name: "Gym Sandbox",
     price: "₹0",
     period: "/forever",
@@ -20,6 +21,7 @@ const plans = [
     featured: false,
   },
   {
+    key: "STARTER",
     name: "Single Facility (Starter)",
     price: "₹1,499",
     period: "/month",
@@ -27,16 +29,17 @@ const plans = [
     tagline: "For independent fitness gyms and strength boxes.",
     features: [
       "Up to 300 active athletes",
-      "Dynamic sub-second QR check-in",
+      "Dynamic anti-forgery QR check-in",
       "Automated GST invoicing & UPI links",
       "7-day renewal reminder emails",
       "Real-time floor occupancy gauge",
       "Cash flow & revenue charts",
     ],
-    cta: "Get Started",
+    cta: "Start Starter",
     featured: false,
   },
   {
+    key: "PRO",
     name: "Performance Gym (Pro)",
     price: "₹3,499",
     period: "/month",
@@ -44,14 +47,14 @@ const plans = [
     tagline: "For high-volume gyms with trainers and group classes.",
     features: [
       "Unlimited active athlete roster",
-      "Trainer commission & payout ledger",
-      "RPE strength & nutrition builder",
-      "Gym class scheduling & waitlisting",
-      "Automated expiry reminder emails",
-      "Cohort churn & retention analytics",
+      "Trainer roster & athlete assignments",
+      "Workout splits & meal plan builder",
+      "Gym class scheduling & booking caps",
+      "Automated expiry reminder emails & WhatsApp",
+      "Net cash flow & absentee radar",
       "Staff RBAC (Admins, Trainers, Reception)",
     ],
-    cta: "Get Started",
+    cta: "Start Pro",
     featured: true,
   },
 ];
@@ -73,8 +76,8 @@ export function Pricing() {
         </p>
       </div>
 
-      {/* Asymmetric 4-Tier Pricing Grid */}
-      <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
+      {/* 3-Tier Pricing Grid */}
+      <div className="mt-16 grid gap-6 md:grid-cols-3 items-stretch">
         {plans.map((p) => (
           <div
             key={p.name}
@@ -122,7 +125,7 @@ export function Pricing() {
             </div>
 
             <Link
-              href="/register"
+              href={`/register?plan=${p.key}`}
               className={cn(
                 "mt-8 inline-flex h-11 items-center justify-center rounded-full text-xs font-semibold uppercase tracking-wider transition-all duration-300 ease-in-out hover:-translate-y-0.5 active:translate-y-0 cursor-pointer",
                 p.featured

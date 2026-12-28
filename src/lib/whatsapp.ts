@@ -1,5 +1,6 @@
 import "server-only";
 import prisma from "@/lib/db";
+import { decryptSecret } from "@/lib/secret-box";
 
 export type WhatsAppSendResult =
   | { ok: true; skipped?: false }
@@ -40,6 +41,7 @@ export async function sendWhatsAppMessage(params: {
   let responseSummary = "";
 
   try {
+    const apiKey = decryptSecret(settings.apiKey);
     if (provider === "twilio") {
       const accountSid = settings.businessId?.trim();
       if (!accountSid) {
@@ -57,9 +59,10 @@ export async function sendWhatsAppMessage(params: {
           {
             method: "POST",
             headers: {
-              authorization: `Basic ${Buffer.from(`${accountSid}:${settings.apiKey}`).toString("base64")}`,
+              authorization: `Basic ${Buffer.from(`${accountSid}:${apiKey}`).toString("base64")}`,
               "content-type": "application/x-www-form-urlencoded",
             },
+            signal: AbortSignal.timeout(10_000),
             body: body.toString(),
           }
         );
@@ -73,9 +76,10 @@ export async function sendWhatsAppMessage(params: {
         {
           method: "POST",
           headers: {
-            authorization: `Bearer ${settings.apiKey}`,
+            authorization: `Bearer ${apiKey}`,
             "content-type": "application/json",
           },
+          signal: AbortSignal.timeout(10_000),
           body: JSON.stringify({
             messaging_product: "whatsapp",
             to: cleanDigits,

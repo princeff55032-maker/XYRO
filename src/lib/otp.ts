@@ -5,6 +5,15 @@ import { getAuthSecret } from "@/lib/env";
 
 export type OtpType = "SIGNUP" | "LOGIN_2FA" | "PASSWORD_RESET";
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function getSigningSecret(): string {
   return getAuthSecret();
 }
@@ -93,7 +102,7 @@ export async function generateAndSendEmailOtp(params: {
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 24px; border: 1px solid #E5D9C5; border-radius: 16px; background-color: #FAF8F5;">
           <h1 style="color: #8B5E34; font-size: 24px; margin-top: 0; font-weight: 800;">${title}</h1>
-          <p style="color: #33281E; font-size: 15px; line-height: 1.6;">Hello ${params.userName ? params.userName : ""},</p>
+          <p style="color: #33281E; font-size: 15px; line-height: 1.6;">Hello ${params.userName ? escapeHtml(params.userName) : ""},</p>
           <p style="color: #33281E; font-size: 14px; line-height: 1.6;">${description}</p>
           
           <div style="margin: 28px 0; padding: 20px; background-color: #FFFFFF; border: 2px dashed #8B5E34; border-radius: 12px; text-align: center;">
@@ -158,10 +167,14 @@ export async function verifyEmailOtp(params: {
   const isMatch = hashBuffer.length === recordBuffer.length && crypto.timingSafeEqual(hashBuffer, recordBuffer);
 
   if (!isMatch) {
-    await prisma.emailOtp.update({
-      where: { id: record.id },
+    const updated = await prisma.emailOtp.updateMany({
+      where: { id: record.id, attempts: { lt: 5 } },
       data: { attempts: { increment: 1 } },
     });
+    if (updated.count === 0) {
+      await prisma.emailOtp.deleteMany({ where: { id: record.id } }).catch(() => {});
+      return { ok: false, error: "Too many failed attempts. This code has been invalidated. Please request a new code." };
+    }
     const remaining = Math.max(0, 4 - record.attempts);
     return {
       ok: false,
@@ -169,8 +182,18 @@ export async function verifyEmailOtp(params: {
     };
   }
 
-  // Single-use: Invalidate OTP record immediately upon match
-  await prisma.emailOtp.delete({ where: { id: record.id } }).catch(() => {});
+  // Single-use: Atomically claim and delete OTP record so concurrent replays fail
+  const consumed = await prisma.emailOtp.deleteMany({
+    where: {
+      id: record.id,
+      attempts: { lt: 5 },
+      expiresAt: { gt: new Date() },
+    },
+  });
+
+  if (consumed.count === 0) {
+    return { ok: false, error: "Verification code has already been used or expired. Please request a new one." };
+  }
 
   return { ok: true };
 }

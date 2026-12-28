@@ -333,7 +333,8 @@ function DonutChartSVG({ data, colors }: {
   data: { label: string; value: number }[];
   colors: string[];
 }) {
-  const total = data.reduce((acc, d) => acc + d.value, 0) || 1;
+  const rawTotal = data.reduce((acc, d) => acc + d.value, 0);
+  const total = rawTotal || 1;
   const radius = 50;
   const circumference = 2 * Math.PI * radius;
   return (
@@ -362,7 +363,7 @@ function DonutChartSVG({ data, colors }: {
           );
         })}
         <text x="70" y="66" textAnchor="middle" className="fill-[#33281E]" fontSize="18" fontWeight="700">
-          {total}
+          {rawTotal}
         </text>
         <text x="70" y="82" textAnchor="middle" className="fill-[#6B5B4D]" fontSize="10">
           Total Gyms
@@ -411,6 +412,28 @@ export function SuperAdminClient({
   const [memberList, setMemberList] = useState<MemberData[]>(members);
   const [userList, setUserList] = useState<UserData[]>(recentUsers);
   const [modalError, setModalError] = useState<string | null>(null);
+
+  // Sync local optimistic lists when refreshed server props arrive
+  const [prevGyms, setPrevGyms] = useState(gyms);
+  if (prevGyms !== gyms) {
+    setPrevGyms(gyms);
+    setGymList(gyms);
+  }
+  const [prevMembers, setPrevMembers] = useState(members);
+  if (prevMembers !== members) {
+    setPrevMembers(members);
+    setMemberList(members);
+  }
+  const [prevUsers, setPrevUsers] = useState(recentUsers);
+  if (prevUsers !== recentUsers) {
+    setPrevUsers(recentUsers);
+    setUserList(recentUsers);
+  }
+  const [prevTickets, setPrevTickets] = useState(supportTickets);
+  if (prevTickets !== supportTickets) {
+    setPrevTickets(supportTickets);
+    setTicketList(supportTickets);
+  }
 
   // Deletion modals state
   const [gymToDelete, setGymToDelete] = useState<GymData | null>(null);
@@ -534,6 +557,9 @@ export function SuperAdminClient({
     startTransition(async () => {
       const res = await toggleUserStatusAction(userId, nextStatus);
       if (res.ok) {
+        setUserList((prev) =>
+          prev.map((u) => (u.id === userId ? { ...u, status: nextStatus } : u))
+        );
         showFeedback("success", `User status updated to ${nextStatus}.`);
         router.refresh();
       } else {
@@ -543,12 +569,15 @@ export function SuperAdminClient({
   };
 
   const handleForcePasswordReset = (userId: string, userName: string) => {
-    if (!confirm(`Force password reset for "${userName}"? They will need to change their password on next login.`)) return;
+    if (!confirm(`Revoke sessions and email a password reset link to "${userName}"?`)) return;
     startTransition(async () => {
       const res = await forcePasswordResetAction(userId);
       if (res.ok) {
-        const d = res.data as { tempPassword: string; message: string };
-        showFeedback("success", `${d.message} Temporary password: ${d.tempPassword}`);
+        const d = res.data as { message?: string } | undefined;
+        showFeedback(
+          "success",
+          d?.message || "Password invalidated and reset link emailed to the user."
+        );
         router.refresh();
       } else {
         showFeedback("error", res.error || "Failed to reset password.");

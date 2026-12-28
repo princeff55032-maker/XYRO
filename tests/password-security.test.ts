@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  user: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+  user: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+  auditLog: { create: vi.fn().mockResolvedValue({}) },
 }));
 const authMock = vi.hoisted(() => vi.fn());
 const rateLimit = vi.hoisted(() => ({
@@ -36,6 +37,8 @@ beforeEach(() => {
   db.user.findUnique.mockReset();
   db.user.findFirst.mockReset();
   db.user.update.mockReset();
+  db.user.updateMany.mockReset().mockResolvedValue({ count: 1 });
+  db.auditLog.create.mockReset().mockResolvedValue({});
   authMock.mockReset();
   rateLimit.getClientIp.mockReset().mockResolvedValue("203.0.113.7");
   rateLimit.checkRateLimit.mockReset().mockResolvedValue({
@@ -126,7 +129,7 @@ describe("password reset", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(db.user.update).toHaveBeenCalledWith(
+    expect(db.user.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ sessionVersion: { increment: 1 } }),
       })

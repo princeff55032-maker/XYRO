@@ -20,16 +20,48 @@ function getTodayWorkoutStorageKey(): string {
   return `xyro-workout-${new Date().toISOString().slice(0, 10)}`;
 }
 
+function getTodayShortDay(): string {
+  return new Date().toLocaleDateString("en-US", { weekday: "short" }).toUpperCase().slice(0, 3);
+}
+
+function playRestCompleteCue() {
+  try {
+    navigator.vibrate?.([120, 60, 120]);
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 880;
+    gain.gain.value = 0.06;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.18);
+  } catch {
+    // Ignore audio/vibration errors on restricted browsers
+  }
+}
+
 export function WorkoutSessionCard({
   exercises,
 }: {
   exercises: ExerciseItem[];
 }) {
+  const availableDays = Array.from(
+    new Set(exercises.map((e) => e.dayOfWeek.toUpperCase().slice(0, 3)))
+  );
+  const [selectedDay, setSelectedDay] = useState<string>("ALL");
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [restLeft, setRestLeft] = useState<number>(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      const today = getTodayShortDay();
+      if (availableDays.includes(today)) {
+        setSelectedDay(today);
+      }
       try {
         const saved = window.localStorage.getItem(getTodayWorkoutStorageKey());
         if (saved) {
@@ -40,15 +72,27 @@ export function WorkoutSessionCard({
       }
     }, 0);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (restLeft <= 0) return;
     const t = window.setInterval(() => {
-      setRestLeft((prev) => (prev > 1 ? prev - 1 : 0));
+      setRestLeft((prev) => {
+        if (prev <= 1) {
+          playRestCompleteCue();
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
     return () => window.clearInterval(t);
   }, [restLeft]);
+
+  const visibleExercises =
+    selectedDay === "ALL"
+      ? exercises
+      : exercises.filter((e) => e.dayOfWeek.toUpperCase().slice(0, 3) === selectedDay);
 
   function toggleExercise(id: string) {
     setCompletedIds((prev) => {
@@ -64,6 +108,37 @@ export function WorkoutSessionCard({
 
   return (
     <div className="space-y-4">
+      {/* Day-of-Week Filter Tabs */}
+      {availableDays.length > 1 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <button
+            type="button"
+            onClick={() => setSelectedDay("ALL")}
+            className={`shrink-0 rounded-full border px-3 py-1 font-mono text-[11px] font-bold transition cursor-pointer ${
+              selectedDay === "ALL"
+                ? "border-[#8B5E34] bg-[#8B5E34] text-white"
+                : "border-[#E5D9C5] bg-white text-[#5C4D40] hover:border-[#8B5E34]"
+            }`}
+          >
+            ALL ({exercises.length})
+          </button>
+          {availableDays.map((day) => (
+            <button
+              key={day}
+              type="button"
+              onClick={() => setSelectedDay(day)}
+              className={`shrink-0 rounded-full border px-3 py-1 font-mono text-[11px] font-bold transition cursor-pointer ${
+                selectedDay === day
+                  ? "border-[#8B5E34] bg-[#8B5E34] text-white"
+                  : "border-[#E5D9C5] bg-white text-[#5C4D40] hover:border-[#8B5E34]"
+              }`}
+            >
+              {day}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Built-in Rest Countdown Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 py-2.5">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#33281E]">
@@ -96,7 +171,7 @@ export function WorkoutSessionCard({
 
       {/* Tap-to-Check Exercise List */}
       <div className="space-y-2.5">
-        {exercises.map((ex) => {
+        {visibleExercises.map((ex) => {
           const done = completedIds.includes(ex.id);
           return (
             <button

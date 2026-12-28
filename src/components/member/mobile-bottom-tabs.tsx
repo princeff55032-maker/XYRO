@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QrCode, Dumbbell, Salad, CheckCircle, Receipt } from "lucide-react";
 
 const TABS = [
@@ -14,6 +14,28 @@ const TABS = [
 export function MemberMobileBottomTabs() {
   const [activeId, setActiveId] = useState<string>("qr-pass");
 
+  useEffect(() => {
+    const sections = TABS.map((t) => document.getElementById(t.id)).filter(
+      (el): el is HTMLElement => Boolean(el)
+    );
+    if (sections.length === 0 || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target?.id) {
+          setActiveId(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-20% 0px -55% 0px", threshold: [0.1, 0.4, 0.7] }
+    );
+
+    for (const el of sections) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   function jumpTo(id: string) {
     setActiveId(id);
     const el = document.getElementById(id);
@@ -25,7 +47,7 @@ export function MemberMobileBottomTabs() {
   return (
     <nav
       aria-label="Member portal quick navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5D9C5] bg-white/95 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5D9C5] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-5 px-2 py-1.5">
         {TABS.map((tab) => {

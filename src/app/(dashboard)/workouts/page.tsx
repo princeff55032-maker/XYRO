@@ -46,7 +46,7 @@ export default async function WorkoutsPage() {
         </div>
 
         <PlanUpgradeGate
-          featureName="Strength &amp; Nutrition Engines"
+          featureName="Strength & Nutrition Engines"
           requiredTier="Pro"
           requiredPrice="₹3,499/mo"
           description="Empower your coaches to prescribe periodized lifting routines, track progressive overload, and generate individualized macronutrient diet charts."

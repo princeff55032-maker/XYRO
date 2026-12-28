@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false }, { status: 429 });
   }
 
-  let payload: { message?: unknown; digest?: unknown; path?: unknown };
+  let payload: { message?: unknown; digest?: unknown; path?: unknown; stack?: unknown };
   try {
     payload = await request.json();
   } catch {
@@ -26,8 +26,14 @@ export async function POST(request: Request) {
     typeof payload.message === "string" ? payload.message.slice(0, 500) : "Unknown client error";
   const digest = typeof payload.digest === "string" ? payload.digest.slice(0, 100) : undefined;
   const path = typeof payload.path === "string" ? payload.path.slice(0, 300) : undefined;
+  const stack = typeof payload.stack === "string" ? payload.stack.slice(0, 2000) : undefined;
 
-  await reportError(new Error(message), { source: "client", digest, path });
+  const clientError = new Error(message);
+  if (stack) {
+    clientError.stack = stack;
+  }
+
+  await reportError(clientError, { source: "client", digest, path });
 
   return NextResponse.json({ ok: true }, { status: 202 });
 }

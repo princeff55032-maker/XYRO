@@ -65,6 +65,34 @@ describe("route guard", () => {
     });
   });
 
+  it("protects top-level dashboard workspace routes from anonymous and customer access", () => {
+    for (const path of [
+      "/members",
+      "/payments",
+      "/plans",
+      "/leads",
+      "/classes",
+      "/expenses",
+      "/equipment",
+      "/kiosk",
+      "/trainers",
+      "/workouts",
+      "/attendance",
+      "/settings",
+      "/support",
+    ]) {
+      expect(decideRouteAccess(path, null)).toEqual({
+        action: "redirect",
+        location: `/login?callbackUrl=${encodeURIComponent(path)}`,
+      });
+      expect(decideRouteAccess(path, "CUSTOMER")).toEqual({
+        action: "redirect",
+        location: "/member",
+      });
+      expect(decideRouteAccess(path, "GYM_OWNER")).toEqual({ action: "allow" });
+    }
+  });
+
   it("ignores a trailing slash", () => {
     expect(decideRouteAccess("/admin/", "GYM_OWNER")).toEqual({
       action: "redirect",

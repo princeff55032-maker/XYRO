@@ -8,6 +8,16 @@ import { formatDate } from "@/lib/utils";
 import { verifyCronRequest } from "@/lib/cron-auth";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 const REMINDER_WINDOWS = [
   { days: 30, field: "expiryReminder30Days" },
@@ -114,22 +124,32 @@ export async function GET(request: Request) {
         }
 
         const expiry = formatDate(membership.endDate);
+        const appUrl = (process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://xyro.fitness").replace(/\/+$/, "");
+        const renewUrl = `${appUrl}/member?renew=1`;
         let deliveredAny = false;
 
         if (canEmail && email) {
+          const safeGymName = escapeHtml(gym.name);
+          const safeMemberName = escapeHtml(membership.member.user.name);
+          const safePlanName = escapeHtml(membership.plan?.name || "gym");
           const result = await sendAppEmail({
             to: email,
             subject: `Your ${gym.name} membership ends in ${window.days} day${window.days === 1 ? "" : "s"}`,
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #E5D9C5; border-radius: 16px; background-color: #FAF8F5;">
                 <h2 style="color: #8B5E34; margin-top: 0;">Membership renewal reminder</h2>
-                <p style="color: #33281E; font-size: 14px; line-height: 1.6;">Hello ${membership.member.user.name},</p>
+                <p style="color: #33281E; font-size: 14px; line-height: 1.6;">Hello ${safeMemberName},</p>
                 <p style="color: #33281E; font-size: 14px; line-height: 1.6;">
-                  Your ${membership.plan?.name || "gym"} membership at ${gym.name} ends on <strong>${expiry}</strong>
+                  Your ${safePlanName} membership at ${safeGymName} ends on <strong>${expiry}</strong>
                   (${window.days} day${window.days === 1 ? "" : "s"} from now).
                 </p>
-                <p style="color: #33281E; font-size: 14px; line-height: 1.6;">Contact the front desk to renew and keep your access.</p>
-                <p style="font-size: 12px; color: #6B5B4D;">This is an automated message from ${gym.name}.</p>
+                <div style="margin: 24px 0;">
+                  <a href="${renewUrl}" style="display: inline-block; background-color: #8B5E34; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 10px;">
+                    Renew Membership Online &rarr;
+                  </a>
+                </div>
+                <p style="color: #33281E; font-size: 13px; line-height: 1.6;">Or visit the front desk to renew and keep your gym access uninterrupted.</p>
+                <p style="font-size: 12px; color: #6B5B4D;">This is an automated message from ${safeGymName}.</p>
               </div>
             `,
           });
@@ -147,7 +167,7 @@ export async function GET(request: Request) {
             gymId: settings.gymId,
             recipientPhone: phone,
             templateName: `expiry_${window.days}d`,
-            message: `Hello ${membership.member.user.name}, your ${membership.plan?.name || "gym"} membership at ${gym.name} ends on ${expiry} (${window.days} day${window.days === 1 ? "" : "s"} remaining). Renew via the member portal or front desk.`,
+            message: `Hello ${membership.member.user.name}, your ${membership.plan?.name || "gym"} membership at ${gym.name} ends on ${expiry} (${window.days} day${window.days === 1 ? "" : "s"} remaining). Renew online: ${renewUrl}`,
           });
           if (waResult.ok) {
             whatsAppSent += 1;

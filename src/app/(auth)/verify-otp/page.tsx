@@ -11,7 +11,7 @@ function VerifyOtpContent() {
   const searchParams = useSearchParams();
   const emailParam = searchParams.get("email") || "";
 
-  const [email] = useState(emailParam);
+  const [email, setEmail] = useState(emailParam);
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -179,9 +179,27 @@ function VerifyOtpContent() {
         <p className="mt-2 text-sm text-[#6B5B4D]">
           We sent a 6-digit verification code to
         </p>
-        <p className="font-semibold text-[#8B5E34] text-sm truncate">
-          {email || "your email address"}
-        </p>
+        {emailParam ? (
+          <p className="font-semibold text-[#8B5E34] text-sm truncate">
+            {email}
+          </p>
+        ) : (
+          <div className="mt-3 text-left">
+            <label htmlFor="verify-otp-email" className="block text-xs font-semibold text-[#33281E]">
+              Email Address
+            </label>
+            <input
+              id="verify-otp-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="mt-1 h-11 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 text-sm text-[#33281E] outline-none focus:border-[#8B5E34] focus:bg-white focus:ring-2 focus:ring-[#8B5E34]/15"
+            />
+          </div>
+        )}
       </div>
 
       {error && (
@@ -207,6 +225,8 @@ function VerifyOtpContent() {
               }}
               type="text"
               inputMode="numeric"
+              autoComplete={idx === 0 ? "one-time-code" : "off"}
+              aria-label={`Verification code digit ${idx + 1} of 6`}
               maxLength={1}
               value={digit}
               onChange={(e) => handleChange(idx, e.target.value)}

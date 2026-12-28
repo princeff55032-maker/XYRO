@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { CheckInDialog } from "./attendance-form";
+import { CheckOutButton } from "./check-out-button";
 import { ExportAttendanceButton } from "./export-attendance-button";
 import type { Prisma } from "@prisma/client";
 
@@ -112,6 +113,7 @@ export default async function AttendancePage() {
                     <th className="h-10 px-6 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Athlete</th>
                     <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Timestamp</th>
                     <th className="h-10 px-4 text-left font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Method</th>
+                    <th className="h-10 px-4 text-right font-mono font-bold uppercase tracking-wider text-[#6B5B4D] text-[10px]">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5D9C5]">
@@ -120,11 +122,23 @@ export default async function AttendancePage() {
                       <td className="px-6 py-3.5 font-semibold text-[#33281E]">{a.member?.user?.name || "Member"}</td>
                       <td className="px-4 py-3.5 text-xs font-mono text-[#6B5B4D]">
                         {a.checkIn.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                        {a.checkOut && (
+                          <span className="ml-1.5 text-[10px] text-[#8B5E34]">
+                            → {a.checkOut.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5">
                         <Badge variant={a.method === "QR_SCAN" ? "info" : "secondary"} className="font-mono text-[10px]">
                           {a.method.replace("_", " ")}
                         </Badge>
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        {a.checkOut ? (
+                          <Badge variant="secondary" className="font-mono text-[10px]">Checked Out</Badge>
+                        ) : (
+                          <CheckOutButton attendanceId={a.id} />
+                        )}
                       </td>
                     </tr>
                   ))}

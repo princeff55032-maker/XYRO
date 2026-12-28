@@ -48,17 +48,29 @@ export function CommandPalette({ userRole }: { userRole?: string | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen((prev) => !prev);
+        setOpen((prev) => {
+          const next = !prev;
+          if (next) {
+            setQuery("");
+            setActiveIndex(0);
+          }
+          return next;
+        });
       } else if (e.key === "Escape") {
         setOpen(false);
       }
     };
-    const onOpenEvent = () => setOpen(true);
+    const onOpenEvent = () => {
+      setQuery("");
+      setActiveIndex(0);
+      setOpen(true);
+    };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("xyro:open-command-palette", onOpenEvent);
     return () => {
@@ -76,6 +88,8 @@ export function CommandPalette({ userRole }: { userRole?: string | null }) {
     );
   }, [query, userRole]);
 
+  const safeActiveIndex = filtered.length > 0 ? Math.min(activeIndex, filtered.length - 1) : 0;
+
   if (!open) return null;
 
   return (
@@ -84,6 +98,9 @@ export function CommandPalette({ userRole }: { userRole?: string | null }) {
       onClick={() => setOpen(false)}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
         className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white shadow-[0_24px_60px_rgba(35,26,17,0.22)]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -92,7 +109,28 @@ export function CommandPalette({ userRole }: { userRole?: string | null }) {
           <input
             autoFocus
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
+            onKeyDown={(e) => {
+              if (filtered.length === 0) return;
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setActiveIndex((prev) => (prev + 1) % filtered.length);
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length);
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                const target = filtered[safeActiveIndex];
+                if (target) {
+                  setOpen(false);
+                  setQuery("");
+                  router.push(target.href);
+                }
+              }
+            }}
             placeholder="Jump to page or module…"
             className="w-full bg-transparent text-sm text-[#33281E] placeholder:text-[#6B5B4D] outline-none"
           />
@@ -101,22 +139,28 @@ export function CommandPalette({ userRole }: { userRole?: string | null }) {
           </kbd>
         </div>
 
-        <div className="max-h-80 overflow-y-auto p-2">
+        <div className="max-h-80 overflow-y-auto p-2" role="listbox">
           {filtered.length === 0 ? (
             <p className="py-8 text-center text-xs text-[#5C4D40]">No matching workspace pages.</p>
           ) : (
-            filtered.map((item) => {
+            filtered.map((item, idx) => {
               const Icon = item.icon;
+              const isSelected = idx === safeActiveIndex;
               return (
                 <button
                   key={item.href}
                   type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => {
                     setOpen(false);
                     setQuery("");
                     router.push(item.href);
                   }}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs text-[#33281E] hover:bg-[#F3EFEA] cursor-pointer"
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs text-[#33281E] cursor-pointer ${
+                    isSelected ? "bg-[#F3EFEA]" : "hover:bg-[#F3EFEA]"
+                  }`}
                 >
                   <span className="flex items-center gap-2.5 font-semibold">
                     <Icon className="h-4 w-4 text-[#8B5E34]" />

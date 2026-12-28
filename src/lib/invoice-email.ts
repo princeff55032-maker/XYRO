@@ -2,6 +2,22 @@ import prisma from "@/lib/db";
 import { sendAppEmail } from "@/lib/email";
 import { formatDate, invoiceNumberFor } from "@/lib/utils";
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function maskEmailForLog(email: string): string {
+  const [user, domain] = email.split("@");
+  if (!user || !domain) return "[email]";
+  if (user.length <= 2) return `${user[0]}***@${domain}`;
+  return `${user.slice(0, 2)}***@${domain}`;
+}
+
 interface SendInvoiceEmailParams {
   gymId: string;
   memberId: string;
@@ -63,12 +79,23 @@ function renderInvoiceEmailHtml(params: {
     portalUrl,
   } = params;
 
+  const safeGymName = escapeHtml(gymName);
+  const safeGymEmail = gymEmail ? escapeHtml(gymEmail) : null;
+  const safeGymPhone = gymPhone ? escapeHtml(gymPhone) : null;
+  const safeGymAddress = gymAddress ? escapeHtml(gymAddress) : null;
+  const safeMemberName = escapeHtml(memberName);
+  const safeMemberIdStr = escapeHtml(memberIdStr);
+  const safePlanName = escapeHtml(planName);
+  const safeInvoiceNumber = escapeHtml(invoiceNumber);
+  const safePaymentMethod = escapeHtml(paymentMethod);
+  const safeNotes = notes ? escapeHtml(notes) : null;
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payment Receipt &amp; Tax Invoice - ${invoiceNumber}</title>
+  <title>Payment Receipt &amp; Tax Invoice - ${safeInvoiceNumber}</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -254,7 +281,7 @@ function renderInvoiceEmailHtml(params: {
     <!-- Header -->
     <div class="header">
       <div class="logo-badge">Official Tax Receipt</div>
-      <h1>${gymName}</h1>
+      <h1>${safeGymName}</h1>
       <p>Powered by XYRO Fitness Intelligence</p>
     </div>
 
@@ -265,7 +292,7 @@ function renderInvoiceEmailHtml(params: {
           <span class="status-badge">Payment Confirmed</span>
         </td>
         <td style="padding: 12px 28px; text-align: right;">
-          <span class="invoice-id">${invoiceNumber}</span>
+          <span class="invoice-id">${safeInvoiceNumber}</span>
         </td>
       </tr>
     </table>
@@ -273,8 +300,8 @@ function renderInvoiceEmailHtml(params: {
     <!-- Main Content -->
     <div class="content">
       <p class="greeting">
-        Hi <strong>${memberName}</strong>,<br>
-        Thank you for your payment. Your membership plan has been successfully activated at <strong>${gymName}</strong>! Below are the complete transaction and invoice details for your records.
+        Hi <strong>${safeMemberName}</strong>,<br>
+        Thank you for your payment. Your membership plan has been successfully activated at <strong>${safeGymName}</strong>! Below are the complete transaction and invoice details for your records.
       </p>
 
       <!-- Plan Activation Card -->
@@ -283,7 +310,7 @@ function renderInvoiceEmailHtml(params: {
         <table width="100%" cellpadding="0" cellspacing="0">
           <tr class="row">
             <td class="label" style="padding: 4px 0;">Plan Name:</td>
-            <td class="value" style="padding: 4px 0; text-align: right;">${planName}</td>
+            <td class="value" style="padding: 4px 0; text-align: right;">${safePlanName}</td>
           </tr>
           <tr class="row">
             <td class="label" style="padding: 4px 0;">Duration:</td>
@@ -299,7 +326,7 @@ function renderInvoiceEmailHtml(params: {
           </tr>
           <tr class="row">
             <td class="label" style="padding: 4px 0;">Member Code:</td>
-            <td class="value" style="padding: 4px 0; text-align: right; font-family: monospace;">${memberIdStr}</td>
+            <td class="value" style="padding: 4px 0; text-align: right; font-family: monospace;">${safeMemberIdStr}</td>
           </tr>
         </table>
       </div>
@@ -317,7 +344,7 @@ function renderInvoiceEmailHtml(params: {
           <tbody>
             <tr>
               <td style="padding: 8px 0; color: #33281E;">
-                <strong>${planName}</strong> (${durationDays} Days)
+                <strong>${safePlanName}</strong> (${durationDays} Days)
               </td>
               <td style="padding: 8px 0; text-align: right; font-family: monospace; font-weight: 600;">
                 ₹${baseAmount.toFixed(2)}
@@ -355,7 +382,7 @@ function renderInvoiceEmailHtml(params: {
           <tr>
             <td style="padding: 3px 0;">Payment Method:</td>
             <td style="padding: 3px 0; text-align: right; font-weight: 600; color: #33281E;">
-              ${paymentMethod}
+              ${safePaymentMethod}
             </td>
           </tr>
           <tr>
@@ -365,11 +392,11 @@ function renderInvoiceEmailHtml(params: {
             </td>
           </tr>
           ${
-            notes
+            safeNotes
               ? `<tr>
             <td style="padding: 3px 0;">Remarks / Ref:</td>
             <td style="padding: 3px 0; text-align: right; color: #33281E;">
-              ${notes}
+              ${safeNotes}
             </td>
           </tr>`
               : ""
@@ -391,16 +418,16 @@ function renderInvoiceEmailHtml(params: {
     <!-- Footer -->
     <div class="footer">
       <p style="margin: 0 0 6px 0;">
-        <strong>${gymName}</strong>
-        ${gymAddress ? ` &bull; ${gymAddress}` : ""}
+        <strong>${safeGymName}</strong>
+        ${safeGymAddress ? ` &bull; ${safeGymAddress}` : ""}
       </p>
       <p style="margin: 0;">
         Need help or have questions regarding your plan? Contact us at 
-        ${gymPhone ? `<strong>${gymPhone}</strong>` : ""} 
-        ${gymEmail ? ` or <strong>${gymEmail}</strong>` : ""}.
+        ${safeGymPhone ? `<strong>${safeGymPhone}</strong>` : ""} 
+        ${safeGymEmail ? ` or <strong>${safeGymEmail}</strong>` : ""}.
       </p>
       <p style="margin: 12px 0 0 0; font-size: 10px; color: #A89A8D;">
-        This is an automated tax invoice and payment acknowledgment issued by XYRO on behalf of ${gymName}.
+        This is an automated tax invoice and payment acknowledgment issued by XYRO on behalf of ${safeGymName}.
       </p>
     </div>
   </div>
@@ -463,7 +490,7 @@ export async function sendMemberInvoiceEmail(
       recipientEmail.endsWith("@xyro.local") ||
       !recipientEmail.includes("@")
     ) {
-      console.log(`[Invoice Email Skipped]: Member ${member.memberId} does not have a valid external email (${recipientEmail})`);
+      console.log(`[Invoice Email Skipped]: Member ${member.memberId} does not have a valid external email`);
       return { sent: false, recipientEmail, reason: "no_valid_recipient_email" };
     }
 
@@ -584,7 +611,7 @@ Thank you for training with ${gym.name}!`;
     });
 
     if (result.ok) {
-      console.log(`[Invoice Email Sent]: ${invoiceNumber} delivered to ${recipientEmail} for member ${member.memberId}`);
+      console.log(`[Invoice Email Sent]: ${invoiceNumber} delivered to ${maskEmailForLog(recipientEmail)} for member ${member.memberId}`);
       return { sent: true, recipientEmail, invoiceNumber };
     } else {
       console.error(`[Invoice Email Dispatch Failed]: ${result.error}`);

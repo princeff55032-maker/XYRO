@@ -20,7 +20,13 @@ export default async function PlansPage() {
   try {
     plans = await prisma.membershipPlan.findMany({
       where: { gymId, deletedAt: null },
-      include: { _count: { select: { memberships: true } } },
+      include: {
+        _count: {
+          select: {
+            memberships: { where: { status: "ACTIVE" } },
+          },
+        },
+      },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     });
   } catch (err) {

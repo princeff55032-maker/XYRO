@@ -61,6 +61,7 @@ export async function createRazorpayOrder(input: {
         "content-type": "application/json",
         authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
       },
+      signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         amount,
         currency: "INR",

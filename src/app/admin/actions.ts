@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { logAuditEvent } from "@/lib/audit";
+import { generateRandomPassword, sendAccountSetupEmail } from "@/lib/account-setup";
 import type { GymStatus, SubscriptionPlan, SubscriptionStatus, AccountStatus } from "@prisma/client";
 
 export type AdminActionResult<T = unknown> = {
@@ -12,6 +13,14 @@ export type AdminActionResult<T = unknown> = {
   error?: string;
   data?: T;
 };
+
+function safeAdminError(e: unknown, fallback: string): string {
+  if (e instanceof Error && (e.message.startsWith("Unauthorized") || e.message.startsWith("Forbidden"))) {
+    return e.message;
+  }
+  console.error("[Admin Action Error]:", e);
+  return fallback;
+}
 
 async function requireSuperAdmin() {
   const session = await auth();
@@ -62,7 +71,7 @@ export async function toggleGymStatusAction(
 
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Failed to update status" };
+    return { ok: false, error: safeAdminError(e, "Failed to update status") };
   }
 }
 
@@ -406,9 +415,13 @@ export async function toggleUserStatusAction(
       return { ok: false, error: "You cannot suspend your own account." };
     }
 
+    const shouldRevoke = newStatus === "SUSPENDED" || newStatus === "DEACTIVATED";
     const updated = await prisma.user.update({
       where: { id: userId },
-      data: { status: newStatus },
+      data: {
+        status: newStatus,
+        ...(shouldRevoke ? { sessionVersion: { increment: 1 } } : {}),
+      },
     });
 
     await logAuditEvent({
@@ -421,7 +434,7 @@ export async function toggleUserStatusAction(
 
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Failed to update user status" };
+    return { ok: false, error: safeAdminError(e, "Failed to update user status") };
   }
 }
 
@@ -435,8 +448,9 @@ export async function forcePasswordResetAction(
       return { ok: false, error: "You cannot force reset your own password from here." };
     }
 
-    // Generate a temporary strong password
-    const tempPassword = `XyroTemp_${Date.now().toString(36)}!`;
+    // Generate an unguessable temporary password and revoke all active sessions.
+    // The user sets their own password via the single-use emailed setup link.
+    const tempPassword = generateRandomPassword();
     const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
     const updated = await prisma.user.update({
@@ -444,9 +458,23 @@ export async function forcePasswordResetAction(
       data: {
         password: hashedPassword,
         forcePasswordChange: true,
+        sessionVersion: { increment: 1 },
         loginAttempts: 0,
         lockedUntil: null,
       },
+      include: {
+        ownedGyms: { select: { name: true }, take: 1 },
+        gymStaff: { select: { gym: { select: { name: true } } }, take: 1 },
+      },
+    });
+
+    const gymName =
+      updated.ownedGyms[0]?.name || updated.gymStaff[0]?.gym?.name || "XYRO";
+    const setupEmail = await sendAccountSetupEmail({
+      userId: updated.id,
+      email: updated.email,
+      name: updated.name,
+      gymName,
     });
 
     await logAuditEvent({
@@ -454,18 +482,19 @@ export async function forcePasswordResetAction(
       action: "PASSWORD_FORCE_RESET",
       resource: "user",
       resourceId: userId,
-      metadata: { userEmail: updated.email },
+      metadata: { userEmail: updated.email, emailSent: setupEmail.sent },
     });
 
     return {
       ok: true,
       data: {
-        message: `Password has been reset. The user must change their password on next login.`,
-        tempPassword,
+        message: setupEmail.sent
+          ? "Active sessions revoked and a single-use password reset link has been emailed to the user."
+          : "Active sessions revoked and password invalidated, but the reset email could not be sent. Ask the user to use Forgot Password.",
       },
     };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Failed to reset password" };
+    return { ok: false, error: safeAdminError(e, "Failed to reset password") };
   }
 }
 
@@ -514,7 +543,7 @@ export async function createAnnouncementAction(input: {
 
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Failed to create announcement" };
+    return { ok: false, error: safeAdminError(e, "Failed to create announcement") };
   }
 }
 
@@ -538,7 +567,7 @@ export async function deleteAnnouncementAction(
 
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Failed to delete announcement" };
+    return { ok: false, error: safeAdminError(e, "Failed to delete announcement") };
   }
 }
 
@@ -582,6 +611,6 @@ export async function replySupportTicketAction(input: {
     revalidatePath("/support");
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Failed to update support ticket" };
+    return { ok: false, error: safeAdminError(e, "Failed to update support ticket") };
   }
 }

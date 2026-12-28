@@ -32,6 +32,7 @@ type DashboardStats = {
   today_checkins: number;
   inside_now: number;
   overdue_members: number;
+  expiring_soon_count: number;
 };
 
 type DailyRevenue = { day: string; revenue: number };
@@ -66,6 +67,7 @@ export default async function DashboardPage() {
     plan: { name: string } | null;
   }> = [];
   let overdueMembers = 0;
+  let expiringSoonCount = 0;
   let recentMembers: Array<{
     id: string;
     memberId: string;
@@ -102,7 +104,20 @@ export default async function DashboardPage() {
         (SELECT COALESCE(SUM("totalAmount"), 0) FROM "payments" WHERE "gymId" = ${gymId} AND "status" = 'PAID' AND "paidAt" >= ${todayStart})::float8 AS today_revenue,
         (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart})::int AS today_checkins,
         (SELECT COUNT(*) FROM "attendance" WHERE "gymId" = ${gymId} AND "date" >= ${todayStart} AND "checkIn" >= ${twoHoursAgo} AND "checkOut" IS NULL)::int AS inside_now,
-        (SELECT COUNT(*) FROM "memberships" WHERE "gymId" = ${gymId} AND "status" = 'EXPIRED')::int AS overdue_members
+        (SELECT COUNT(*) FROM "members" m
+         WHERE m."gymId" = ${gymId}
+           AND m."deletedAt" IS NULL
+           AND EXISTS (SELECT 1 FROM "memberships" ms WHERE ms."memberId" = m."id" AND ms."status" = 'EXPIRED')
+           AND NOT EXISTS (SELECT 1 FROM "memberships" ms WHERE ms."memberId" = m."id" AND ms."status" = 'ACTIVE' AND ms."endDate" >= ${now})
+        )::int AS overdue_members,
+        (SELECT COUNT(*) FROM "memberships" ms
+         JOIN "members" m ON m."id" = ms."memberId"
+         WHERE ms."gymId" = ${gymId}
+           AND m."deletedAt" IS NULL
+           AND ms."status" = 'ACTIVE'
+           AND ms."endDate" >= ${now}
+           AND ms."endDate" <= ${new Date(now.getTime() + 7 * 86400000)}
+        )::int AS expiring_soon_count
       `,
 
       // 2. One grouped query for the 14-day revenue chart.
@@ -175,6 +190,7 @@ export default async function DashboardPage() {
       todayCheckins = Number(stats.today_checkins);
       currentlyInside = Number(stats.inside_now);
       overdueMembers = Number(stats.overdue_members);
+      expiringSoonCount = Number(stats.expiring_soon_count);
     }
 
     expiringSoon = expiringSoonRes;
@@ -263,7 +279,7 @@ export default async function DashboardPage() {
         />
         <StatCard
           label="Renewal Radar (7 Days)"
-          value={expiringSoon.length}
+          value={expiringSoonCount}
           icon={Timer}
           hint={`${overdueMembers} accounts overdue / expired`}
         />
@@ -296,7 +312,7 @@ export default async function DashboardPage() {
             <h2 className="font-mono text-xs font-bold text-[#8B5E34] uppercase tracking-widest">
               Expiring Soon
             </h2>
-            <Badge variant="warning" className="text-[10px] py-0.5 px-2 font-mono">{expiringSoon.length} Due</Badge>
+            <Badge variant="warning" className="text-[10px] py-0.5 px-2 font-mono">{expiringSoonCount} Due</Badge>
           </div>
 
           {expiringSoon.length === 0 ? (

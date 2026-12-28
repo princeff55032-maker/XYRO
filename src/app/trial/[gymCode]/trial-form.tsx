@@ -14,10 +14,12 @@ export function PublicTrialForm({
   gymCode,
   gymName,
   gymAddress,
+  referredBy,
 }: {
   gymCode: string;
   gymName: string;
   gymAddress: string | null;
+  referredBy?: string;
 }) {
   const [formData, setFormData] = useState({
     name: "",
@@ -35,14 +37,21 @@ export function PublicTrialForm({
     setLoading(true);
     setError(null);
 
+    const combinedNotes = [
+      referredBy ? `[REF: ${referredBy}]` : "",
+      formData.notes.trim(),
+    ]
+      .filter(Boolean)
+      .join(" ");
+
     const res = await createLeadAction({
       gymCode,
       name: formData.name,
       phone: formData.phone,
       email: formData.email || undefined,
-      source: "WEBSITE_TRIAL",
+      source: referredBy ? "REFERRAL" : "WEBSITE_TRIAL",
       trialDate: formData.trialDate || undefined,
-      notes: formData.notes || undefined,
+      notes: combinedNotes || undefined,
     });
 
     setLoading(false);
@@ -129,7 +138,7 @@ export function PublicTrialForm({
             </label>
             <input
               id="trial-phone"
-              type="text"
+              type="tel"
               required
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -160,6 +169,7 @@ export function PublicTrialForm({
           <input
             id="trial-date"
             type="date"
+            min={new Date().toISOString().slice(0, 10)}
             value={formData.trialDate}
             onChange={(e) => setFormData({ ...formData, trialDate: e.target.value })}
             className={inputCls}

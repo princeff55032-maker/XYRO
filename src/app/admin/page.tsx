@@ -44,12 +44,13 @@ export default async function SuperAdminPage() {
           select: { totalAmount: true, paidAt: true, createdAt: true },
         },
         members: {
+          where: { deletedAt: null },
           select: { isActive: true, createdAt: true },
         },
         _count: {
           select: {
-            members: true,
-            trainers: true,
+            members: { where: { deletedAt: null } },
+            trainers: { where: { deletedAt: null } },
             payments: true,
             attendance: true,
           },
@@ -57,8 +58,8 @@ export default async function SuperAdminPage() {
       },
       orderBy: { createdAt: "desc" },
     }),
-    prisma.member.count({ where: { isActive: true } }),
-    prisma.trainer.count({ where: { isActive: true } }),
+    prisma.member.count({ where: { isActive: true, deletedAt: null } }),
+    prisma.trainer.count({ where: { isActive: true, deletedAt: null } }),
     prisma.payment.aggregate({
       where: { status: "PAID" },
       _sum: { totalAmount: true },
@@ -76,7 +77,7 @@ export default async function SuperAdminPage() {
       orderBy: { createdAt: "desc" },
       take: 100,
     }),
-    prisma.user.count(),
+    prisma.user.count({ where: { deletedAt: null } }),
     prisma.announcement.findMany({
       where: { isActive: true },
       orderBy: { createdAt: "desc" },
@@ -149,6 +150,10 @@ export default async function SuperAdminPage() {
   const weekStart = new Date(todayStart);
   weekStart.setDate(weekStart.getDate() - weekStart.getDay());
 
+  const exactMonthlyActiveUsers = await prisma.user.count({
+    where: { deletedAt: null, lastLoginAt: { gte: thisMonthStart } },
+  });
+
   const planMonthlyPrice: Record<string, number> = {
     FREE: 0,
     STARTER: 1499,
@@ -212,27 +217,23 @@ export default async function SuperAdminPage() {
       .sort((a, b) => (b.paidAt!.getTime()) - (a.paidAt!.getTime()));
     const lastPaymentDate = paidPayments[0]?.paidAt || null;
 
-    // Gym health score
+    // Gym health score (do not penalize brand-new gyms during their first 14 days)
+    const gymAgeDays = Math.floor((now.getTime() - g.createdAt.getTime()) / 86400000);
     const daysSinceLastPayment = lastPaymentDate
       ? Math.floor((now.getTime() - lastPaymentDate.getTime()) / 86400000)
-      : 999;
+      : gymAgeDays;
     const daysSinceOwnerLogin = g.owner?.lastLoginAt
       ? Math.floor(
           (now.getTime() - g.owner.lastLoginAt.getTime()) / 86400000
         )
-      : 999;
+      : gymAgeDays;
 
     let healthStatus: "healthy" | "at_risk" | "inactive" = "healthy";
-    if (
-      daysSinceLastPayment > 60 ||
-      daysSinceOwnerLogin > 60 ||
-      g.subscription?.status === "EXPIRED"
-    ) {
+    if (g.subscription?.status === "EXPIRED") {
       healthStatus = "inactive";
-    } else if (
-      newMembersThisMonth === 0 &&
-      daysSinceLastPayment > 30
-    ) {
+    } else if (gymAgeDays >= 14 && (daysSinceLastPayment > 60 || daysSinceOwnerLogin > 60)) {
+      healthStatus = "inactive";
+    } else if (gymAgeDays >= 14 && newMembersThisMonth === 0 && daysSinceLastPayment > 30) {
       healthStatus = "at_risk";
     }
 
@@ -284,10 +285,8 @@ export default async function SuperAdminPage() {
 
   const activeGymsCount = gyms.filter((g) => g.status === "ACTIVE").length;
 
-  // Monthly active users (logged in this month)
-  const monthlyActiveUsers = recentUsers.filter(
-    (u) => u.lastLoginAt && u.lastLoginAt >= thisMonthStart
-  ).length;
+  // Monthly active users (exact DB count, not capped by recentUsers take: 100)
+  const monthlyActiveUsers = exactMonthlyActiveUsers;
 
   // Revenue periods
   const allPayments = gyms.flatMap((g) => g.payments);
