@@ -25,6 +25,7 @@ export default async function SuperAdminPage() {
     announcements,
     membersList,
     supportTickets,
+    auditLogs,
   ] = await Promise.all([
     prisma.gym.findMany({
       where: { deletedAt: null },
@@ -139,6 +140,14 @@ export default async function SuperAdminPage() {
         user: { select: { name: true, email: true } },
       },
     }),
+    prisma.auditLog.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 60,
+      include: {
+        user: { select: { name: true, email: true, role: true } },
+        gym: { select: { name: true, gymCode: true } },
+      },
+    }),
   ]);
 
   // ── Time boundaries ──────────────────────────────────────────
@@ -180,12 +189,22 @@ export default async function SuperAdminPage() {
     PRO: 0,
     BUSINESS: 0,
   };
+  const planMrr: Record<string, number> = {
+    FREE: 0,
+    STARTER: 0,
+    PRO: 0,
+    BUSINESS: 0,
+  };
 
   // ── Per-gym processing ───────────────────────────────────────
   const processedGyms = gyms.map((g) => {
     const totalRev = g.payments.reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
     const plan = g.subscription?.plan || "FREE";
     planDistribution[plan] = (planDistribution[plan] || 0) + 1;
+    if (g.subscription?.status === "ACTIVE") {
+      const rate = Number(g.subscription?.price ?? 0) || planMonthlyPrice[plan] || 0;
+      planMrr[plan] = (planMrr[plan] || 0) + rate;
+    }
 
     // This month vs last month revenue for per-gym comparison
     const thisMonthRev = g.payments
@@ -237,6 +256,16 @@ export default async function SuperAdminPage() {
       healthStatus = "at_risk";
     }
 
+    // Composite 0–100 tenant health score (billing + owner activity + growth + usage)
+    let healthScore = 100;
+    if (g.status !== "ACTIVE") healthScore -= 35;
+    if (g.subscription?.status === "EXPIRED") healthScore -= 30;
+    if (gymAgeDays >= 14 && daysSinceOwnerLogin > 14) healthScore -= Math.min(25, Math.floor((daysSinceOwnerLogin - 14) * 0.6));
+    if (gymAgeDays >= 14 && daysSinceLastPayment > 30) healthScore -= Math.min(25, Math.floor((daysSinceLastPayment - 30) * 0.6));
+    if (gymAgeDays >= 14 && newMembersThisMonth === 0) healthScore -= 10;
+    if (activeMembers === 0 && gymAgeDays >= 7) healthScore -= 15;
+    healthScore = Math.max(5, Math.min(100, healthScore));
+
     return {
       id: g.id,
       name: g.name,
@@ -262,6 +291,7 @@ export default async function SuperAdminPage() {
       lastPaymentDate,
       daysSinceOwnerLogin,
       healthStatus,
+      healthScore,
       avgRevenuePerMember:
         activeMembers > 0 ? Math.round(totalRev / activeMembers) : 0,
     };
@@ -441,6 +471,7 @@ export default async function SuperAdminPage() {
 
     // Plan distribution
     planDistribution,
+    planMrr,
 
     // Monthly trend (last 6 months)
     monthlyTrend,
@@ -496,6 +527,19 @@ export default async function SuperAdminPage() {
         gymCode: t.gym?.gymCode || "N/A",
         authorName: t.user.name,
         authorEmail: t.user.email,
+      }))}
+      auditLogs={auditLogs.map((l) => ({
+        id: l.id,
+        action: l.action,
+        resource: l.resource,
+        resourceId: l.resourceId,
+        ipAddress: l.ipAddress,
+        createdAt: l.createdAt.toISOString(),
+        actorName: l.user.name,
+        actorEmail: l.user.email,
+        actorRole: l.user.role,
+        gymName: l.gym?.name || null,
+        gymCode: l.gym?.gymCode || null,
       }))}
     />
   );

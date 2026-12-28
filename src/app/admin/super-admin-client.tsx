@@ -1,62 +1,68 @@
 "use client";
 
-import { useState, useTransition, useMemo, Fragment } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-
 import {
-  Building2,
-  Users,
-  TrendingUp,
-  TrendingDown,
-  Search,
-  CheckCircle2,
-  AlertTriangle,
-  Crown,
-  Dumbbell,
   Activity,
-  BarChart3,
-  PieChart,
-  UserPlus,
-  KeyRound,
-  Megaphone,
-  Zap,
-  CircleDollarSign,
-  BadgeCheck,
-  HeartPulse,
-  ChevronDown,
-  ChevronUp,
-  IndianRupee,
   AlertCircle,
-  Send,
-  Trash2,
-  Loader2,
+  AlertTriangle,
+  ArrowUpRight,
+  BarChart3,
+  Building2,
+  CheckCircle2,
+  Download,
+  Dumbbell,
+  IndianRupee,
+  KeyRound,
   LifeBuoy,
+  Loader2,
+  Megaphone,
+  ScrollText,
+  Search,
+  Send,
+  ShieldCheck,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  UserPlus,
+  Users,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { formatDate, formatCurrency, getInitials } from "@/lib/utils";
+import { formatCurrency, formatDate, getInitials } from "@/lib/utils";
 import {
-  toggleGymStatusAction,
-  updateGymSubscriptionAction,
+  createAnnouncementAction,
   deleteGymPermanentAction,
   deleteMemberPermanentAction,
   deleteUserPermanentAction,
-  toggleUserStatusAction,
   forcePasswordResetAction,
-  createAnnouncementAction,
   replySupportTicketAction,
+  toggleGymStatusAction,
+  toggleUserStatusAction,
+  updateGymSubscriptionAction,
 } from "./actions";
-import type { GymStatus, SubscriptionPlan, AccountStatus } from "@prisma/client";
+import {
+  AreaTrendChart,
+  ColumnTrendChart,
+  PlanDistributionChart,
+  RankedRevenueBars,
+} from "./admin-charts";
+import { TenantInspectorDrawer, type TenantDrawerGym } from "./tenant-drawer";
+import { AdminCommandPalette } from "./admin-command-palette";
+import type { AccountStatus, GymStatus, SubscriptionPlan } from "@prisma/client";
 
 // ─── Types ─────────────────────────────────────────────────────
+
+type TabKey = "overview" | "revenue" | "gyms" | "members" | "users" | "support" | "audit";
 
 interface Analytics {
   totalGyms: number;
@@ -78,53 +84,12 @@ interface Analytics {
   revenueLastMonth: number;
   avgRevenuePerGym: number;
   planDistribution: Record<string, number>;
+  planMrr?: Record<string, number>;
   monthlyTrend: { month: string; revenue: number; members: number; gyms: number }[];
   gymRevenueRanking: { name: string; revenue: number; gymCode: string }[];
   healthyGyms: number;
   atRiskGyms: number;
   inactiveGyms: number;
-}
-
-interface GymData {
-  id: string;
-  name: string;
-  gymCode: string;
-  slug: string;
-  email: string;
-  phone: string;
-  city: string | null;
-  state: string | null;
-  status: GymStatus;
-  createdAt: Date;
-  owner: {
-    id: string;
-    name: string;
-    email: string;
-    phone: string | null;
-    lastLoginAt: Date | null;
-  };
-  subscription: {
-    plan: SubscriptionPlan;
-    status: string;
-    price: number;
-    endDate: Date;
-  } | null;
-  _count: {
-    members: number;
-    trainers: number;
-    payments: number;
-    attendance: number;
-  };
-  totalRevenue: number;
-  thisMonthRevenue: number;
-  lastMonthRevenue: number;
-  activeMembers: number;
-  totalMembers: number;
-  newMembersThisMonth: number;
-  lastPaymentDate: Date | null;
-  daysSinceOwnerLogin: number;
-  healthStatus: "healthy" | "at_risk" | "inactive";
-  avgRevenuePerMember: number;
 }
 
 interface UserData {
@@ -187,202 +152,94 @@ interface SupportTicketData {
   authorEmail: string;
 }
 
+interface AuditLogData {
+  id: string;
+  action: string;
+  resource: string;
+  resourceId: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  actorName: string;
+  actorEmail: string;
+  actorRole: string;
+  gymName: string | null;
+  gymCode: string | null;
+}
+
 interface SuperAdminClientProps {
   analytics: Analytics;
-  gyms: GymData[];
+  gyms: TenantDrawerGym[];
   members?: MemberData[];
   recentUsers: UserData[];
   recentActivity: ActivityItem[];
   announcements: AnnouncementData[];
   supportTickets?: SupportTicketData[];
+  auditLogs?: AuditLogData[];
 }
 
-// ─── Helper: Growth badge ──────────────────────────────────────
+const PLAN_MONTHLY_PRICE: Record<SubscriptionPlan, number> = {
+  FREE: 0,
+  STARTER: 1499,
+  PRO: 3499,
+  BUSINESS: 7999,
+};
 
 function GrowthBadge({ current, previous }: { current: number; previous: number }) {
   if (previous === 0 && current === 0) return null;
-  if (previous === 0) return <span className="text-[10px] font-semibold text-emerald-700">NEW</span>;
+  if (previous === 0) {
+    return (
+      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 border border-emerald-200">
+        NEW
+      </span>
+    );
+  }
   const pct = Math.round(((current - previous) / previous) * 100);
-  if (pct === 0) return <span className="text-[10px] text-[#6B5B4D]">→ 0%</span>;
+  if (pct === 0) {
+    return <span className="font-mono text-[10px] text-[#5C4D40]">0% MoM</span>;
+  }
   return (
-    <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${pct > 0 ? "text-emerald-700" : "text-red-600"}`}>
+    <span
+      className={`inline-flex items-center gap-0.5 font-mono text-[10px] font-bold tabular-nums ${
+        pct > 0 ? "text-emerald-700" : "text-red-600"
+      }`}
+    >
       {pct > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-      {pct > 0 ? "+" : ""}{pct}%
+      {pct > 0 ? `+${pct}%` : `${pct}%`}
     </span>
   );
 }
 
-// ─── Helper: Health indicator ──────────────────────────────────
+function HealthBadge({
+  status,
+  score,
+}: {
+  status: "healthy" | "at_risk" | "inactive";
+  score: number;
+}) {
+  const styles =
+    status === "healthy"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+      : status === "at_risk"
+      ? "border-amber-200 bg-amber-50 text-amber-800"
+      : "border-red-200 bg-red-50 text-red-700";
+  const dot =
+    status === "healthy"
+      ? "bg-emerald-600"
+      : status === "at_risk"
+      ? "bg-amber-500"
+      : "bg-red-500";
+  const label = status === "healthy" ? "Healthy" : status === "at_risk" ? "At Risk" : "Inactive";
 
-function HealthDot({ status }: { status: "healthy" | "at_risk" | "inactive" }) {
-  const config = {
-    healthy: { color: "bg-emerald-600", ring: "ring-emerald-500/20", label: "Healthy" },
-    at_risk: { color: "bg-amber-600", ring: "ring-amber-500/20", label: "At Risk" },
-    inactive: { color: "bg-red-600", ring: "ring-red-500/20", label: "Inactive" },
-  };
-  const c = config[status];
   return (
-    <span className="inline-flex items-center gap-1.5" title={c.label}>
-      <span className={`h-2.5 w-2.5 rounded-full ${c.color} ring-4 ${c.ring}`} />
-      <span className="text-[10px] text-[#6B5B4D] font-medium">{c.label}</span>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${styles}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+      <span>{score}</span>
+      <span className="hidden sm:inline font-sans font-semibold">{label}</span>
     </span>
   );
 }
-
-// ─── SVG Charts ────────────────────────────────────────────────
-
-function BarChartSVG({ data, valueKey, labelKey, color = "#8B5E34" }: {
-  data: Record<string, unknown>[];
-  valueKey: string;
-  labelKey: string;
-  color?: string;
-}) {
-  const maxVal = Math.max(...data.map((d) => (d[valueKey] as number) || 0), 1);
-  const barWidth = Math.max(24, Math.floor(440 / data.length) - 8);
-
-  return (
-    <svg viewBox={`0 0 ${data.length * (barWidth + 8) + 40} 180`} className="w-full h-40">
-      {data.map((d, i) => {
-        const val = (d[valueKey] as number) || 0;
-        const h = (val / maxVal) * 130;
-        const x = i * (barWidth + 8) + 20;
-        return (
-          <g key={i}>
-            <rect
-              x={x}
-              y={145 - h}
-              width={barWidth}
-              height={h}
-              rx={6}
-              fill={color}
-              opacity={0.88}
-            />
-            <text
-              x={x + barWidth / 2}
-              y={162}
-              textAnchor="middle"
-              className="fill-[#6B5B4D]"
-              fontSize="9"
-            >
-              {d[labelKey] as string}
-            </text>
-            {val > 0 && (
-              <text
-                x={x + barWidth / 2}
-                y={140 - h}
-                textAnchor="middle"
-                className="fill-[#33281E]"
-                fontSize="9"
-                fontWeight="700"
-              >
-                {val >= 1000 ? `${(val / 1000).toFixed(1)}k` : val}
-              </text>
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function LineChartSVG({ data, valueKey, labelKey, color = "#8B5E34" }: {
-  data: Record<string, unknown>[];
-  valueKey: string;
-  labelKey: string;
-  color?: string;
-}) {
-  const maxVal = Math.max(...data.map((d) => (d[valueKey] as number) || 0), 1);
-  const w = 480;
-  const h = 140;
-  const points = data.map((d, i) => {
-    const val = (d[valueKey] as number) || 0;
-    const x = (i / Math.max(data.length - 1, 1)) * (w - 60) + 30;
-    const y = h - 20 - (val / maxVal) * (h - 40);
-    return { x, y, val, label: d[labelKey] as string };
-  });
-
-  const pathD = points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
-  const areaD = `${pathD} L ${points[points.length - 1]?.x ?? 0} ${h - 20} L ${points[0]?.x ?? 0} ${h - 20} Z`;
-
-  return (
-    <svg viewBox={`0 0 ${w} ${h + 20}`} className="w-full h-44">
-      <defs>
-        <linearGradient id={`lg-${valueKey}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.25" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={areaD} fill={`url(#lg-${valueKey})`} />
-      <path d={pathD} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      {points.map((p, i) => (
-        <g key={i}>
-          <circle cx={p.x} cy={p.y} r="4" fill={color} stroke="#FFFFFF" strokeWidth="2" />
-          <text x={p.x} y={h + 12} textAnchor="middle" className="fill-[#6B5B4D]" fontSize="9">
-            {p.label}
-          </text>
-          <text x={p.x} y={p.y - 10} textAnchor="middle" className="fill-[#33281E]" fontSize="9" fontWeight="700">
-            {p.val >= 1000 ? `${(p.val / 1000).toFixed(1)}k` : p.val}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function DonutChartSVG({ data, colors }: {
-  data: { label: string; value: number }[];
-  colors: string[];
-}) {
-  const rawTotal = data.reduce((acc, d) => acc + d.value, 0);
-  const total = rawTotal || 1;
-  const radius = 50;
-  const circumference = 2 * Math.PI * radius;
-  return (
-    <div className="flex items-center gap-6">
-      <svg viewBox="0 0 140 140" className="h-32 w-32 shrink-0">
-        {data.map((d, i) => {
-          const pct = d.value / total;
-          const dashArray = `${pct * circumference} ${circumference}`;
-          const accumulated = data.slice(0, i).reduce((sum, item) => sum + item.value, 0);
-          const rotation = (accumulated / total) * 360 - 90;
-          return (
-            <circle
-              key={i}
-              cx="70"
-              cy="70"
-              r={radius}
-              fill="none"
-              stroke={colors[i % colors.length]}
-              strokeWidth="18"
-              strokeDasharray={dashArray}
-              strokeDashoffset="0"
-              strokeLinecap="round"
-              transform={`rotate(${rotation} 70 70)`}
-              opacity="0.9"
-            />
-          );
-        })}
-        <text x="70" y="66" textAnchor="middle" className="fill-[#33281E]" fontSize="18" fontWeight="700">
-          {rawTotal}
-        </text>
-        <text x="70" y="82" textAnchor="middle" className="fill-[#6B5B4D]" fontSize="10">
-          Total Gyms
-        </text>
-      </svg>
-      <div className="space-y-2">
-        {data.map((d, i) => (
-          <div key={i} className="flex items-center gap-2 text-xs">
-            <span className="h-3 w-3 rounded-sm shrink-0" style={{ backgroundColor: colors[i % colors.length] }} />
-            <span className="text-[#6B5B4D]">{d.label}</span>
-            <span className="font-bold text-[#33281E] ml-auto">{d.value}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Component ────────────────────────────────────────────
 
 export function SuperAdminClient({
   analytics,
@@ -392,28 +249,20 @@ export function SuperAdminClient({
   recentActivity,
   announcements,
   supportTickets = [],
+  auditLogs = [],
 }: SuperAdminClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const [activeTab, setActiveTab] = useState<"overview" | "revenue" | "gyms" | "members" | "users" | "support">("overview");
-  const [ticketList, setTicketList] = useState<SupportTicketData[]>(supportTickets);
-  const [ticketReplies, setTicketReplies] = useState<Record<string, string>>({});
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [userRoleFilter, setUserRoleFilter] = useState<string>("ALL");
-  const [userSearch, setUserSearch] = useState("");
-  const [memberSearch, setMemberSearch] = useState("");
-  const [memberGymFilter, setMemberGymFilter] = useState("ALL");
-  const [memberStatusFilter, setMemberStatusFilter] = useState("ALL");
-  const [expandedGym, setExpandedGym] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
-  const [gymList, setGymList] = useState<GymData[]>(gyms);
+  // Synced local optimistic lists (React 19 prop-sync pattern)
+  const [gymList, setGymList] = useState<TenantDrawerGym[]>(gyms);
   const [memberList, setMemberList] = useState<MemberData[]>(members);
   const [userList, setUserList] = useState<UserData[]>(recentUsers);
-  const [modalError, setModalError] = useState<string | null>(null);
+  const [ticketList, setTicketList] = useState<SupportTicketData[]>(supportTickets);
 
-  // Sync local optimistic lists when refreshed server props arrive
   const [prevGyms, setPrevGyms] = useState(gyms);
   if (prevGyms !== gyms) {
     setPrevGyms(gyms);
@@ -435,32 +284,101 @@ export function SuperAdminClient({
     setTicketList(supportTickets);
   }
 
-  // Deletion modals state
-  const [gymToDelete, setGymToDelete] = useState<GymData | null>(null);
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [healthFilter, setHealthFilter] = useState<string>("ALL");
+  const [userRoleFilter, setUserRoleFilter] = useState<string>("ALL");
+  const [userSearch, setUserSearch] = useState("");
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberGymFilter, setMemberGymFilter] = useState("ALL");
+  const [memberStatusFilter, setMemberStatusFilter] = useState("ALL");
+  const [ticketFilter, setTicketFilter] = useState<string>("ALL");
+  const [auditSearch, setAuditSearch] = useState("");
+
+  // Drawer & Modals
+  const [selectedGymId, setSelectedGymId] = useState<string | null>(null);
+  const selectedGym = useMemo(
+    () => gymList.find((g) => g.id === selectedGymId) ?? null,
+    [gymList, selectedGymId]
+  );
+
+  const [gymToDelete, setGymToDelete] = useState<TenantDrawerGym | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeletingGym, setIsDeletingGym] = useState(false);
+
   const [memberToDelete, setMemberToDelete] = useState<MemberData | null>(null);
   const [isDeletingMember, setIsDeletingMember] = useState(false);
+
   const [userToDelete, setUserToDelete] = useState<UserData | null>(null);
   const [isDeletingUser, setIsDeletingUser] = useState(false);
 
+  const [modalError, setModalError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [ticketReplies, setTicketReplies] = useState<Record<string, string>>({});
 
-  // Announcement form
+  // Announcement composer
+  const [showAnnouncementForm, setShowAnnouncementForm] = useState(false);
   const [announcementForm, setAnnouncementForm] = useState({
     title: "",
     content: "",
     priority: "NORMAL",
     expiresInDays: 7,
   });
-  const [showAnnouncementForm, setShowAnnouncementForm] = useState(false);
-
-  // ── Handlers ───────────────────────────────────────────────
 
   const showFeedback = (type: "success" | "error", text: string) => {
     setFeedback({ type, text });
-    setTimeout(() => setFeedback(null), 5000);
+    window.setTimeout(() => setFeedback(null), 5000);
   };
 
+  // ── Export Gyms CSV ──────────────────────────────────────────
+  const exportGymsCsv = () => {
+    const headers = [
+      "GymCode",
+      "Name",
+      "Owner",
+      "Email",
+      "Status",
+      "Health",
+      "HealthScore",
+      "Plan",
+      "Members",
+      "Trainers",
+      "TotalGMV",
+      "ThisMonthGMV",
+    ];
+    const escapeCsv = (val: unknown) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const rows = gymList.map((g) =>
+      [
+        g.gymCode,
+        g.name,
+        g.owner.name,
+        g.owner.email,
+        g.status,
+        g.healthStatus,
+        g.healthScore,
+        g.subscription?.plan || "FREE",
+        g._count.members,
+        g._count.trainers,
+        g.totalRevenue,
+        g.thisMonthRevenue,
+      ]
+        .map(escapeCsv)
+        .join(",")
+    );
+    const blob = new Blob([[headers.join(","), ...rows].join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `xyro-tenants-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showFeedback("success", `Exported ${gymList.length} tenant records to CSV.`);
+  };
+
+  // ── Mutations ────────────────────────────────────────────────
   const handleStatusToggle = (gymId: string, currentStatus: GymStatus) => {
     const nextStatus: GymStatus = currentStatus === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
     startTransition(async () => {
@@ -469,7 +387,7 @@ export function SuperAdminClient({
         setGymList((prev) =>
           prev.map((g) => (g.id === gymId ? { ...g, status: nextStatus } : g))
         );
-        showFeedback("success", `Gym status updated to ${nextStatus}.`);
+        showFeedback("success", `Workspace status updated to ${nextStatus}.`);
         router.refresh();
       } else {
         showFeedback("error", res.error || "Failed to update gym status.");
@@ -481,7 +399,22 @@ export function SuperAdminClient({
     startTransition(async () => {
       const res = await updateGymSubscriptionAction(gymId, plan, "ACTIVE");
       if (res.ok) {
-        showFeedback("success", `Subscription plan upgraded to ${plan}.`);
+        setGymList((prev) =>
+          prev.map((g) =>
+            g.id === gymId
+              ? {
+                  ...g,
+                  subscription: {
+                    plan,
+                    status: "ACTIVE",
+                    price: PLAN_MONTHLY_PRICE[plan],
+                    endDate: new Date(Date.now() + 30 * 86400000),
+                  },
+                }
+              : g
+          )
+        );
+        showFeedback("success", `Subscription updated to ${plan}.`);
         router.refresh();
       } else {
         showFeedback("error", res.error || "Failed to update subscription.");
@@ -491,6 +424,7 @@ export function SuperAdminClient({
 
   const confirmDeleteGym = () => {
     if (!gymToDelete) return;
+    if (deleteConfirmText.trim() !== gymToDelete.gymCode) return;
     const target = gymToDelete;
     setIsDeletingGym(true);
     setModalError(null);
@@ -498,15 +432,16 @@ export function SuperAdminClient({
       const res = await deleteGymPermanentAction(target.id);
       setIsDeletingGym(false);
       if (res.ok) {
-        // Optimistically remove immediately so UI reflects deletion in real time
         setGymList((prev) => prev.filter((g) => g.id !== target.id));
         setMemberList((prev) => prev.filter((m) => m.gymId !== target.id));
-        showFeedback("success", `Gym "${target.name}" (${target.gymCode}) and all tenant records have been permanently wiped.`);
+        if (selectedGymId === target.id) setSelectedGymId(null);
+        showFeedback("success", `Gym "${target.name}" (${target.gymCode}) permanently deleted.`);
         setGymToDelete(null);
+        setDeleteConfirmText("");
         router.refresh();
       } else {
-        setModalError(res.error || "Failed to permanently delete gym.");
-        showFeedback("error", res.error || "Failed to permanently delete gym.");
+        setModalError(res.error || "Failed to delete gym.");
+        showFeedback("error", res.error || "Failed to delete gym.");
       }
     });
   };
@@ -520,14 +455,12 @@ export function SuperAdminClient({
       const res = await deleteMemberPermanentAction(target.id);
       setIsDeletingMember(false);
       if (res.ok) {
-        // Optimistically remove immediately from table
         setMemberList((prev) => prev.filter((m) => m.id !== target.id));
-        showFeedback("success", `Member "${target.name}" (${target.memberId}) has been permanently deleted.`);
+        showFeedback("success", `Member "${target.name}" permanently deleted.`);
         setMemberToDelete(null);
         router.refresh();
       } else {
-        setModalError(res.error || "Failed to permanently delete member.");
-        showFeedback("error", res.error || "Failed to permanently delete member.");
+        setModalError(res.error || "Failed to delete member.");
       }
     });
   };
@@ -542,12 +475,11 @@ export function SuperAdminClient({
       setIsDeletingUser(false);
       if (res.ok) {
         setUserList((prev) => prev.filter((u) => u.id !== target.id));
-        showFeedback("success", `User account "${target.email}" has been deleted.`);
+        showFeedback("success", `User "${target.email}" deleted.`);
         setUserToDelete(null);
         router.refresh();
       } else {
         setModalError(res.error || "Failed to delete user.");
-        showFeedback("error", res.error || "Failed to delete user.");
       }
     });
   };
@@ -569,18 +501,17 @@ export function SuperAdminClient({
   };
 
   const handleForcePasswordReset = (userId: string, userName: string) => {
-    if (!confirm(`Revoke sessions and email a password reset link to "${userName}"?`)) return;
+    if (!window.confirm(`Revoke sessions and email a password reset link to "${userName}"?`)) {
+      return;
+    }
     startTransition(async () => {
       const res = await forcePasswordResetAction(userId);
       if (res.ok) {
         const d = res.data as { message?: string } | undefined;
-        showFeedback(
-          "success",
-          d?.message || "Password invalidated and reset link emailed to the user."
-        );
+        showFeedback("success", d?.message || "Reset link emailed and sessions revoked.");
         router.refresh();
       } else {
-        showFeedback("error", res.error || "Failed to reset password.");
+        showFeedback("error", res.error || "Failed to send reset link.");
       }
     });
   };
@@ -599,23 +530,48 @@ export function SuperAdminClient({
     });
   };
 
-  // ── Filters ────────────────────────────────────────────────
+  // ── Derived Metrics & Filters ────────────────────────────────
+  const openTickets = useMemo(
+    () => ticketList.filter((t) => t.status === "OPEN" || t.status === "IN_PROGRESS"),
+    [ticketList]
+  );
+  const pendingGyms = useMemo(
+    () => gymList.filter((g) => g.status === "PENDING_APPROVAL"),
+    [gymList]
+  );
+  const attentionGyms = useMemo(
+    () =>
+      [...gymList]
+        .filter((g) => g.healthStatus !== "healthy" || g.status !== "ACTIVE")
+        .sort((a, b) => a.healthScore - b.healthScore)
+        .slice(0, 6),
+    [gymList]
+  );
+  const totalAlerts = openTickets.length + pendingGyms.length + analytics.atRiskGyms + analytics.inactiveGyms;
+  const computedArr = analytics.totalSaaSMonthlyRevenue * 12;
+  const stickinessPct =
+    analytics.totalUsers > 0
+      ? Math.round((analytics.monthlyActiveUsers / analytics.totalUsers) * 100)
+      : 0;
 
   const filteredGyms = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return gymList.filter((g) => {
       const matchesSearch =
-        g.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        g.gymCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        g.owner.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        g.owner.name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesStatus = statusFilter === "ALL" ? true : g.status === statusFilter;
-      return matchesSearch && matchesStatus;
+        !q ||
+        g.name.toLowerCase().includes(q) ||
+        g.gymCode.toLowerCase().includes(q) ||
+        g.owner.email.toLowerCase().includes(q) ||
+        g.owner.name.toLowerCase().includes(q);
+      const matchesStatus = statusFilter === "ALL" || g.status === statusFilter;
+      const matchesHealth = healthFilter === "ALL" || g.healthStatus === healthFilter;
+      return matchesSearch && matchesStatus && matchesHealth;
     });
-  }, [gymList, searchQuery, statusFilter]);
+  }, [gymList, searchQuery, statusFilter, healthFilter]);
 
   const filteredMembers = useMemo(() => {
+    const q = memberSearch.trim().toLowerCase();
     return memberList.filter((m) => {
-      const q = memberSearch.toLowerCase().trim();
       const matchesSearch =
         !q ||
         m.name.toLowerCase().includes(q) ||
@@ -624,305 +580,490 @@ export function SuperAdminClient({
         m.phone.toLowerCase().includes(q) ||
         m.gymName.toLowerCase().includes(q) ||
         m.gymCode.toLowerCase().includes(q);
-
-      const matchesGym = memberGymFilter === "ALL" ? true : m.gymId === memberGymFilter;
+      const matchesGym = memberGymFilter === "ALL" || m.gymId === memberGymFilter;
       const matchesStatus =
         memberStatusFilter === "ALL"
           ? true
           : memberStatusFilter === "ACTIVE"
           ? m.isActive
           : !m.isActive;
-
       return matchesSearch && matchesGym && matchesStatus;
     });
   }, [memberList, memberSearch, memberGymFilter, memberStatusFilter]);
 
   const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
     return userList.filter((u) => {
       const matchesSearch =
-        u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
-        u.email.toLowerCase().includes(userSearch.toLowerCase());
-      const matchesRole = userRoleFilter === "ALL" ? true : u.role === userRoleFilter;
+        !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+      const matchesRole = userRoleFilter === "ALL" || u.role === userRoleFilter;
       return matchesSearch && matchesRole;
     });
   }, [userList, userSearch, userRoleFilter]);
 
-  // Unique gyms for member filter
-  const uniqueGyms = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const g of gymList) {
-      map.set(g.id, `${g.name} (${g.gymCode})`);
+  const filteredTickets = useMemo(() => {
+    if (ticketFilter === "ALL") return ticketList;
+    if (ticketFilter === "OPEN") {
+      return ticketList.filter((t) => t.status === "OPEN" || t.status === "IN_PROGRESS");
     }
-    return Array.from(map.entries());
-  }, [gymList]);
+    return ticketList.filter((t) => t.status === ticketFilter);
+  }, [ticketList, ticketFilter]);
 
-  // ── Tab config ─────────────────────────────────────────────
+  const filteredAuditLogs = useMemo(() => {
+    const q = auditSearch.trim().toLowerCase();
+    if (!q) return auditLogs;
+    return auditLogs.filter(
+      (l) =>
+        l.action.toLowerCase().includes(q) ||
+        l.resource.toLowerCase().includes(q) ||
+        l.actorName.toLowerCase().includes(q) ||
+        l.actorEmail.toLowerCase().includes(q) ||
+        (l.gymName && l.gymName.toLowerCase().includes(q)) ||
+        (l.gymCode && l.gymCode.toLowerCase().includes(q))
+    );
+  }, [auditLogs, auditSearch]);
 
-  const tabs = [
-    { key: "overview" as const, label: "Overview", icon: Activity },
-    { key: "revenue" as const, label: "Revenue & Analytics", icon: BarChart3 },
-    { key: "gyms" as const, label: `Gyms (${gymList.length})`, icon: Building2 },
-    { key: "members" as const, label: `Members (${memberList.length})`, icon: Dumbbell },
-    { key: "users" as const, label: `Users (${userList.length})`, icon: Users },
-    { key: "support" as const, label: `Support (${ticketList.length})`, icon: LifeBuoy },
+  const uniqueGyms = useMemo(
+    () => gymList.map((g) => [g.id, `${g.name} (${g.gymCode})`] as const),
+    [gymList]
+  );
+
+  const planSegments = useMemo(() => {
+    const mrr = analytics.planMrr || {
+      FREE: 0,
+      STARTER: (analytics.planDistribution.STARTER || 0) * 1499,
+      PRO: (analytics.planDistribution.PRO || 0) * 3499,
+      BUSINESS: (analytics.planDistribution.BUSINESS || 0) * 7999,
+    };
+    return [
+      { label: "Free", count: analytics.planDistribution.FREE || 0, mrr: 0, color: "#D4C3A9" },
+      { label: "Starter", count: analytics.planDistribution.STARTER || 0, mrr: mrr.STARTER || 0, color: "#A07850" },
+      { label: "Pro", count: analytics.planDistribution.PRO || 0, mrr: mrr.PRO || 0, color: "#8B5E34" },
+      { label: "Business", count: analytics.planDistribution.BUSINESS || 0, mrr: mrr.BUSINESS || 0, color: "#33281E" },
+    ];
+  }, [analytics.planDistribution, analytics.planMrr]);
+
+  const tabs: Array<{ key: TabKey; label: string; badge?: number; alert?: boolean; icon: typeof Activity }> = [
+    { key: "overview", label: "Command Center", icon: Activity },
+    { key: "revenue", label: "Revenue", icon: BarChart3 },
+    { key: "gyms", label: "Tenants", badge: gymList.length, icon: Building2 },
+    { key: "members", label: "Members", badge: memberList.length, icon: Dumbbell },
+    { key: "users", label: "Users & Security", badge: userList.length, icon: Users },
+    { key: "support", label: "Support", badge: openTickets.length, alert: openTickets.length > 0, icon: LifeBuoy },
+    { key: "audit", label: "Audit Log", badge: auditLogs.length, icon: ScrollText },
   ];
 
   return (
     <div className="space-y-6">
-      {/* ─── Hero Banner ──────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#E5D9C5] bg-white p-6 md:p-8 shadow-[0_8px_30px_rgba(51,40,30,0.04)]">
-        <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-display text-3xl font-bold tracking-tight text-[#33281E] md:text-4xl">
-                Platform Control Center
-              </h1>
-              <Badge className="border-[#E5D9C5] bg-[#F9F8F6] text-[#8B5E34] font-mono text-[11px] font-bold">
-                Super Admin Master Access
-              </Badge>
+      {/* ─── Espresso Executive Command Header ──────────────────── */}
+      <header className="overflow-hidden rounded-2xl border border-[#33281E] bg-[#231B14] text-white">
+        <div className="flex flex-col justify-between gap-5 p-6 lg:flex-row lg:items-center lg:p-7">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8B5E34]/60 bg-[#33281E] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#E5D9C5] uppercase">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Control Plane
+              </span>
+              <span className="font-mono text-[11px] text-[#E5D9C5]/75">
+                Multi-Tenant Operations
+              </span>
             </div>
-            <p className="mt-2 max-w-2xl text-xs text-[#6B5B4D] leading-relaxed">
-              Global overview of all registered gyms, SaaS subscription earnings, member metrics, and multi-tenant controls across the entire XYRO network.
+            <h1 className="font-display text-2xl font-bold tracking-tight text-white md:text-3xl">
+              XYRO Platform Operations
+            </h1>
+            <p className="max-w-xl text-xs leading-relaxed text-[#E5D9C5]/80">
+              Monitor SaaS recurring revenue, tenant health scores, security events, and support escalations across every workspace.
             </p>
           </div>
-          <div className="flex items-center gap-4">
-            {/* Quick Stats Pills */}
-            <div className="hidden md:flex items-center gap-3">
-              <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 py-2 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B5B4D]">Today</p>
-                <p className="text-sm font-bold font-display text-emerald-800">{formatCurrency(analytics.revenueToday)}</p>
-              </div>
-              <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 py-2 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B5B4D]">This Week</p>
-                <p className="text-sm font-bold font-display text-[#8B5E34]">{formatCurrency(analytics.revenueThisWeek)}</p>
-              </div>
-              <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-3.5 py-2 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B5B4D]">This Month</p>
-                <p className="text-sm font-bold font-display text-[#33281E]">{formatCurrency(analytics.revenueThisMonth)}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4 rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4 shadow-sm">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#8B5E34] text-white shadow-sm">
-                <Crown className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-xs text-[#6B5B4D] font-medium">SaaS MRR</p>
-                <p className="font-display text-xl font-bold text-[#33281E]">
-                  {formatCurrency(analytics.totalSaaSMonthlyRevenue)}
-                  <span className="text-xs text-[#6B5B4D] font-normal"> /mo</span>
-                </p>
-              </div>
-            </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="inline-flex min-h-[40px] items-center gap-2.5 rounded-xl border border-[#5C4D40] bg-[#33281E] px-3.5 text-xs text-[#E5D9C5] transition hover:border-[#A07850] hover:text-white cursor-pointer"
+            >
+              <Search className="h-3.5 w-3.5 text-[#D4A373]" />
+              <span>Search tenants…</span>
+              <kbd className="rounded bg-[#231B14] px-1.5 py-0.5 font-mono text-[10px] text-[#E5D9C5]/80">
+                Ctrl+K
+              </kbd>
+            </button>
+            <button
+              type="button"
+              onClick={exportGymsCsv}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#5C4D40] bg-[#33281E] px-3.5 text-xs font-semibold text-white transition hover:border-[#A07850] cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("overview");
+                setShowAnnouncementForm(true);
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#8B5E34] px-4 text-xs font-semibold text-white transition hover:bg-[#A07850] cursor-pointer"
+            >
+              <Megaphone className="h-3.5 w-3.5" />
+              Broadcast
+            </button>
           </div>
         </div>
-      </div>
 
-      {/* ─── Feedback ─────────────────────────────────── */}
+        {/* Executive Strip Metrics */}
+        <div className="grid grid-cols-2 divide-x divide-y divide-[#33281E] border-t border-[#33281E] bg-[#1B140F] sm:grid-cols-4 sm:divide-y-0">
+          {[
+            {
+              label: "SaaS MRR",
+              value: formatCurrency(analytics.totalSaaSMonthlyRevenue),
+              sub: `ARR ${formatCurrency(computedArr)} · ${analytics.paidSaaSGyms} paid`,
+            },
+            {
+              label: "Active Workspaces",
+              value: `${analytics.activeGyms} / ${analytics.totalGyms}`,
+              sub: `+${analytics.newGymsThisMonth} new this month`,
+            },
+            {
+              label: "Platform GMV (MTD)",
+              value: formatCurrency(analytics.revenueThisMonth),
+              sub: `Today ${formatCurrency(analytics.revenueToday)}`,
+            },
+            {
+              label: "Open Attention Items",
+              value: String(totalAlerts),
+              sub: `${openTickets.length} tickets · ${analytics.atRiskGyms + analytics.inactiveGyms} flagged`,
+              highlight: totalAlerts > 0,
+            },
+          ].map((item) => (
+            <div key={item.label} className="px-5 py-4">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E5D9C5]/65">
+                {item.label}
+              </p>
+              <p
+                className={`mt-1 font-display text-xl font-bold tabular-nums ${
+                  item.highlight ? "text-amber-300" : "text-white"
+                }`}
+              >
+                {item.value}
+              </p>
+              <p className="mt-0.5 font-mono text-[10px] text-[#E5D9C5]/65 tabular-nums">
+                {item.sub}
+              </p>
+            </div>
+          ))}
+        </div>
+      </header>
+
+      {/* ─── Toast / Status Feedback ────────────────────────────── */}
       {feedback && (
-        <div className={`flex items-center justify-between rounded-2xl border p-4 text-xs transition ${
-          feedback.type === "success"
-            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-            : "border-red-200 bg-red-50 text-red-800"
-        }`}>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span className="break-all font-medium">{feedback.text}</span>
-          </div>
-          <button onClick={() => setFeedback(null)} className="opacity-70 hover:opacity-100 shrink-0 ml-2 font-bold cursor-pointer">Dismiss</button>
+        <div
+          role={feedback.type === "error" ? "alert" : "status"}
+          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs ${
+            feedback.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : "border-red-200 bg-red-50 text-red-900"
+          }`}
+        >
+          <span className="inline-flex items-center gap-2 font-medium">
+            {feedback.type === "success" ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-700" />
+            )}
+            {feedback.text}
+          </span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="ml-3 shrink-0 font-bold hover:underline cursor-pointer"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
-      {/* ─── Tab Navigation ───────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#E5D9C5] pb-4">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setActiveTab(t.key)}
-            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold transition cursor-pointer ${
-              activeTab === t.key
-                ? "bg-[#8B5E34] text-white shadow-sm"
-                : "text-[#6B5B4D] hover:bg-[#F3EFEA] hover:text-[#33281E]"
-            }`}
-          >
-            <t.icon className="h-3.5 w-3.5" />
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* ─── Segmented Navigation Rail ──────────────────────────── */}
+      <nav
+        aria-label="Control Plane sections"
+        className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E5D9C5] pb-3"
+      >
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const active = activeTab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setActiveTab(t.key)}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
+                active
+                  ? "bg-[#33281E] text-white"
+                  : "text-[#5C4D40] hover:bg-[#F3EFEA] hover:text-[#33281E]"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{t.label}</span>
+              {typeof t.badge === "number" && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                    t.alert
+                      ? "bg-amber-500 text-white"
+                      : active
+                      ? "bg-[#5C4D40] text-[#E5D9C5]"
+                      : "bg-[#F3EFEA] text-[#5C4D40]"
+                  }`}
+                >
+                  {t.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* ════════════════════════════════════════════════════
-          TAB 1: OVERVIEW
-         ════════════════════════════════════════════════════ */}
+      {/* ══════════════════════════════════════════════════════════
+          TAB 1: COMMAND CENTER OVERVIEW
+         ══════════════════════════════════════════════════════════ */}
       {activeTab === "overview" && (
         <div className="space-y-6">
-          {/* Stat Cards Grid — 8 cards */}
+          {/* 4 High-Signal KPI Cards */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="Total Registered Gyms"
-              value={analytics.totalGyms}
-              sub={<><span className="text-emerald-700 font-semibold">{analytics.activeGyms} Active</span> · {analytics.totalGyms - analytics.activeGyms} Other</>}
-              icon={<Building2 className="h-5 w-5 text-[#8B5E34]" />}
-            />
-            <StatCard
-              label="Platform Members"
-              value={analytics.totalPlatformMembers}
-              sub={<>New this month: <span className="text-emerald-700 font-semibold">{analytics.newMembersThisMonth}</span> <GrowthBadge current={analytics.newMembersThisMonth} previous={analytics.newMembersLastMonth} /></>}
-              icon={<Users className="h-5 w-5 text-[#8B5E34]" />}
-            />
-            <StatCard
-              label="Platform Trainers"
-              value={analytics.totalPlatformTrainers}
-              sub="Coaches registered across all gyms"
-              icon={<Dumbbell className="h-5 w-5 text-[#8B5E34]" />}
-            />
-            <StatCard
-              label="Total Revenue Processed"
-              value={formatCurrency(analytics.totalGymRevenueProcessed)}
-              sub={<>This month: <span className="text-emerald-700 font-semibold">{formatCurrency(analytics.revenueThisMonth)}</span> <GrowthBadge current={analytics.revenueThisMonth} previous={analytics.revenueLastMonth} /></>}
-              icon={<TrendingUp className="h-5 w-5 text-emerald-700" />}
-              valueColor="text-emerald-800"
-            />
-            <StatCard
-              label="New Gyms This Month"
-              value={analytics.newGymsThisMonth}
-              sub={<>Last month: {analytics.newGymsLastMonth} <GrowthBadge current={analytics.newGymsThisMonth} previous={analytics.newGymsLastMonth} /></>}
-              icon={<UserPlus className="h-5 w-5 text-[#8B5E34]" />}
-            />
-            <StatCard
-              label="Monthly Active Users"
-              value={analytics.monthlyActiveUsers}
-              sub={<>Out of {analytics.totalUsers} total accounts</>}
-              icon={<Activity className="h-5 w-5 text-[#8B5E34]" />}
-            />
-            <StatCard
-              label="Avg Revenue / Gym"
-              value={formatCurrency(analytics.avgRevenuePerGym)}
-              sub="Lifetime revenue ÷ active gyms"
-              icon={<CircleDollarSign className="h-5 w-5 text-[#8B5E34]" />}
-              valueColor="text-[#8B5E34]"
-            />
-            <StatCard
-              label="Paid SaaS Subscribers"
-              value={analytics.paidSaaSGyms}
-              sub={<>Free: {analytics.planDistribution.FREE || 0} · Paid: {analytics.paidSaaSGyms}</>}
-              icon={<BadgeCheck className="h-5 w-5 text-emerald-700" />}
-            />
-          </div>
-
-          {/* Gym Health Summary + Activity Feed side by side */}
-          <div className="grid gap-6 lg:grid-cols-3">
-            {/* Health Summary */}
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <h3 className="flex items-center gap-2 text-sm font-bold font-display text-[#33281E] mb-4">
-                <HeartPulse className="h-4 w-4 text-[#8B5E34]" />
-                Gym Health Overview
-              </h3>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between rounded-2xl bg-emerald-50/70 border border-emerald-200 px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full bg-emerald-600" />
-                    <span className="text-xs text-emerald-900 font-semibold">Healthy</span>
-                  </div>
-                  <span className="text-lg font-bold font-display text-emerald-800">{analytics.healthyGyms}</span>
-                </div>
-                <div className="flex items-center justify-between rounded-2xl bg-amber-50/70 border border-amber-200 px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full bg-amber-500" />
-                    <span className="text-xs text-amber-900 font-semibold">At Risk</span>
-                  </div>
-                  <span className="text-lg font-bold font-display text-amber-800">{analytics.atRiskGyms}</span>
-                </div>
-                <div className="flex items-center justify-between rounded-2xl bg-red-50/70 border border-red-200 px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full bg-red-500" />
-                    <span className="text-xs text-red-900 font-semibold">Inactive</span>
-                  </div>
-                  <span className="text-lg font-bold font-display text-red-800">{analytics.inactiveGyms}</span>
-                </div>
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
+                <span>Total GMV Processed</span>
+                <IndianRupee className="h-4 w-4 text-[#8B5E34]" />
+              </div>
+              <p className="mt-2 font-display text-2xl font-bold text-[#33281E] tabular-nums">
+                {formatCurrency(analytics.totalGymRevenueProcessed)}
+              </p>
+              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#5C4D40]">
+                <span>Avg / gym: {formatCurrency(analytics.avgRevenuePerGym)}</span>
+                <GrowthBadge current={analytics.revenueThisMonth} previous={analytics.revenueLastMonth} />
               </div>
             </div>
 
-            {/* Recent Activity Feed */}
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)] lg:col-span-2">
-              <h3 className="flex items-center gap-2 text-sm font-bold font-display text-[#33281E] mb-4">
-                <Zap className="h-4 w-4 text-[#8B5E34]" />
-                Recent Activity
-              </h3>
-              <div className="space-y-2 max-h-[280px] overflow-y-auto pr-2 scrollbar-thin">
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
+                <span>Platform Members</span>
+                <Users className="h-4 w-4 text-[#8B5E34]" />
+              </div>
+              <p className="mt-2 font-display text-2xl font-bold text-[#33281E] tabular-nums">
+                {analytics.totalPlatformMembers.toLocaleString("en-IN")}
+              </p>
+              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#5C4D40]">
+                <span>+{analytics.newMembersThisMonth} this mo · {analytics.totalPlatformTrainers} coaches</span>
+                <GrowthBadge current={analytics.newMembersThisMonth} previous={analytics.newMembersLastMonth} />
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
+                <span>Monthly Active Users</span>
+                <Activity className="h-4 w-4 text-[#8B5E34]" />
+              </div>
+              <p className="mt-2 font-display text-2xl font-bold text-[#33281E] tabular-nums">
+                {analytics.monthlyActiveUsers.toLocaleString("en-IN")}
+              </p>
+              <p className="mt-1.5 text-[11px] text-[#5C4D40] tabular-nums">
+                {stickinessPct}% of {analytics.totalUsers.toLocaleString("en-IN")} total accounts
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-[#5C4D40]">
+                <span>Tenant Health Split</span>
+                <ShieldCheck className="h-4 w-4 text-emerald-700" />
+              </div>
+              <p className="mt-2 font-display text-2xl font-bold text-[#33281E] tabular-nums">
+                {analytics.healthyGyms} Healthy
+              </p>
+              <p className="mt-1.5 text-[11px] text-[#5C4D40] tabular-nums">
+                {analytics.atRiskGyms} at risk · {analytics.inactiveGyms} inactive
+              </p>
+            </div>
+          </div>
+
+          {/* Needs Attention Triage Queue + Live Activity Stream */}
+          <div className="grid gap-5 lg:grid-cols-5">
+            <section className="rounded-2xl border border-[#E5D9C5] bg-white p-5 lg:col-span-3">
+              <div className="mb-4 flex items-center justify-between border-b border-[#E5D9C5] pb-3">
+                <div>
+                  <h2 className="font-display text-base font-bold text-[#33281E]">
+                    Needs Attention
+                  </h2>
+                  <p className="text-[11px] text-[#5C4D40]">
+                    Flagged tenants and open support escalations sorted by urgency.
+                  </p>
+                </div>
+                <Badge
+                  variant={totalAlerts > 0 ? "warning" : "success"}
+                  className="font-mono text-[10px] tabular-nums"
+                >
+                  {totalAlerts} Open
+                </Badge>
+              </div>
+
+              {attentionGyms.length === 0 && openTickets.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-center">
+                  <CheckCircle2 className="h-6 w-6 text-emerald-700" />
+                  <p className="text-sm font-bold text-[#33281E]">All workspaces healthy</p>
+                  <p className="text-xs text-[#5C4D40]">
+                    No pending approvals, churn-risk gyms, or open tickets.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {openTickets.slice(0, 3).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTab("support")}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-left text-xs transition hover:border-amber-400 cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-[#33281E]">{t.subject}</p>
+                        <p className="truncate text-[11px] text-[#5C4D40]">
+                          Ticket · {t.gymName} ({t.gymCode}) · {t.priority}
+                        </p>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-800" />
+                    </button>
+                  ))}
+
+                  {attentionGyms.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setSelectedGymId(g.id)}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-3 text-left text-xs transition hover:border-[#8B5E34] cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-[#33281E]">{g.name}</p>
+                        <p className="truncate font-mono text-[10px] text-[#5C4D40]">
+                          {g.gymCode} · {g.status} · Owner last seen{" "}
+                          {g.daysSinceOwnerLogin < 999 ? `${g.daysSinceOwnerLogin}d ago` : "never"}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <HealthBadge status={g.healthStatus} score={g.healthScore} />
+                        <ArrowUpRight className="h-3.5 w-3.5 text-[#8B5E34]" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Activity Velocity Stream */}
+            <section className="rounded-2xl border border-[#E5D9C5] bg-white p-5 lg:col-span-2">
+              <div className="mb-4 flex items-center justify-between border-b border-[#E5D9C5] pb-3">
+                <h2 className="flex items-center gap-1.5 font-display text-base font-bold text-[#33281E]">
+                  <Zap className="h-4 w-4 text-[#8B5E34]" />
+                  Live Velocity
+                </h2>
+                <span className="font-mono text-[10px] text-[#5C4D40]">Latest 12</span>
+              </div>
+
+              <div className="max-h-[340px] space-y-1.5 overflow-y-auto pr-1">
                 {recentActivity.length === 0 ? (
-                  <p className="text-xs text-[#6B5B4D] text-center py-8">No recent activity</p>
+                  <p className="py-10 text-center text-xs text-[#5C4D40]">No recent events yet.</p>
                 ) : (
-                  recentActivity.slice(0, 15).map((a, i) => (
-                    <div key={i} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-[#F9F8F6] transition">
-                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                        a.type === "payment" ? "bg-emerald-100 text-emerald-800" :
-                        a.type === "gym_registered" ? "bg-amber-100 text-[#8B5E34]" :
-                        "bg-[#F3EFEA] text-[#33281E]"
-                      }`}>
-                        {a.type === "payment" ? <IndianRupee className="h-3.5 w-3.5" /> :
-                         a.type === "gym_registered" ? <Building2 className="h-3.5 w-3.5" /> :
-                         <UserPlus className="h-3.5 w-3.5" />}
+                  recentActivity.slice(0, 12).map((a, i) => (
+                    <div
+                      key={`${a.timestamp}-${i}`}
+                      className="flex items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-[#F9F8F6]"
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                          a.type === "payment"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : a.type === "gym_registered"
+                            ? "bg-amber-50 text-[#8B5E34] border border-amber-200"
+                            : "bg-[#F3EFEA] text-[#33281E]"
+                        }`}
+                      >
+                        {a.type === "payment" ? (
+                          <IndianRupee className="h-3.5 w-3.5" />
+                        ) : a.type === "gym_registered" ? (
+                          <Building2 className="h-3.5 w-3.5" />
+                        ) : (
+                          <UserPlus className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-medium text-[#33281E]">{a.label}</p>
+                        {a.detail && (
+                          <p className="text-[10px] font-semibold text-emerald-700 tabular-nums">
+                            {a.detail}
+                          </p>
+                        )}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs text-[#33281E] font-medium truncate">{a.label}</p>
-                        {a.detail && <p className="text-[10px] text-emerald-700 font-semibold">{a.detail}</p>}
-                      </div>
-                      <span className="text-[10px] text-[#6B5B4D] font-mono shrink-0">
-                        {new Date(a.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                      <span className="shrink-0 font-mono text-[10px] text-[#5C4D40]">
+                        {new Date(a.timestamp).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                        })}
                       </span>
                     </div>
                   ))
                 )}
               </div>
-            </div>
+            </section>
           </div>
 
-          {/* Platform Announcements */}
-          <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="flex items-center gap-2 text-sm font-bold font-display text-[#33281E]">
+          {/* Broadcast Announcements */}
+          <section className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#33281E]">
                 <Megaphone className="h-4 w-4 text-[#8B5E34]" />
                 Platform Announcements
-              </h3>
-              <button
-                onClick={() => setShowAnnouncementForm(!showAnnouncementForm)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-1.5 text-xs font-semibold text-[#8B5E34] transition hover:bg-[#F3EFEA] cursor-pointer"
+              </h2>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowAnnouncementForm((v) => !v)}
+                className="h-8 rounded-xl border-[#E5D9C5] text-xs"
               >
-                <Send className="h-3 w-3" />
-                {showAnnouncementForm ? "Cancel" : "Broadcast"}
-              </button>
+                {showAnnouncementForm ? "Close Composer" : "New Broadcast"}
+              </Button>
             </div>
 
             {showAnnouncementForm && (
-              <div className="mb-4 rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-4 space-y-3">
+              <div className="mb-4 space-y-3 rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-4">
                 <input
                   type="text"
                   placeholder="Announcement title"
                   value={announcementForm.title}
                   onChange={(e) => setAnnouncementForm((f) => ({ ...f, title: e.target.value }))}
-                  className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-4 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none focus:border-[#8B5E34]"
+                  className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white px-3.5 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
                 />
                 <textarea
-                  placeholder="Announcement message..."
+                  rows={3}
+                  placeholder="Write message visible to active gym workspaces..."
                   value={announcementForm.content}
                   onChange={(e) => setAnnouncementForm((f) => ({ ...f, content: e.target.value }))}
-                  rows={3}
-                  className="w-full rounded-xl border border-[#E5D9C5] bg-white px-4 py-3 text-sm text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none focus:border-[#8B5E34] resize-none"
+                  className="w-full resize-none rounded-xl border border-[#E5D9C5] bg-white p-3.5 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
                 />
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <select
                     value={announcementForm.priority}
                     onChange={(e) => setAnnouncementForm((f) => ({ ...f, priority: e.target.value }))}
-                    className="h-9 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none"
+                    className="h-9 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E]"
                   >
-                    <option value="NORMAL">Normal Priority</option>
-                    <option value="HIGH">High Priority</option>
+                    <option value="NORMAL">Normal</option>
+                    <option value="HIGH">High</option>
                     <option value="URGENT">Urgent</option>
                   </select>
                   <select
                     value={announcementForm.expiresInDays}
-                    onChange={(e) => setAnnouncementForm((f) => ({ ...f, expiresInDays: parseInt(e.target.value) }))}
-                    className="h-9 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none"
+                    onChange={(e) =>
+                      setAnnouncementForm((f) => ({
+                        ...f,
+                        expiresInDays: Number.parseInt(e.target.value, 10) || 7,
+                      }))
+                    }
+                    className="h-9 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E]"
                   >
                     <option value={3}>Expires in 3 days</option>
                     <option value={7}>Expires in 7 days</option>
@@ -930,457 +1071,308 @@ export function SuperAdminClient({
                     <option value={30}>Expires in 30 days</option>
                   </select>
                   <Button
+                    type="button"
                     size="sm"
                     disabled={isPending || !announcementForm.title.trim()}
                     onClick={handleCreateAnnouncement}
-                    className="h-9 btn-primary text-xs font-semibold"
+                    className="btn-primary h-9 rounded-xl text-xs font-semibold text-white"
                   >
-                    <Send className="h-3 w-3 mr-1" />
-                    Broadcast to All Gyms
+                    <Send className="mr-1.5 h-3.5 w-3.5" />
+                    Send to All Gyms
                   </Button>
                 </div>
               </div>
             )}
 
             {announcements.length === 0 ? (
-              <p className="text-xs text-[#6B5B4D] text-center py-4">No active announcements</p>
+              <p className="py-4 text-center text-xs text-[#5C4D40]">No active announcements.</p>
             ) : (
-              <div className="space-y-2">
-                {announcements.slice(0, 5).map((a) => (
-                  <div key={a.id} className={`flex items-start gap-3 rounded-2xl px-4 py-3 border ${
-                    a.priority === "URGENT" ? "border-red-200 bg-red-50/60" :
-                    a.priority === "HIGH" ? "border-amber-200 bg-amber-50/60" :
-                    "border-[#E5D9C5] bg-[#F9F8F6]"
-                  }`}>
-                    <Megaphone className={`h-4 w-4 mt-0.5 shrink-0 ${
-                      a.priority === "URGENT" ? "text-red-600" :
-                      a.priority === "HIGH" ? "text-[#8B5E34]" :
-                      "text-[#6B5B4D]"
-                    }`} />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-[#33281E]">{a.title}</p>
-                      <p className="text-[11px] text-[#6B5B4D] mt-0.5 line-clamp-2">{a.content}</p>
+              <div className="grid gap-2.5 md:grid-cols-2">
+                {announcements.slice(0, 4).map((a) => (
+                  <div
+                    key={a.id}
+                    className={`rounded-xl border p-3.5 ${
+                      a.priority === "URGENT"
+                        ? "border-red-200 bg-red-50/60"
+                        : a.priority === "HIGH"
+                        ? "border-amber-200 bg-amber-50/60"
+                        : "border-[#E5D9C5] bg-[#F9F8F6]"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs font-bold text-[#33281E]">{a.title}</p>
+                      <Badge
+                        variant={
+                          a.priority === "URGENT"
+                            ? "destructive"
+                            : a.priority === "HIGH"
+                            ? "warning"
+                            : "secondary"
+                        }
+                        className="font-mono text-[9px]"
+                      >
+                        {a.priority}
+                      </Badge>
                     </div>
-                    <Badge variant={a.priority === "URGENT" ? "destructive" : a.priority === "HIGH" ? "warning" : "secondary"} className="text-[9px] shrink-0">
-                      {a.priority}
-                    </Badge>
+                    <p className="mt-1 line-clamp-2 text-[11px] text-[#5C4D40]">{a.content}</p>
                   </div>
                 ))}
               </div>
             )}
+          </section>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════
+          TAB 2: REVENUE & ANALYTICS
+         ══════════════════════════════════════════════════════════ */}
+      {activeTab === "revenue" && (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: "Today's GMV", value: formatCurrency(analytics.revenueToday), tone: "text-emerald-800" },
+              { label: "This Week GMV", value: formatCurrency(analytics.revenueThisWeek), tone: "text-[#8B5E34]" },
+              { label: "This Month GMV", value: formatCurrency(analytics.revenueThisMonth), tone: "text-[#33281E]", growth: true },
+              { label: "SaaS MRR / ARR", value: formatCurrency(analytics.totalSaaSMonthlyRevenue), tone: "text-[#8B5E34]", sub: `ARR ${formatCurrency(computedArr)}` },
+            ].map((card) => (
+              <div key={card.label} className="rounded-2xl border border-[#E5D9C5] bg-white p-5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5C4D40]">
+                    {card.label}
+                  </span>
+                  {card.growth && (
+                    <GrowthBadge current={analytics.revenueThisMonth} previous={analytics.revenueLastMonth} />
+                  )}
+                </div>
+                <p className={`mt-2 font-display text-2xl font-bold tabular-nums ${card.tone}`}>
+                  {card.value}
+                </p>
+                {card.sub && <p className="mt-1 font-mono text-[11px] text-[#5C4D40]">{card.sub}</p>}
+              </div>
+            ))}
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6">
+              <h3 className="mb-3 font-display text-base font-bold text-[#33281E]">
+                Platform GMV Trend (6 Months)
+              </h3>
+              <AreaTrendChart
+                isCurrency
+                color="#8B5E34"
+                data={analytics.monthlyTrend.map((m) => ({ label: m.month, value: m.revenue }))}
+              />
+            </div>
+
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6">
+              <h3 className="mb-3 font-display text-base font-bold text-[#33281E]">
+                New Members Acquired (6 Months)
+              </h3>
+              <ColumnTrendChart
+                color="#A07850"
+                data={analytics.monthlyTrend.map((m) => ({ label: m.month, value: m.members }))}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="font-display text-base font-bold text-[#33281E]">
+                  Top Workspaces by GMV
+                </h3>
+                <span className="text-[11px] text-[#5C4D40]">Click to inspect</span>
+              </div>
+              <RankedRevenueBars
+                rows={analytics.gymRevenueRanking}
+                onSelectGymCode={(code) => {
+                  const found = gymList.find((g) => g.gymCode === code);
+                  if (found) setSelectedGymId(found.id);
+                }}
+              />
+            </div>
+
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6">
+              <h3 className="mb-4 font-display text-base font-bold text-[#33281E]">
+                Plan Mix &amp; MRR Share
+              </h3>
+              <PlanDistributionChart segments={planSegments} />
+            </div>
           </div>
         </div>
       )}
 
-      {/* ════════════════════════════════════════════════════
-          TAB 2: REVENUE & ANALYTICS
-         ════════════════════════════════════════════════════ */}
-      {activeTab === "revenue" && (
-        <div className="space-y-6">
-          {/* Revenue Period Cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <p className="text-[10px] font-bold text-[#6B5B4D] uppercase tracking-wider">Today&apos;s Revenue</p>
-              <p className="mt-2 font-display text-2xl font-bold text-emerald-800">{formatCurrency(analytics.revenueToday)}</p>
-            </div>
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <p className="text-[10px] font-bold text-[#6B5B4D] uppercase tracking-wider">This Week</p>
-              <p className="mt-2 font-display text-2xl font-bold text-[#8B5E34]">{formatCurrency(analytics.revenueThisWeek)}</p>
-            </div>
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <div className="flex items-center justify-between">
-                <p className="text-[10px] font-bold text-[#6B5B4D] uppercase tracking-wider">This Month</p>
-                <GrowthBadge current={analytics.revenueThisMonth} previous={analytics.revenueLastMonth} />
-              </div>
-              <p className="mt-2 font-display text-2xl font-bold text-[#33281E]">{formatCurrency(analytics.revenueThisMonth)}</p>
-            </div>
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <p className="text-[10px] font-bold text-[#6B5B4D] uppercase tracking-wider">SaaS MRR</p>
-              <p className="mt-2 font-display text-2xl font-bold text-[#8B5E34]">{formatCurrency(analytics.totalSaaSMonthlyRevenue)}</p>
-              <p className="text-[10px] text-[#6B5B4D] mt-1">{analytics.paidSaaSGyms} paying subscriber{analytics.paidSaaSGyms !== 1 ? "s" : ""}</p>
-            </div>
-          </div>
-
-          {/* Charts Row */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* Monthly Revenue Trend */}
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <h3 className="flex items-center gap-2 text-sm font-bold font-display text-[#33281E] mb-4">
-                <TrendingUp className="h-4 w-4 text-emerald-700" />
-                Revenue Trend (6 Months)
-              </h3>
-              <LineChartSVG
-                data={analytics.monthlyTrend as unknown as Record<string, unknown>[]}
-                valueKey="revenue"
-                labelKey="month"
-                color="#8B5E34"
-              />
+      {/* ══════════════════════════════════════════════════════════
+          TAB 3: TENANTS (GYMS)
+         ══════════════════════════════════════════════════════════ */}
+      {activeTab === "gyms" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { key: "ALL", label: `All (${gymList.length})` },
+                { key: "healthy", label: `Healthy (${analytics.healthyGyms})` },
+                { key: "at_risk", label: `At Risk (${analytics.atRiskGyms})` },
+                { key: "inactive", label: `Inactive (${analytics.inactiveGyms})` },
+              ].map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setHealthFilter(pill.key)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    healthFilter === pill.key
+                      ? "bg-[#33281E] text-white"
+                      : "border border-[#E5D9C5] bg-white text-[#5C4D40] hover:border-[#8B5E34]"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
             </div>
 
-            {/* Member Growth Trend */}
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <h3 className="flex items-center gap-2 text-sm font-bold font-display text-[#33281E] mb-4">
-                <UserPlus className="h-4 w-4 text-[#8B5E34]" />
-                New Member Signups (6 Months)
-              </h3>
-              <BarChartSVG
-                data={analytics.monthlyTrend as unknown as Record<string, unknown>[]}
-                valueKey="members"
-                labelKey="month"
-                color="#B08D4A"
-              />
-            </div>
-          </div>
-
-          {/* Revenue by Gym + Plan Distribution */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* Top Gyms by Revenue */}
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <h3 className="flex items-center gap-2 text-sm font-bold font-display text-[#33281E] mb-4">
-                <BarChart3 className="h-4 w-4 text-[#8B5E34]" />
-                Revenue by Gym (Top 10)
-              </h3>
-              {analytics.gymRevenueRanking.length === 0 ? (
-                <p className="text-xs text-[#6B5B4D] text-center py-8">No revenue data yet</p>
-              ) : (
-                <BarChartSVG
-                  data={analytics.gymRevenueRanking as unknown as Record<string, unknown>[]}
-                  valueKey="revenue"
-                  labelKey="name"
-                  color="#8B5E34"
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5C4D40]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search gym, code, owner…"
+                  className="h-9.5 w-56 rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
                 />
+              </div>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-9.5 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E]"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="PENDING_APPROVAL">Pending Approval</option>
+                <option value="SUSPENDED">Suspended</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white">
+            {/* Mobile Stacked Cards */}
+            <div className="divide-y divide-[#E5D9C5] md:hidden">
+              {filteredGyms.length === 0 ? (
+                <p className="py-12 text-center text-xs text-[#5C4D40]">No matching gyms.</p>
+              ) : (
+                filteredGyms.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setSelectedGymId(g.id)}
+                    className="w-full space-y-2.5 p-4 text-left hover:bg-[#FAF9F7] cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-[#33281E]">{g.name}</p>
+                        <p className="font-mono text-[11px] font-semibold text-[#8B5E34]">
+                          {g.gymCode} · {g.subscription?.plan || "FREE"}
+                        </p>
+                      </div>
+                      <HealthBadge status={g.healthStatus} score={g.healthScore} />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-[#5C4D40] tabular-nums">
+                      <span>{g._count.members} members · {g.status}</span>
+                      <span className="font-mono font-bold text-emerald-800">
+                        {formatCurrency(g.totalRevenue)}
+                      </span>
+                    </div>
+                  </button>
+                ))
               )}
             </div>
 
-            {/* SaaS Plan Distribution Donut */}
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-              <h3 className="flex items-center gap-2 text-sm font-bold font-display text-[#33281E] mb-4">
-                <PieChart className="h-4 w-4 text-[#8B5E34]" />
-                SaaS Plan Distribution
-              </h3>
-              <div className="flex items-center justify-center py-4">
-                <DonutChartSVG
-                  data={[
-                    { label: "Free", value: analytics.planDistribution.FREE || 0 },
-                    { label: "Starter (₹1,499)", value: analytics.planDistribution.STARTER || 0 },
-                    { label: "Pro (₹3,499)", value: analytics.planDistribution.PRO || 0 },
-                    { label: "Business (₹7,999)", value: analytics.planDistribution.BUSINESS || 0 },
-                  ]}
-                  colors={["#6B5B4D", "#B08D4A", "#8B5E34", "#5C3E21"]}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════
-          TAB 3: GYMS DIRECTORY
-         ════════════════════════════════════════════════════ */}
-      {activeTab === "gyms" && (
-        <div className="space-y-4">
-          {/* Search & Filter Bar */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B5B4D]" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search gym name, code, owner..."
-                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
-              />
-            </div>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="ACTIVE">Active Only</option>
-              <option value="PENDING_APPROVAL">Pending Approval</option>
-              <option value="SUSPENDED">Suspended</option>
-            </select>
-          </div>
-
-          {/* Gyms Table */}
-          <div className="rounded-3xl overflow-hidden border border-[#E5D9C5] bg-white shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6] text-left text-[10px] uppercase font-bold text-[#6B5B4D]">
-                    <th className="py-4 px-4">Health</th>
-                    <th className="py-4 px-3">Gym / Workspace</th>
-                    <th className="py-4 px-3">Owner</th>
-                    <th className="py-4 px-3 text-center">Members</th>
-                    <th className="py-4 px-3 text-center">Trainers</th>
-                    <th className="py-4 px-3">Revenue</th>
-                    <th className="py-4 px-3">SaaS Tier</th>
-                    <th className="py-4 px-3">Status</th>
-                    <th className="py-4 px-4 text-right">Actions</th>
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-xs">
+                <thead className="sticky top-0 z-10 bg-[#F9F8F6]">
+                  <tr className="border-b border-[#E5D9C5] text-left font-mono text-[10px] font-bold uppercase tracking-wider text-[#5C4D40]">
+                    <th className="px-4 py-3.5">Health</th>
+                    <th className="px-3 py-3.5">Workspace</th>
+                    <th className="px-3 py-3.5">Owner</th>
+                    <th className="px-3 py-3.5 text-center">Members</th>
+                    <th className="px-3 py-3.5">GMV</th>
+                    <th className="px-3 py-3.5">Plan</th>
+                    <th className="px-3 py-3.5">Status</th>
+                    <th className="px-4 py-3.5 text-right">Inspect</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5D9C5]">
                   {filteredGyms.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-12 text-center text-xs text-[#6B5B4D]">
-                        No gym records matching the search criteria.
+                      <td colSpan={8} className="py-12 text-center text-xs text-[#5C4D40]">
+                        No workspaces match the current filters.
                       </td>
                     </tr>
                   ) : (
                     filteredGyms.map((g) => (
-                      <Fragment key={g.id}>
-                        <tr className="transition hover:bg-[#FAF9F7] cursor-pointer" onClick={() => setExpandedGym(expandedGym === g.id ? null : g.id)}>
-                          <td className="py-4 px-4">
-                            <HealthDot status={g.healthStatus} />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B5E34] font-display text-xs font-bold text-white shadow-sm">
-                                {getInitials(g.name)}
-                              </div>
-                              <div>
-                                <p className="font-semibold text-[#33281E] text-xs">{g.name}</p>
-                                <p className="font-mono text-[10px] text-[#8B5E34] font-semibold">{g.gymCode}</p>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-4 px-3 text-xs">
-                            <p className="font-semibold text-[#33281E]">{g.owner.name}</p>
-                            <p className="text-[10px] text-[#6B5B4D]">{g.owner.email}</p>
-                          </td>
-                          <td className="py-4 px-3 text-center">
-                            <span className="font-semibold text-[#33281E] text-xs">{g._count.members}</span>
-                            {g.newMembersThisMonth > 0 && (
-                              <span className="text-[10px] text-emerald-700 font-semibold ml-1">+{g.newMembersThisMonth}</span>
-                            )}
-                          </td>
-                          <td className="py-4 px-3 text-center text-xs font-semibold text-[#33281E]">{g._count.trainers}</td>
-                          <td className="py-4 px-3">
-                            <p className="text-xs font-bold text-emerald-800 font-display">{formatCurrency(g.totalRevenue)}</p>
-                            {g.thisMonthRevenue > 0 && (
-                              <p className="text-[10px] text-[#6B5B4D]">This mo: {formatCurrency(g.thisMonthRevenue)}</p>
-                            )}
-                          </td>
-                          <td className="py-4 px-3">
-                            <select
-                              disabled={isPending}
-                              value={g.subscription?.plan || "FREE"}
-                              onChange={(e) => {
-                                e.stopPropagation();
-                                handlePlanChange(g.id, e.target.value as SubscriptionPlan);
-                              }}
-                              onClick={(e) => e.stopPropagation()}
-                              className="rounded-lg border border-[#E5D9C5] bg-[#F9F8F6] px-2 py-1 text-[10px] font-semibold text-[#8B5E34] outline-none hover:bg-white cursor-pointer"
-                            >
-                              <option value="FREE">FREE (₹0)</option>
-                              <option value="STARTER">STARTER (₹1,499/mo)</option>
-                              <option value="PRO">PRO (₹3,499/mo)</option>
-                              {g.subscription?.plan === "BUSINESS" && (
-                                <option value="BUSINESS">BUSINESS (₹7,999/mo)</option>
-                              )}
-                            </select>
-                          </td>
-                          <td className="py-4 px-3">
-                            <Badge
-                              variant={g.status === "ACTIVE" ? "success" : g.status === "PENDING_APPROVAL" ? "warning" : "destructive"}
-                              className="text-[10px]"
-                            >
-                              {g.status}
-                            </Badge>
-                          </td>
-                          <td className="py-4 px-4 text-right">
-                            <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-                              <Button
-                                size="sm"
-                                variant={g.status === "ACTIVE" ? "destructive" : "secondary"}
-                                disabled={isPending}
-                                onClick={() => handleStatusToggle(g.id, g.status)}
-                                className="h-7 text-[10px]"
-                              >
-                                {g.status === "ACTIVE" ? "Suspend" : "Activate"}
-                              </Button>
-                              <button
-                                disabled={isPending}
-                                onClick={() => {
-                                  setModalError(null);
-                                  setGymToDelete(g);
-                                }}
-                                title="Permanently Delete Gym"
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition cursor-pointer disabled:opacity-50"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                onClick={() => setExpandedGym(expandedGym === g.id ? null : g.id)}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5D9C5] bg-[#F9F8F6] text-[#6B5B4D] hover:bg-white transition cursor-pointer"
-                              >
-                                {expandedGym === g.id ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-
-                        {/* Expanded Row — Gym Deep Dive */}
-                        {expandedGym === g.id && (
-                          <tr key={`${g.id}-expanded`}>
-                            <td colSpan={9} className="bg-[#FAF9F7] px-6 py-5 border-b border-[#E5D9C5]">
-                              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                                <MiniStat label="Lifetime Revenue" value={formatCurrency(g.totalRevenue)} color="text-emerald-800" />
-                                <MiniStat
-                                  label="This Month vs Last"
-                                  value={`${formatCurrency(g.thisMonthRevenue)} vs ${formatCurrency(g.lastMonthRevenue)}`}
-                                  color="text-[#8B5E34]"
-                                  extra={<GrowthBadge current={g.thisMonthRevenue} previous={g.lastMonthRevenue} />}
-                                />
-                                <MiniStat label="Active / Total Members" value={`${g.activeMembers} / ${g.totalMembers}`} color="text-[#33281E]" />
-                                <MiniStat label="Avg Revenue / Member" value={formatCurrency(g.avgRevenuePerMember)} color="text-[#8B5E34]" />
-                                <MiniStat
-                                  label="Owner Last Login"
-                                  value={g.daysSinceOwnerLogin < 999 ? `${g.daysSinceOwnerLogin}d ago` : "Never"}
-                                  color={g.daysSinceOwnerLogin > 30 ? "text-red-600" : "text-[#33281E]"}
-                                />
-                              </div>
-                              {g.lastPaymentDate && (
-                                <p className="mt-3 text-[10px] text-[#6B5B4D]">
-                                  Last payment: {formatDate(g.lastPaymentDate)} · {g._count.attendance} total check-ins · {g.city ? `${g.city}, ${g.state}` : "Location not set"}
-                                </p>
-                              )}
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════
-          TAB: MEMBERS DIRECTORY
-         ════════════════════════════════════════════════════ */}
-      {activeTab === "members" && (
-        <div className="space-y-4">
-          {/* Search & Filter */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative flex-1 min-w-[220px]">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B5B4D]" />
-              <input
-                type="text"
-                value={memberSearch}
-                onChange={(e) => setMemberSearch(e.target.value)}
-                placeholder="Search member ID, name, email, phone, or gym..."
-                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
-              />
-            </div>
-            <select
-              value={memberGymFilter}
-              onChange={(e) => setMemberGymFilter(e.target.value)}
-              className="h-10 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
-            >
-              <option value="ALL">All Gyms</option>
-              {uniqueGyms.map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <select
-              value={memberStatusFilter}
-              onChange={(e) => setMemberStatusFilter(e.target.value)}
-              className="h-10 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
-            >
-              <option value="ALL">All Status</option>
-              <option value="ACTIVE">Active Only</option>
-              <option value="INACTIVE">Inactive Only</option>
-            </select>
-            <div className="text-xs text-[#6B5B4D]">
-              Showing {filteredMembers.length} of {(members || []).length} members
-            </div>
-          </div>
-
-          {/* Members Table */}
-          <div className="rounded-3xl overflow-hidden border border-[#E5D9C5] bg-white shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6] text-left text-[10px] uppercase font-bold text-[#6B5B4D]">
-                    <th className="py-4 px-4">Member</th>
-                    <th className="py-4 px-3">Gym / Workspace</th>
-                    <th className="py-4 px-3">Contact</th>
-                    <th className="py-4 px-3">Plan & Expiry</th>
-                    <th className="py-4 px-3">Status</th>
-                    <th className="py-4 px-3">Joined</th>
-                    <th className="py-4 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5D9C5]">
-                  {filteredMembers.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-12 text-center text-xs text-[#6B5B4D]">
-                        No member records matching search or filter criteria.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredMembers.map((m) => (
-                      <tr key={m.id} className="transition hover:bg-[#FAF9F7]">
-                        <td className="py-4 px-4">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B5E34] text-xs font-bold text-white shadow-sm">
-                              {getInitials(m.name)}
+                      <tr
+                        key={g.id}
+                        onClick={() => setSelectedGymId(g.id)}
+                        className="cursor-pointer transition hover:bg-[#FAF9F7]"
+                      >
+                        <td className="px-4 py-3.5">
+                          <HealthBadge status={g.healthStatus} score={g.healthScore} />
+                        </td>
+                        <td className="px-3 py-3.5">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B5E34] font-display text-[11px] font-bold text-white">
+                              {getInitials(g.name)}
                             </div>
                             <div>
-                              <p className="font-semibold text-[#33281E] text-xs">{m.name}</p>
-                              <p className="font-mono text-[10px] text-[#8B5E34] font-semibold">{m.memberId}</p>
+                              <p className="font-bold text-[#33281E]">{g.name}</p>
+                              <p className="font-mono text-[10px] font-semibold text-[#8B5E34]">
+                                {g.gymCode}
+                              </p>
                             </div>
                           </div>
                         </td>
-                        <td className="py-4 px-3">
-                          <p className="font-semibold text-[#33281E] text-xs">{m.gymName}</p>
-                          <span className="inline-flex items-center rounded-md bg-[#F9F8F6] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#6B5B4D] border border-[#E5D9C5]">
-                            {m.gymCode}
-                          </span>
+                        <td className="px-3 py-3.5">
+                          <p className="font-semibold text-[#33281E]">{g.owner.name}</p>
+                          <p className="text-[11px] text-[#5C4D40]">{g.owner.email}</p>
                         </td>
-                        <td className="py-4 px-3 text-xs">
-                          <p className="text-[#33281E] font-medium">{m.phone || "—"}</p>
-                          <p className="text-[10px] text-[#6B5B4D] truncate max-w-[180px]">{m.email}</p>
+                        <td className="px-3 py-3.5 text-center font-mono tabular-nums">
+                          <span className="font-bold text-[#33281E]">{g._count.members}</span>
+                          {g.newMembersThisMonth > 0 && (
+                            <span className="ml-1 text-[10px] font-bold text-emerald-700">
+                              +{g.newMembersThisMonth}
+                            </span>
+                          )}
                         </td>
-                        <td className="py-4 px-3 text-xs">
-                          <span className="inline-flex items-center gap-1 font-semibold text-[#33281E]">
-                            {m.planName}
-                          </span>
-                          <p className="text-[10px] text-[#6B5B4D]">
-                            {m.membershipEnd ? `Expires: ${formatDate(m.membershipEnd)}` : "No active cycle"}
+                        <td className="px-3 py-3.5 font-mono tabular-nums">
+                          <p className="font-bold text-emerald-800">{formatCurrency(g.totalRevenue)}</p>
+                          <p className="text-[10px] text-[#5C4D40]">
+                            MTD {formatCurrency(g.thisMonthRevenue)}
                           </p>
                         </td>
-                        <td className="py-4 px-3">
-                          <Badge
-                            variant={m.isActive ? "success" : "secondary"}
-                            className="text-[10px]"
-                          >
-                            {m.isActive ? "Active" : "Inactive"}
+                        <td className="px-3 py-3.5">
+                          <Badge variant="outline" className="font-mono text-[10px] text-[#8B5E34]">
+                            {g.subscription?.plan || "FREE"}
                           </Badge>
                         </td>
-                        <td className="py-4 px-3 text-xs text-[#6B5B4D]">
-                          {formatDate(m.joinDate)}
+                        <td className="px-3 py-3.5">
+                          <Badge
+                            variant={
+                              g.status === "ACTIVE"
+                                ? "success"
+                                : g.status === "PENDING_APPROVAL"
+                                ? "warning"
+                                : "destructive"
+                            }
+                            className="font-mono text-[10px]"
+                          >
+                            {g.status}
+                          </Badge>
                         </td>
-                        <td className="py-4 px-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              disabled={isPending}
-                              onClick={() => {
-                                setModalError(null);
-                                setMemberToDelete(m);
-                              }}
-                              title="Permanently Delete Member"
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition cursor-pointer disabled:opacity-50"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                        <td className="px-4 py-3.5 text-right">
+                          <span className="inline-flex items-center gap-1 font-semibold text-[#8B5E34]">
+                            Open <ArrowUpRight className="h-3.5 w-3.5" />
+                          </span>
                         </td>
                       </tr>
                     ))
@@ -1392,27 +1384,168 @@ export function SuperAdminClient({
         </div>
       )}
 
-      {/* ════════════════════════════════════════════════════
-          TAB: USERS & SECURITY
-         ════════════════════════════════════════════════════ */}
+      {/* ══════════════════════════════════════════════════════════
+          TAB 4: GLOBAL MEMBERS
+         ══════════════════════════════════════════════════════════ */}
+      {activeTab === "members" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5C4D40]" />
+              <input
+                type="text"
+                value={memberSearch}
+                onChange={(e) => setMemberSearch(e.target.value)}
+                placeholder="Search member ID, name, phone, or gym…"
+                className="h-9.5 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
+              />
+            </div>
+            <select
+              value={memberGymFilter}
+              onChange={(e) => setMemberGymFilter(e.target.value)}
+              className="h-9.5 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E]"
+            >
+              <option value="ALL">All Gyms</option>
+              {uniqueGyms.map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={memberStatusFilter}
+              onChange={(e) => setMemberStatusFilter(e.target.value)}
+              className="h-9.5 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E]"
+            >
+              <option value="ALL">All Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+            <span className="font-mono text-[11px] text-[#5C4D40] tabular-nums">
+              {filteredMembers.length} / {memberList.length}
+            </span>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white">
+            <div className="divide-y divide-[#E5D9C5] md:hidden">
+              {filteredMembers.map((m) => (
+                <div key={m.id} className="flex items-center justify-between gap-3 p-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#33281E]">{m.name}</p>
+                    <p className="font-mono text-[10px] text-[#8B5E34]">
+                      {m.memberId} · {m.gymCode}
+                    </p>
+                    <p className="text-[11px] text-[#5C4D40]">{m.planName}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      setModalError(null);
+                      setMemberToDelete(m);
+                    }}
+                    aria-label={`Delete member ${m.name}`}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-xs">
+                <thead className="sticky top-0 z-10 bg-[#F9F8F6]">
+                  <tr className="border-b border-[#E5D9C5] text-left font-mono text-[10px] font-bold uppercase tracking-wider text-[#5C4D40]">
+                    <th className="px-4 py-3.5">Member</th>
+                    <th className="px-3 py-3.5">Workspace</th>
+                    <th className="px-3 py-3.5">Contact</th>
+                    <th className="px-3 py-3.5">Plan</th>
+                    <th className="px-3 py-3.5">Status</th>
+                    <th className="px-3 py-3.5">Joined</th>
+                    <th className="px-4 py-3.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5D9C5]">
+                  {filteredMembers.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-xs text-[#5C4D40]">
+                        No matching members.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredMembers.map((m) => (
+                      <tr key={m.id} className="hover:bg-[#FAF9F7]">
+                        <td className="px-4 py-3">
+                          <p className="font-bold text-[#33281E]">{m.name}</p>
+                          <p className="font-mono text-[10px] text-[#8B5E34]">{m.memberId}</p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="font-semibold text-[#33281E]">{m.gymName}</p>
+                          <p className="font-mono text-[10px] text-[#5C4D40]">{m.gymCode}</p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="font-mono text-[#33281E]">{m.phone || "—"}</p>
+                          <p className="truncate text-[10px] text-[#5C4D40] max-w-[180px]">{m.email}</p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="font-semibold text-[#33281E]">{m.planName}</p>
+                          <p className="text-[10px] text-[#5C4D40]">
+                            {m.membershipEnd ? `Ends ${formatDate(m.membershipEnd)}` : "No active cycle"}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <Badge variant={m.isActive ? "success" : "secondary"} className="text-[10px]">
+                            {m.isActive ? "Active" : "Inactive"}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-3 font-mono text-[#5C4D40] tabular-nums">
+                          {formatDate(m.joinDate)}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => {
+                              setModalError(null);
+                              setMemberToDelete(m);
+                            }}
+                            aria-label={`Delete member ${m.name}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════
+          TAB 5: USERS & SECURITY
+         ══════════════════════════════════════════════════════════ */}
       {activeTab === "users" && (
         <div className="space-y-4">
-          {/* Search & Filter */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B5B4D]" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5C4D40]" />
               <input
                 type="text"
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
-                placeholder="Search by name or email..."
-                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] placeholder:text-[#6B5B4D]/50 outline-none transition focus:border-[#8B5E34] focus:ring-2 focus:ring-[#8B5E34]/15"
+                placeholder="Search by name or email…"
+                className="h-9.5 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
               />
             </div>
             <select
               value={userRoleFilter}
               onChange={(e) => setUserRoleFilter(e.target.value)}
-              className="h-10 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
+              className="h-9.5 rounded-xl border border-[#E5D9C5] bg-white px-3 text-xs text-[#33281E]"
             >
               <option value="ALL">All Roles</option>
               <option value="SUPER_ADMIN">Super Admin</option>
@@ -1421,102 +1554,142 @@ export function SuperAdminClient({
               <option value="CUSTOMER">Members</option>
               <option value="RECEPTIONIST">Receptionist</option>
             </select>
-            <div className="text-xs text-[#6B5B4D]">
-              Showing {filteredUsers.length} of {recentUsers.length} users
-            </div>
+            <span className="font-mono text-[11px] text-[#5C4D40] tabular-nums">
+              {filteredUsers.length} / {userList.length}
+            </span>
           </div>
 
-          {/* Users Table */}
-          <div className="rounded-3xl overflow-hidden border border-[#E5D9C5] bg-white shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[#E5D9C5] bg-[#F9F8F6] text-left text-[10px] uppercase font-bold text-[#6B5B4D]">
-                    <th className="py-4 px-4">User</th>
-                    <th className="py-4 px-3">Email</th>
-                    <th className="py-4 px-3">Role</th>
-                    <th className="py-4 px-3">Status</th>
-                    <th className="py-4 px-3">Last Login</th>
-                    <th className="py-4 px-3">Joined</th>
-                    <th className="py-4 px-4 text-right">Actions</th>
+          <div className="overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white">
+            <div className="divide-y divide-[#E5D9C5] md:hidden">
+              {filteredUsers.map((u) => (
+                <div key={u.id} className="space-y-2.5 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[#33281E]">{u.name}</p>
+                      <p className="truncate text-xs text-[#5C4D40]">{u.email}</p>
+                    </div>
+                    <Badge variant={u.status === "ACTIVE" ? "success" : "destructive"} className="text-[10px]">
+                      {u.status}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="outline" className="font-mono text-[10px]">{u.role}</Badge>
+                    {u.role !== "SUPER_ADMIN" && (
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          variant={u.status === "ACTIVE" ? "destructive" : "secondary"}
+                          disabled={isPending}
+                          onClick={() => handleUserStatusToggle(u.id, u.status)}
+                          className="h-8 text-[11px]"
+                        >
+                          {u.status === "ACTIVE" ? "Suspend" : "Activate"}
+                        </Button>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleForcePasswordReset(u.id, u.name)}
+                          aria-label={`Force password reset for ${u.name}`}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5D9C5] bg-[#F9F8F6] text-[#8B5E34] cursor-pointer"
+                        >
+                          <KeyRound className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-xs">
+                <thead className="sticky top-0 z-10 bg-[#F9F8F6]">
+                  <tr className="border-b border-[#E5D9C5] text-left font-mono text-[10px] font-bold uppercase tracking-wider text-[#5C4D40]">
+                    <th className="px-4 py-3.5">User</th>
+                    <th className="px-3 py-3.5">Email</th>
+                    <th className="px-3 py-3.5">Role</th>
+                    <th className="px-3 py-3.5">Status</th>
+                    <th className="px-3 py-3.5">Last Login</th>
+                    <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5D9C5]">
                   {filteredUsers.map((u) => (
-                    <tr key={u.id} className="transition hover:bg-[#FAF9F7]">
-                      <td className="py-4 px-4">
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#8B5E34] text-[10px] font-bold text-white">
-                            {getInitials(u.name)}
-                          </div>
-                          <span className="font-semibold text-[#33281E] text-xs">{u.name}</span>
-                        </div>
-                      </td>
-                      <td className="py-4 px-3 text-xs text-[#6B5B4D]">{u.email}</td>
-                      <td className="py-4 px-3">
+                    <tr key={u.id} className="hover:bg-[#FAF9F7]">
+                      <td className="px-4 py-3 font-semibold text-[#33281E]">{u.name}</td>
+                      <td className="px-3 py-3 text-[#5C4D40]">{u.email}</td>
+                      <td className="px-3 py-3">
                         <Badge
                           variant={
-                            u.role === "SUPER_ADMIN" ? "warning" :
-                            u.role === "GYM_OWNER" ? "default" :
-                            u.role === "TRAINER" ? "info" : "secondary"
+                            u.role === "SUPER_ADMIN"
+                              ? "warning"
+                              : u.role === "GYM_OWNER"
+                              ? "default"
+                              : u.role === "TRAINER"
+                              ? "info"
+                              : "secondary"
                           }
-                          className="text-[10px]"
+                          className="font-mono text-[10px]"
                         >
                           {u.role}
                         </Badge>
                       </td>
-                      <td className="py-4 px-3">
+                      <td className="px-3 py-3">
                         <Badge
-                          variant={u.status === "ACTIVE" ? "success" : u.status === "SUSPENDED" ? "destructive" : "secondary"}
-                          className="text-[10px]"
+                          variant={
+                            u.status === "ACTIVE"
+                              ? "success"
+                              : u.status === "SUSPENDED"
+                              ? "destructive"
+                              : "secondary"
+                          }
+                          className="font-mono text-[10px]"
                         >
                           {u.status}
                         </Badge>
                       </td>
-                      <td className="py-4 px-3 text-xs text-[#6B5B4D]">
-                        {u.lastLoginAt ? formatDate(u.lastLoginAt) : <span className="text-gray-400">Never</span>}
+                      <td className="px-3 py-3 font-mono text-[#5C4D40] tabular-nums">
+                        {u.lastLoginAt ? formatDate(u.lastLoginAt) : "Never"}
                       </td>
-                      <td className="py-4 px-3 text-xs text-[#6B5B4D]">
-                        {formatDate(u.createdAt)}
-                      </td>
-                      <td className="py-4 px-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {u.role !== "SUPER_ADMIN" && (
-                            <>
-                              <Button
-                                size="sm"
-                                variant={u.status === "ACTIVE" ? "destructive" : "secondary"}
-                                disabled={isPending}
-                                onClick={() => handleUserStatusToggle(u.id, u.status)}
-                                className="h-7 text-[10px]"
-                              >
-                                {u.status === "ACTIVE" ? "Suspend" : "Activate"}
-                              </Button>
-                              <button
-                                disabled={isPending}
-                                onClick={() => handleForcePasswordReset(u.id, u.name)}
-                                title="Force password reset"
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5D9C5] bg-[#F9F8F6] text-[#8B5E34] hover:bg-[#F3EFEA] transition disabled:opacity-50 cursor-pointer"
-                              >
-                                <KeyRound className="h-3 w-3" />
-                              </button>
-                              <button
-                                disabled={isPending}
-                                onClick={() => {
-                                  setModalError(null);
-                                  setUserToDelete(u);
-                                }}
-                                title="Permanently Delete User"
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition disabled:opacity-50 cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          )}
-                          {u.role === "SUPER_ADMIN" && (
-                            <span className="text-[10px] text-[#8B5E34] font-semibold italic">Protected</span>
-                          )}
-                        </div>
+                      <td className="px-4 py-3 text-right">
+                        {u.role === "SUPER_ADMIN" ? (
+                          <span className="font-mono text-[10px] font-semibold text-[#8B5E34]">
+                            Protected
+                          </span>
+                        ) : (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              size="sm"
+                              variant={u.status === "ACTIVE" ? "destructive" : "secondary"}
+                              disabled={isPending}
+                              onClick={() => handleUserStatusToggle(u.id, u.status)}
+                              className="h-7 rounded-lg text-[10px]"
+                            >
+                              {u.status === "ACTIVE" ? "Suspend" : "Activate"}
+                            </Button>
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => handleForcePasswordReset(u.id, u.name)}
+                              aria-label={`Force password reset for ${u.name}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E5D9C5] bg-[#F9F8F6] text-[#8B5E34] hover:bg-[#F3EFEA] cursor-pointer"
+                            >
+                              <KeyRound className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => {
+                                setModalError(null);
+                                setUserToDelete(u);
+                              }}
+                              aria-label={`Delete user ${u.name}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1527,25 +1700,48 @@ export function SuperAdminClient({
         </div>
       )}
 
-      {/* ─── TAB: SUPPORT TICKETS ─────────────────────────────── */}
+      {/* ══════════════════════════════════════════════════════════
+          TAB 6: SUPPORT QUEUE
+         ══════════════════════════════════════════════════════════ */}
       {activeTab === "support" && (
         <div className="space-y-4">
-          {ticketList.length === 0 ? (
-            <div className="rounded-3xl border border-[#E5D9C5] bg-white py-16 text-center text-xs text-[#6B5B4D]">
-              No support tickets submitted by gyms yet.
+          <div className="flex flex-wrap gap-1.5">
+            {["ALL", "OPEN", "RESOLVED", "CLOSED"].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setTicketFilter(st)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  ticketFilter === st
+                    ? "bg-[#33281E] text-white"
+                    : "border border-[#E5D9C5] bg-white text-[#5C4D40] hover:border-[#8B5E34]"
+                }`}
+              >
+                {st === "OPEN" ? `Active (${openTickets.length})` : st}
+              </button>
+            ))}
+          </div>
+
+          {filteredTickets.length === 0 ? (
+            <div className="rounded-2xl border border-[#E5D9C5] bg-white py-16 text-center text-xs text-[#5C4D40]">
+              No tickets in this queue.
             </div>
           ) : (
-            ticketList.map((ticket) => (
-              <div key={ticket.id} className="rounded-3xl border border-[#E5D9C5] bg-white p-6 space-y-3">
+            filteredTickets.map((ticket) => (
+              <div key={ticket.id} className="space-y-3 rounded-2xl border border-[#E5D9C5] bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-display text-base font-bold text-[#33281E]">{ticket.subject}</h3>
-                    <p className="text-[11px] text-[#6B5B4D]">
-                      {ticket.gymName} ({ticket.gymCode}) · {ticket.authorName} ({ticket.authorEmail}) · {formatDate(ticket.createdAt)}
+                    <h3 className="font-display text-base font-bold text-[#33281E]">
+                      {ticket.subject}
+                    </h3>
+                    <p className="text-[11px] text-[#5C4D40]">
+                      {ticket.gymName} ({ticket.gymCode}) · {ticket.authorName} · {formatDate(ticket.createdAt)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="font-mono text-[10px]">{ticket.priority}</Badge>
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      {ticket.priority}
+                    </Badge>
                     <Badge
                       variant={
                         ticket.status === "RESOLVED" || ticket.status === "CLOSED"
@@ -1560,23 +1756,22 @@ export function SuperAdminClient({
                     </Badge>
                   </div>
                 </div>
-
                 <p className="text-xs leading-relaxed text-[#33281E]">{ticket.description}</p>
-
                 <div className="space-y-2 border-t border-[#E5D9C5] pt-3">
                   <textarea
                     rows={2}
-                    placeholder="Write support response for this gym..."
+                    placeholder="Write support response…"
                     value={ticketReplies[ticket.id] ?? ticket.response ?? ""}
                     onChange={(e) =>
                       setTicketReplies((prev) => ({ ...prev, [ticket.id]: e.target.value }))
                     }
                     className="w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] p-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
                   />
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {(["IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((nextStatus) => (
                       <Button
                         key={nextStatus}
+                        type="button"
                         size="sm"
                         variant={nextStatus === "RESOLVED" ? "default" : "outline"}
                         disabled={isPending}
@@ -1596,7 +1791,7 @@ export function SuperAdminClient({
                                     : item
                                 )
                               );
-                              showFeedback("success", `Ticket updated to ${nextStatus}.`);
+                              showFeedback("success", `Ticket marked ${nextStatus}.`);
                               router.refresh();
                             } else {
                               showFeedback("error", res.error || "Failed to update ticket.");
@@ -1616,75 +1811,173 @@ export function SuperAdminClient({
         </div>
       )}
 
-      {/* ─── Modal: Permanent Gym Deletion ────────────────────────────── */}
+      {/* ══════════════════════════════════════════════════════════
+          TAB 7: GLOBAL AUDIT LOG (Immutable Timeline)
+         ══════════════════════════════════════════════════════════ */}
+      {activeTab === "audit" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative min-w-[240px] flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5C4D40]" />
+              <input
+                type="text"
+                value={auditSearch}
+                onChange={(e) => setAuditSearch(e.target.value)}
+                placeholder="Search action, actor, resource, or gym code…"
+                className="h-9.5 w-full rounded-xl border border-[#E5D9C5] bg-white pl-9 pr-3 text-xs text-[#33281E] outline-none focus:border-[#8B5E34]"
+              />
+            </div>
+            <span className="font-mono text-[11px] text-[#5C4D40] tabular-nums">
+              Latest {filteredAuditLogs.length} events
+            </span>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-[#E5D9C5] bg-white">
+            {filteredAuditLogs.length === 0 ? (
+              <p className="py-16 text-center text-xs text-[#5C4D40]">
+                No audit events match your filter.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#E5D9C5]">
+                {filteredAuditLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex flex-col justify-between gap-2 px-5 py-3.5 text-xs sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge
+                          variant={
+                            log.action.includes("DELETE")
+                              ? "destructive"
+                              : log.action.includes("STATUS") || log.action.includes("RESET")
+                              ? "warning"
+                              : "secondary"
+                          }
+                          className="font-mono text-[10px]"
+                        >
+                          {log.action}
+                        </Badge>
+                        <span className="font-semibold text-[#33281E]">
+                          {log.actorName}
+                        </span>
+                        <span className="text-[11px] text-[#5C4D40]">({log.actorRole})</span>
+                      </div>
+                      <p className="font-mono text-[11px] text-[#5C4D40]">
+                        {log.resource}
+                        {log.gymCode ? ` · ${log.gymName} (${log.gymCode})` : ""}
+                        {log.ipAddress ? ` · ${log.ipAddress}` : ""}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[11px] text-[#5C4D40] tabular-nums">
+                      {new Date(log.createdAt).toLocaleString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ─── Slide-Over Tenant Inspector Drawer ─────────────────── */}
+      <TenantInspectorDrawer
+        gym={selectedGym}
+        open={Boolean(selectedGym)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedGymId(null);
+        }}
+        isPending={isPending}
+        onPlanChange={handlePlanChange}
+        onStatusToggle={handleStatusToggle}
+        onRequestDelete={(g) => {
+          setModalError(null);
+          setDeleteConfirmText("");
+          setGymToDelete(g);
+        }}
+      />
+
+      {/* ─── Ctrl+K Platform Command Palette ────────────────────── */}
+      <AdminCommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        gyms={gymList.map((g) => ({
+          id: g.id,
+          name: g.name,
+          gymCode: g.gymCode,
+          ownerEmail: g.owner.email,
+        }))}
+        onSelectTab={(tab) => setActiveTab(tab)}
+        onSelectGym={(gymId) => setSelectedGymId(gymId)}
+        onOpenBroadcast={() => {
+          setActiveTab("overview");
+          setShowAnnouncementForm(true);
+        }}
+      />
+
+      {/* ─── Type-to-Confirm: Permanent Gym Wipe ────────────────── */}
       <Dialog
-        open={!!gymToDelete}
+        open={Boolean(gymToDelete)}
         onOpenChange={(open) => {
           if (!open && !isDeletingGym) {
             setGymToDelete(null);
+            setDeleteConfirmText("");
             setModalError(null);
           }
         }}
       >
-        <DialogContent className="max-w-md rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-2xl">
+        <DialogContent className="max-w-md rounded-2xl border border-[#E5D9C5] bg-white p-6">
           <DialogHeader>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 text-red-600 mb-2">
-              <AlertTriangle className="h-6 w-6" />
+            <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-red-700">
+              <AlertTriangle className="h-5 w-5" />
             </div>
             <DialogTitle className="font-display text-lg font-bold text-[#33281E]">
-              Permanently Delete Gym?
+              Permanently Delete Workspace?
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#6B5B4D] leading-relaxed pt-1">
-              You are about to permanently erase <strong className="text-[#33281E] font-semibold">{gymToDelete?.name}</strong> (<span className="font-mono text-[#8B5E34]">{gymToDelete?.gymCode}</span>) and all associated workspace data.
+            <DialogDescription className="text-xs leading-relaxed text-[#5C4D40]">
+              This permanently wipes <strong>{gymToDelete?.name}</strong> and all members, payments, invoices, and logs. It cannot be undone.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-xs">
             {modalError && (
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-red-900 font-semibold flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-700" />
-                <span>{modalError}</span>
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 font-medium text-red-900">
+                {modalError}
               </div>
             )}
 
-            <div className="rounded-2xl border border-red-200 bg-red-50/60 p-3.5 text-red-800 space-y-1.5">
-              <p className="font-semibold text-red-900 flex items-center gap-1.5">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-                This action is irreversible and executes a complete tenant wipe:
-              </p>
-              <ul className="list-disc pl-5 space-y-1 text-[11px] text-red-700">
-                <li>All gym members, profiles, and customer user accounts</li>
-                <li>All payment history, receipts, and invoices</li>
-                <li>All workout plans, diet charts, and class schedules</li>
-                <li>All attendance logs, trainer accounts, and staff credentials</li>
-              </ul>
+            <div>
+              <label
+                htmlFor="confirm-gym-code"
+                className="mb-1.5 block text-xs text-[#33281E]"
+              >
+                Type <strong className="font-mono text-red-700">{gymToDelete?.gymCode}</strong> to confirm:
+              </label>
+              <input
+                id="confirm-gym-code"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder={gymToDelete?.gymCode}
+                autoComplete="off"
+                className="h-10 w-full rounded-xl border border-[#E5D9C5] bg-[#F9F8F6] px-3 font-mono text-xs text-[#33281E] outline-none focus:border-red-500"
+              />
             </div>
-
-            {gymToDelete && (
-              <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 space-y-1 text-[#33281E]">
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-[#6B5B4D]">Owner:</span>
-                  <span className="font-medium">{gymToDelete.owner.name} ({gymToDelete.owner.email})</span>
-                </div>
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-[#6B5B4D]">Total Members:</span>
-                  <span className="font-semibold">{gymToDelete._count.members}</span>
-                </div>
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-[#6B5B4D]">Total Processed Revenue:</span>
-                  <span className="font-semibold text-emerald-800">{formatCurrency(gymToDelete.totalRevenue)}</span>
-                </div>
-              </div>
-            )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button
+              type="button"
               variant="outline"
               size="sm"
               disabled={isDeletingGym}
               onClick={() => {
                 setGymToDelete(null);
+                setDeleteConfirmText("");
                 setModalError(null);
               }}
               className="rounded-xl border-[#E5D9C5] text-xs"
@@ -1692,31 +1985,33 @@ export function SuperAdminClient({
               Cancel
             </Button>
             <Button
+              type="button"
               variant="destructive"
               size="sm"
-              disabled={isDeletingGym}
+              disabled={
+                isDeletingGym ||
+                !gymToDelete ||
+                deleteConfirmText.trim() !== gymToDelete.gymCode
+              }
               onClick={confirmDeleteGym}
               className="rounded-xl text-xs"
             >
               {isDeletingGym ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                  Wiping Gym...
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  Wiping…
                 </>
               ) : (
-                <>
-                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                  Permanently Delete Gym
-                </>
+                "Wipe Workspace"
               )}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ─── Modal: Permanent Member Deletion ─────────────────────────── */}
+      {/* ─── Confirm: Delete Member ─────────────────────────────── */}
       <Dialog
-        open={!!memberToDelete}
+        open={Boolean(memberToDelete)}
         onOpenChange={(open) => {
           if (!open && !isDeletingMember) {
             setMemberToDelete(null);
@@ -1724,96 +2019,49 @@ export function SuperAdminClient({
           }
         }}
       >
-        <DialogContent className="max-w-md rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-2xl">
+        <DialogContent className="max-w-md rounded-2xl border border-[#E5D9C5] bg-white p-6">
           <DialogHeader>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 text-red-600 mb-2">
-              <AlertTriangle className="h-6 w-6" />
-            </div>
             <DialogTitle className="font-display text-lg font-bold text-[#33281E]">
-              Permanently Delete Member?
+              Delete Member Permanently?
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#6B5B4D] leading-relaxed pt-1">
-              You are about to permanently delete member <strong className="text-[#33281E] font-semibold">{memberToDelete?.name}</strong> (<span className="font-mono text-[#8B5E34]">{memberToDelete?.memberId}</span>).
+            <DialogDescription className="text-xs text-[#5C4D40]">
+              Remove <strong>{memberToDelete?.name}</strong> ({memberToDelete?.memberId}) from {memberToDelete?.gymName}?
             </DialogDescription>
           </DialogHeader>
-
-          <div className="space-y-3 py-2 text-xs">
-            {modalError && (
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-red-900 font-semibold flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-700" />
-                <span>{modalError}</span>
-              </div>
-            )}
-
-            <div className="rounded-2xl border border-red-200 bg-red-50/60 p-3.5 text-red-800 space-y-1.5">
-              <p className="font-semibold text-red-900 flex items-center gap-1.5">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-                Permanent removal will erase:
-              </p>
-              <ul className="list-disc pl-5 space-y-1 text-[11px] text-red-700">
-                <li>Member profile, check-in history, and class bookings</li>
-                <li>Associated diet plans and workout routines</li>
-                <li>Customer user account (if pure customer login)</li>
-              </ul>
+          {modalError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-900">
+              {modalError}
             </div>
-
-            {memberToDelete && (
-              <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 space-y-1 text-[#33281E]">
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-[#6B5B4D]">Gym:</span>
-                  <span className="font-medium">{memberToDelete.gymName} ({memberToDelete.gymCode})</span>
-                </div>
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-[#6B5B4D]">Email / Phone:</span>
-                  <span className="font-medium">{memberToDelete.email} · {memberToDelete.phone}</span>
-                </div>
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-[#6B5B4D]">Active Plan:</span>
-                  <span className="font-semibold text-[#8B5E34]">{memberToDelete.planName}</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
+          )}
+          <DialogFooter className="gap-2">
             <Button
+              type="button"
               variant="outline"
               size="sm"
               disabled={isDeletingMember}
-              onClick={() => {
-                setMemberToDelete(null);
-                setModalError(null);
-              }}
+              onClick={() => setMemberToDelete(null)}
               className="rounded-xl border-[#E5D9C5] text-xs"
             >
               Cancel
             </Button>
             <Button
+              type="button"
               variant="destructive"
               size="sm"
               disabled={isDeletingMember}
               onClick={confirmDeleteMember}
               className="rounded-xl text-xs"
             >
-              {isDeletingMember ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                  Deleting Member...
-                </>
-              ) : (
-                <>
-                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                  Permanently Delete Member
-                </>
-              )}
+              {isDeletingMember ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              Delete Member
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ─── Modal: Permanent User Deletion ───────────────────────────── */}
+      {/* ─── Confirm: Delete User ───────────────────────────────── */}
       <Dialog
-        open={!!userToDelete}
+        open={Boolean(userToDelete)}
         onOpenChange={(open) => {
           if (!open && !isDeletingUser) {
             setUserToDelete(null);
@@ -1821,126 +2069,45 @@ export function SuperAdminClient({
           }
         }}
       >
-        <DialogContent className="max-w-md rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-2xl">
+        <DialogContent className="max-w-md rounded-2xl border border-[#E5D9C5] bg-white p-6">
           <DialogHeader>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 text-red-600 mb-2">
-              <AlertTriangle className="h-6 w-6" />
-            </div>
             <DialogTitle className="font-display text-lg font-bold text-[#33281E]">
               Delete User Account?
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#6B5B4D] leading-relaxed pt-1">
-              Are you sure you want to permanently delete user account <strong className="text-[#33281E] font-semibold">{userToDelete?.name}</strong> (<span className="font-mono text-[#8B5E34]">{userToDelete?.email}</span>)?
+            <DialogDescription className="text-xs text-[#5C4D40]">
+              Permanently remove <strong>{userToDelete?.email}</strong>? Active gym owners cannot be deleted directly.
             </DialogDescription>
           </DialogHeader>
-
-          <div className="space-y-3 py-2 text-xs">
-            {modalError && (
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-red-900 font-semibold flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-700" />
-                <span>{modalError}</span>
-              </div>
-            )}
-
-            <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] p-3.5 space-y-1 text-[#33281E]">
-              <div className="flex justify-between text-[11px]">
-                <span className="text-[#6B5B4D]">Role:</span>
-                <span className="font-medium">{userToDelete?.role}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-[#6B5B4D]">Status:</span>
-                <span className="font-medium">{userToDelete?.status}</span>
-              </div>
+          {modalError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-900">
+              {modalError}
             </div>
-            <p className="text-[11px] text-[#6B5B4D]">
-              Note: If this user is the registered owner of any active gym, the action will be rejected by system safeguards.
-            </p>
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
+          )}
+          <DialogFooter className="gap-2">
             <Button
+              type="button"
               variant="outline"
               size="sm"
               disabled={isDeletingUser}
-              onClick={() => {
-                setUserToDelete(null);
-                setModalError(null);
-              }}
+              onClick={() => setUserToDelete(null)}
               className="rounded-xl border-[#E5D9C5] text-xs"
             >
               Cancel
             </Button>
             <Button
+              type="button"
               variant="destructive"
               size="sm"
               disabled={isDeletingUser}
               onClick={confirmDeleteUser}
               className="rounded-xl text-xs"
             >
-              {isDeletingUser ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                  Deleting User...
-                </>
-              ) : (
-                <>
-                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                  Delete User
-                </>
-              )}
+              {isDeletingUser ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              Delete User
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-// ─── Sub-components ────────────────────────────────────────────
-
-function StatCard({
-  label,
-  value,
-  sub,
-  icon,
-  borderColor = "hover:border-[#8B5E34]",
-  valueColor = "text-[#33281E]",
-}: {
-  label: string;
-  value: string | number;
-  sub: React.ReactNode;
-  icon: React.ReactNode;
-  borderColor?: string;
-  valueColor?: string;
-}) {
-  return (
-    <div className={`rounded-2xl p-5 border border-[#E5D9C5] bg-white shadow-[0_4px_20px_rgba(51,40,30,0.03)] transition ${borderColor} hover:shadow-[0_8px_24px_rgba(51,40,30,0.06)]`}>
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] text-[#6B5B4D] font-bold uppercase tracking-wider">{label}</span>
-        {icon}
-      </div>
-      <p className={`mt-2 font-display text-2xl font-bold ${valueColor}`}>{value}</p>
-      <p className="mt-1 text-[10px] text-[#6B5B4D] leading-relaxed">{sub}</p>
-    </div>
-  );
-}
-
-function MiniStat({
-  label,
-  value,
-  color = "text-[#33281E]",
-  extra,
-}: {
-  label: string;
-  value: string;
-  color?: string;
-  extra?: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-2xl border border-[#E5D9C5] bg-[#F9F8F6] px-4 py-3">
-      <p className="text-[10px] text-[#6B5B4D] font-medium mb-1">{label}</p>
-      <p className={`text-sm font-bold ${color}`}>{value}</p>
-      {extra && <div className="mt-1">{extra}</div>}
     </div>
   );
 }
