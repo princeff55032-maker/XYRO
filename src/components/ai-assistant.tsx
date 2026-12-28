@@ -21,24 +21,24 @@ interface Message {
 }
 
 const ADMIN_QUICK_PROMPTS = [
-  { label: "🏋️ Add New Member", query: "How do I register a new member and generate their ID?" },
-  { label: "💳 Membership Packages", query: "How can I configure membership plans and pricing?" },
-  { label: "📱 QR Attendance", query: "How does the digital QR attendance check-in work?" },
-  { label: "🏃 Assign Trainers", query: "How do I add trainers and assign clients to them?" },
-  { label: "🥗 Workouts & Diets", query: "How do I create custom workout and diet plans for members?" },
+  { label: "Add Member", query: "How do I register a new member and generate their ID?" },
+  { label: "Membership Plans", query: "How can I configure membership plans and pricing?" },
+  { label: "QR Attendance", query: "How does the digital QR attendance check-in work?" },
+  { label: "Assign Trainers", query: "How do I add trainers and assign clients to them?" },
+  { label: "Workouts & Diets", query: "How do I create custom workout and diet plans for members?" },
 ];
 
 const MEMBER_QUICK_PROMPTS = [
-  { label: "📱 Use QR Pass", query: "How do I check in at the gym using my digital QR pass?" },
-  { label: "🏋️ Workout Plan", query: "Where can I see my assigned workout plan and track sets?" },
-  { label: "📈 Progress Tracker", query: "How do I log my body weight and fitness progress?" },
-  { label: "💳 Renew Membership", query: "How do I renew my gym membership online?" },
+  { label: "Use QR Pass", query: "How do I check in at the gym using my digital QR pass?" },
+  { label: "Workout Plan", query: "Where can I see my assigned workout plan and track sets?" },
+  { label: "Progress Tracker", query: "How do I log my body weight and fitness progress?" },
+  { label: "Renew Plan", query: "How do I renew my gym membership online?" },
 ];
 
 const TRAINER_QUICK_PROMPTS = [
-  { label: "🥗 Diet & Workout Plans", query: "How do I assign workout and diet plans to my athletes?" },
-  { label: "👥 My Athletes", query: "How can I view progress and attendance for my assigned members?" },
-  { label: "📅 Class Schedule", query: "How are group classes organized for coaches?" },
+  { label: "Workout & Diet Plans", query: "How do I assign workout and diet plans to my athletes?" },
+  { label: "My Members", query: "How can I view progress and attendance for my assigned members?" },
+  { label: "Class Schedule", query: "How are group classes organized for coaches?" },
 ];
 
 
@@ -168,24 +168,22 @@ export function AiAssistant() {
       id: "welcome",
       sender: "bot",
       text: isMemberPortal
-        ? `### 👋 Welcome to Help & Support
+        ? `### Welcome to Help & Support
 
 I'm your **XYRO Member Assistant**. Ask me about your QR pass, workout plan, progress logs, or renewing your membership.`
         : isTrainerPortal
-          ? `### 👋 Welcome to Help & Support
+          ? `### Welcome to Help & Support
 
-I'm your **XYRO Coach Assistant**. Ask me about building workout & diet plans or managing your assigned athletes.`
-          : `### 🤖 Welcome to Help & Support
+I'm your **XYRO Coach Assistant**. Ask me about building workout & meal plans or managing your assigned members.`
+          : `### Welcome to Help & Support
 
-I'm your **XYRO Platform Assistant**. How can I help you today?
+I'm your **XYRO Assistant**. Ask me anything about:
+- **Members & onboarding**
+- **Plans, payments & GST receipts**
+- **QR attendance & kiosk setup**
+- **Workouts & meal plans**
 
-Ask me anything about:
-- 🏋️ **Gym Members & Athlete Onboarding**
-- 💳 **Membership Packages & Billing**
-- 📱 **QR Code Attendance & Digital Passes**
-- 🥗 **Workout Routines & Nutrition Charts**
-
-Feel free to choose a quick topic or type your question below.`,
+Pick a quick topic above or type your question below.`,
       actions: defaultActions,
       timestamp: new Date(),
     },
@@ -253,9 +251,9 @@ Feel free to choose a quick topic or type your question below.`,
       {
         id: "welcome-reset",
         sender: "bot",
-        text: `### 🤖 Conversation Reset
+        text: `### Conversation Reset
 
-What topic would you like to explore? Choose a suggestion below or type your question.`,
+Pick a topic above or type a new question.`,
         actions: defaultActions,
         timestamp: new Date(),
       },
@@ -268,18 +266,14 @@ What topic would you like to explore? Choose a suggestion below or type your que
       {/* ─── Floating Launcher Button ──────────────────── */}
       {!isOpen && (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-50 hidden md:flex items-center gap-2.5 rounded-full border border-[#8B5E34] bg-[#8B5E34] px-4 py-3 text-white font-semibold shadow-[0_8px_30px_rgba(139,94,52,0.3)] transition-all hover:scale-105 hover:bg-[#754E29] hover:shadow-[0_12px_36px_rgba(139,94,52,0.4)] cursor-pointer group"
-          title="Open Help & Support"
+          aria-label="Open Help and Support"
+          className="fixed bottom-6 right-6 z-50 hidden md:flex items-center gap-2 rounded-full border border-[#8B5E34] bg-[#8B5E34] px-4 py-2.5 text-white font-semibold shadow-[0_6px_20px_rgba(139,94,52,0.28)] transition-colors hover:bg-[#754E29] cursor-pointer"
+          title="Help & Support"
         >
-          <div className="relative flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
-            <HelpCircle className="h-4.5 w-4.5 text-white transition-transform group-hover:rotate-12" />
-            <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-          </div>
-          <span className="text-xs font-bold tracking-wider uppercase">Help & Support</span>
+          <HelpCircle className="h-4 w-4 text-white" />
+          <span className="text-xs font-semibold">Help</span>
         </button>
       )}
 

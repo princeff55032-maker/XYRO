@@ -50,10 +50,10 @@ export default async function LeadsPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-[#33281E]">Leads</h1>
-        <p className="mt-1.5 text-sm text-[#6B5B4D]">
-          Track prospective gym visitors, trial bookings, and convert inquiries into paying members.
+      <div className="border-b border-[#E5D9C5] pb-4">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-[#33281E]">Leads</h1>
+        <p className="mt-1 text-xs text-[#5C4D40]">
+          Track prospective visitors, free trial bookings, and convert inquiries into paying members.
         </p>
       </div>
 

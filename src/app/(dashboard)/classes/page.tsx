@@ -28,22 +28,22 @@ export default async function ClassesPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[#33281E]">Group Classes &amp; Timetables</h1>
-          <p className="mt-1.5 text-sm text-[#6B5B4D]">
-            Publish class rosters, timetable slots, coach assignments, and athlete bookings.
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#33281E]">Classes</h1>
+          <p className="mt-1 text-xs text-[#5C4D40]">
+            Publish weekly class schedules, assign coaches, and cap room capacity.
           </p>
         </div>
 
         <PlanUpgradeGate
-          featureName="Group Classes & Timetables"
+          featureName="Group Classes"
           requiredTier="Pro"
           requiredPrice="₹3,499/mo"
-          description="Empower your facility with automated class timetables, capacity caps, member self-bookings, and waitlist bumps."
+          description="Organize your weekly HIIT, Yoga, and Spin schedule with clear time slots, coach assignments, and capacity limits."
           highlights={[
-            "Publish weekly HIIT, Yoga, and Spin gym timetables",
-            "Hard capacity capping with automated waitlisting",
-            "Coach & instructor assignment per session",
-            "Direct member booking from member mobile portal",
+            "Weekly class schedules with start & end times",
+            "Coach assignments per session",
+            "Capacity caps to prevent overcrowding",
+            "Booking count tracking per class",
           ]}
         />
       </div>

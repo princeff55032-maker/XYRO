@@ -96,14 +96,14 @@ export default async function PaymentsPage({
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5D9C5] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">
-            Payments &amp; Collections Ledger
+            Payments
           </h1>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
-            Reconciled revenue:{" "}
+          <p className="mt-1 text-xs text-[#5C4D40]">
+            Collected:{" "}
             <span className="font-mono font-bold text-[#8B5E34]">
               {formatCurrency(totals?._sum?.totalAmount ?? 0)}
             </span>{" "}
-            · {totals?._count || 0} recorded transaction{totals?._count === 1 ? "" : "s"}
+            · {totals?._count || 0} transaction{totals?._count === 1 ? "" : "s"}
           </p>
         </div>
         <div className="flex items-center gap-3">

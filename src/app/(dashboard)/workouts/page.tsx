@@ -38,23 +38,23 @@ export default async function WorkoutsPage() {
       <div className="space-y-6">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">
-            Workouts &amp; Nutrition Protocols
+            Workouts &amp; Diets
           </h1>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
-            Prescribe periodized workout routines, RPE intensity logs, and macronutrient diet plans.
+          <p className="mt-1 text-xs text-[#5C4D40]">
+            Create weekly workout splits and daily meal plans for your members.
           </p>
         </div>
 
         <PlanUpgradeGate
-          featureName="Strength & Nutrition Engines"
+          featureName="Workouts & Meal Plans"
           requiredTier="Pro"
           requiredPrice="₹3,499/mo"
-          description="Empower your coaches to prescribe periodized lifting routines, track progressive overload, and generate individualized macronutrient diet charts."
+          description="Let your coaches assign weekly workout splits with sets, reps, and weights alongside daily calorie-targeted meal plans."
           highlights={[
-            "Custom exercises with sets, reps, and RPE tracking",
-            "Individualized caloric & macronutrient targets",
-            "Direct member view inside athlete mobile portal",
-            "Trainer assignment & client compliance tracking",
+            "Structured weekly splits with sets, reps & rest timers",
+            "Daily meal plans with calorie targets",
+            "Direct view inside each member's mobile portal",
+            "Assigned-member scoping for coaches",
           ]}
         />
       </div>

@@ -223,35 +223,35 @@ export default async function DashboardPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">
-              Floor Operations Overview
+              Overview
             </h1>
             <span className="rounded-full border border-[#E5D9C5] bg-[#F9F8F6] px-2.5 py-0.5 text-[10px] font-bold text-[#8B5E34] font-mono">
               {gym?.gymCode || session.user.gymCode || "XYRO-001"}
             </span>
           </div>
-          <p className="text-xs text-[#6B5B4D] mt-0.5">
-            Real-time business outcomes and management console for {gym?.name || "Gym Workspace"}.
+          <p className="text-xs text-[#5C4D40] mt-0.5">
+            Daily snapshot for {gym?.name || "your gym"}.
           </p>
         </div>
 
         {/* Quick Action Commands */}
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/members">
-            <Button size="sm" variant="outline" className="h-8.5 rounded-xl text-xs border-[#E5D9C5] bg-white text-[#33281E] hover:bg-[#F3EFEA]">
+            <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs border-[#E5D9C5] bg-white text-[#33281E] hover:bg-[#F3EFEA]">
               <UserPlus className="h-3.5 w-3.5 text-[#8B5E34]" />
-              <span>Enroll Member</span>
+              <span>Add Member</span>
             </Button>
           </Link>
           <Link href="/payments">
-            <Button size="sm" variant="outline" className="h-8.5 rounded-xl text-xs border-[#E5D9C5] bg-white text-[#33281E] hover:bg-[#F3EFEA]">
+            <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs border-[#E5D9C5] bg-white text-[#33281E] hover:bg-[#F3EFEA]">
               <CreditCard className="h-3.5 w-3.5 text-[#8B5E34]" />
-              <span>Record Inflow</span>
+              <span>Record Payment</span>
             </Button>
           </Link>
-          <Link href="/attendance">
-            <Button size="sm" variant="default" className="btn-primary h-8.5 rounded-xl text-xs shadow-sm text-white font-bold">
+          <Link href="/kiosk">
+            <Button size="sm" variant="default" className="btn-primary h-9 rounded-xl text-xs text-white font-semibold">
               <ScanLine className="h-3.5 w-3.5" />
-              <span>Scan Dynamic Pass</span>
+              <span>Open QR Kiosk</span>
             </Button>
           </Link>
         </div>
@@ -266,41 +266,41 @@ export default async function DashboardPage() {
           hint={`MTD: ${formatCurrency(monthlyInflow)} · Net: ${formatCurrency(monthlyInflow - monthlyExpenses)}`}
         />
         <StatCard
-          label="Active Member Roster"
+          label="Active Members"
           value={activeMembers}
           icon={Users}
-          hint={`+${newMembersThisMonth} new enrolled this month`}
+          hint={`+${newMembersThisMonth} joined this month`}
         />
         <StatCard
-          label="Live Floor Occupancy"
+          label="On Floor Now"
           value={`${currentlyInside} Inside`}
           icon={Activity}
-          hint={`${todayCheckins} verified check-ins today`}
+          hint={`${todayCheckins} check-ins today`}
         />
         <StatCard
-          label="Renewal Radar (7 Days)"
+          label="Expiring in 7 Days"
           value={expiringSoonCount}
           icon={Timer}
-          hint={`${overdueMembers} accounts overdue / expired`}
+          hint={`${overdueMembers} expired`}
         />
       </div>
 
       {/* Main Grid: Revenue Trajectory + Expiring Roster */}
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Trajectory Area (2 Cols) */}
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)] lg:col-span-2">
+        <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between border-b border-[#E5D9C5] pb-3">
             <div>
-              <h2 className="font-mono text-xs font-bold text-[#8B5E34] uppercase tracking-widest">
-                Revenue Trajectory (14-Day Inflow)
+              <h2 className="font-mono text-xs font-bold text-[#8B5E34] uppercase tracking-wider">
+                Revenue (Last 14 Days)
               </h2>
-              <p className="text-[11px] text-[#6B5B4D] mt-0.5">Daily recorded receipts &amp; renewals</p>
+              <p className="text-[11px] text-[#5C4D40] mt-0.5">Daily recorded payments &amp; renewals</p>
             </div>
             <Link
               href="/payments"
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B5E34] hover:underline transition-colors"
             >
-              Ledger <ArrowRight className="h-3 w-3" />
+              View all <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
           <RevenueChart data={days} />
@@ -345,22 +345,22 @@ export default async function DashboardPage() {
       {/* Bottom Activity Grid */}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Recent Member Registrations */}
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6">
           <div className="mb-4 flex items-center justify-between border-b border-[#E5D9C5] pb-3">
             <div>
-              <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">
-                Recent Members Enrolled
+              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#8B5E34]">
+                Recent Members
               </h3>
-              <p className="text-[11px] text-[#6B5B4D] mt-0.5">Latest registrations across this workspace</p>
+              <p className="text-[11px] text-[#5C4D40] mt-0.5">Latest sign-ups in this gym</p>
             </div>
             <Link href="/members" className="text-xs text-[#8B5E34] font-semibold hover:underline">
-              View All ({totalMembers})
+              View all ({totalMembers})
             </Link>
           </div>
 
           <div className="divide-y divide-[#E5D9C5]">
             {recentMembers.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#6B5B4D]">No members enrolled yet.</p>
+              <p className="py-6 text-center text-xs text-[#5C4D40]">No members added yet.</p>
             ) : (
               recentMembers.map((m) => (
                 <div key={m.id} className="flex items-center justify-between py-2.5 text-xs">
@@ -378,28 +378,28 @@ export default async function DashboardPage() {
         </div>
 
         {/* Recent Payment Transactions */}
-        <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
+        <div className="rounded-2xl border border-[#E5D9C5] bg-white p-6">
           <div className="mb-4 flex items-center justify-between border-b border-[#E5D9C5] pb-3">
             <div>
-              <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">
-                Recent Inflows &amp; Receipts
+              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#8B5E34]">
+                Recent Payments
               </h3>
-              <p className="text-[11px] text-[#6B5B4D] mt-0.5">Verified payment collections</p>
+              <p className="text-[11px] text-[#5C4D40] mt-0.5">Latest confirmed payments</p>
             </div>
             <Link href="/payments" className="text-xs text-[#8B5E34] font-semibold hover:underline">
-              Ledger
+              View all
             </Link>
           </div>
 
           <div className="divide-y divide-[#E5D9C5]">
             {recentPayments.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#6B5B4D]">No payment transactions recorded yet.</p>
+              <p className="py-6 text-center text-xs text-[#5C4D40]">No payments recorded yet.</p>
             ) : (
               recentPayments.map((p) => (
                 <div key={p.id} className="flex items-center justify-between py-2.5 text-xs">
                   <div>
-                    <p className="font-bold text-[#33281E]">{p.member?.user?.name || "Direct Inflow / Guest"}</p>
-                    <p className="font-mono text-[11px] text-[#6B5B4D]">
+                    <p className="font-bold text-[#33281E]">{p.member?.user?.name || "Walk-in"}</p>
+                    <p className="font-mono text-[11px] text-[#5C4D40]">
                       {p.method} · {p.paidAt ? formatDate(p.paidAt) : "Recently"}
                     </p>
                   </div>

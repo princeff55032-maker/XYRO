@@ -37,9 +37,9 @@ export default async function PlansPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5D9C5] pb-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">Membership Plans &amp; Commercial Tiers</h1>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
-            {plans.length} configured tier{plans.length === 1 ? "" : "s"} with automated email renewal reminders
+          <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">Membership Plans</h1>
+          <p className="mt-1 text-xs text-[#5C4D40]">
+            {plans.length} plan{plans.length === 1 ? "" : "s"} configured with automated expiry reminders
           </p>
         </div>
         <AddPlanDialog />
@@ -47,7 +47,7 @@ export default async function PlansPage() {
 
       {plans.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#E5D9C5] bg-white py-20 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-          <p className="font-display text-base font-bold text-[#33281E]">No membership plans authored yet</p>
+          <p className="font-display text-base font-bold text-[#33281E]">No membership plans yet</p>
           <p className="max-w-sm text-xs text-[#6B5B4D]">
             Create your first membership tier — monthly, quarterly, annual, with class and personal training bundles.
           </p>

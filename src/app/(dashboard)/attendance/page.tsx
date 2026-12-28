@@ -69,9 +69,9 @@ export default async function AttendancePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5D9C5] pb-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">Access Control &amp; Turnstile Logs</h1>
-          <p className="mt-1 text-xs text-[#6B5B4D]">
-            <span className="font-mono font-bold text-[#8B5E34]">{today.length}</span> verified check-in
+          <h1 className="font-display text-2xl font-bold text-[#33281E] tracking-tight">Attendance Logs</h1>
+          <p className="mt-1 text-xs text-[#5C4D40]">
+            <span className="font-mono font-bold text-[#8B5E34]">{today.length}</span> check-in
             {today.length === 1 ? "" : "s"} today · <span className="font-mono text-[#33281E] font-semibold">{totalThisWeek}</span> this week
           </p>
         </div>
@@ -95,9 +95,9 @@ export default async function AttendancePage() {
 
       {today.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#E5D9C5] bg-white py-20 text-center shadow-[0_4px_20px_rgba(51,40,30,0.03)]">
-          <p className="font-display text-base font-bold text-[#33281E]">No turnstile entries recorded yet today</p>
-          <p className="max-w-sm text-xs text-[#6B5B4D]">
-            Scan an athlete&apos;s dynamic QR pass or manually register their entry to log live floor capacity.
+          <p className="font-display text-base font-bold text-[#33281E]">No check-ins yet today</p>
+          <p className="max-w-sm text-xs text-[#5C4D40]">
+            Scan a member&apos;s QR pass or record their entry manually to track floor occupancy.
           </p>
         </div>
       ) : (
@@ -149,7 +149,7 @@ export default async function AttendancePage() {
 
           <div className="rounded-3xl border border-[#E5D9C5] bg-white p-6 shadow-[0_4px_20px_rgba(51,40,30,0.03)] flex flex-col justify-between">
             <div>
-              <h2 className="mb-4 font-mono text-xs font-bold uppercase tracking-widest text-[#8B5E34]">7-Day Turnstile Velocity</h2>
+              <h2 className="mb-4 font-mono text-xs font-bold uppercase tracking-wider text-[#8B5E34]">Last 7 Days</h2>
               <div className="flex h-44 items-end gap-2 pt-4">
                 {[...Array(7)].map((_, i) => {
                   const d = new Date(dayStart.getTime() - (6 - i) * 86400000);

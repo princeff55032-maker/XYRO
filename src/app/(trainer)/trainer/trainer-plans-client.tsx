@@ -545,9 +545,10 @@ export function TrainerPlansClient({
                     setWorkoutDesc(tmpl.desc);
                     setWorkoutExercises(tmpl.exercises);
                   }}
-                  className="rounded-lg border border-[#E5D9C5] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-semibold text-[#8B5E34] hover:bg-[#8B5E34] hover:text-white transition cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5D9C5] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-semibold text-[#8B5E34] hover:bg-[#8B5E34] hover:text-white transition-colors cursor-pointer"
                 >
-                  ⚡ {tmpl.name.split("(")[0]}
+                  <Sparkles className="h-3 w-3 shrink-0" />
+                  <span>{tmpl.name.split("(")[0].trim()}</span>
                 </button>
               ))}
             </div>
