@@ -16,26 +16,30 @@ type ExerciseItem = {
 
 const REST_PRESETS = [45, 60, 90, 120] as const;
 
+function getTodayWorkoutStorageKey(): string {
+  return `xyro-workout-${new Date().toISOString().slice(0, 10)}`;
+}
+
 export function WorkoutSessionCard({
   exercises,
 }: {
   exercises: ExerciseItem[];
 }) {
-  const [todayKey, setTodayKey] = useState<string>("");
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [restLeft, setRestLeft] = useState<number>(0);
 
   useEffect(() => {
-    const key = `xyro-workout-${new Date().toISOString().slice(0, 10)}`;
-    setTodayKey(key);
-    try {
-      const saved = window.localStorage.getItem(key);
-      if (saved) {
-        setCompletedIds(JSON.parse(saved) as string[]);
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(getTodayWorkoutStorageKey());
+        if (saved) {
+          setCompletedIds(JSON.parse(saved) as string[]);
+        }
+      } catch {
+        // Ignore storage access errors
       }
-    } catch {
-      // Ignore storage access errors
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -49,12 +53,10 @@ export function WorkoutSessionCard({
   function toggleExercise(id: string) {
     setCompletedIds((prev) => {
       const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
-      if (todayKey) {
-        try {
-          window.localStorage.setItem(todayKey, JSON.stringify(next));
-        } catch {
-          // Ignore storage quota errors
-        }
+      try {
+        window.localStorage.setItem(getTodayWorkoutStorageKey(), JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
       }
       return next;
     });
@@ -138,4 +140,12 @@ export function WorkoutSessionCard({
                 </div>
               </div>
               <span className="shrink-0 text-xs font-mono text-[#5C4D40]">
-       
+                {ex.restSeconds}s
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

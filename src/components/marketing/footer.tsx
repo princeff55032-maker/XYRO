@@ -89,7 +89,7 @@ export function Footer() {
               <ShieldCheck className="h-3.5 w-3.5 text-[#E5D9C5]" />
               <span>Tenant-Isolated Workspace</span>
             </span>
-            <span>·</span>
+            <span className="hidden sm:inline">·</span>
             <span>Encrypted Passwords &amp; Audit Logs</span>
           </div>
         </div>

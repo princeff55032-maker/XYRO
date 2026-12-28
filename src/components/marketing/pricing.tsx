@@ -93,10 +93,10 @@ export function Pricing() {
             )}
 
             <div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-start justify-between gap-2">
                 <h3 className="font-display text-lg font-bold text-[#33281E]">{p.name}</h3>
                 {!p.featured && (
-                  <span className="text-[10px] font-mono font-semibold tracking-wider text-[#5C4D40] uppercase">
+                  <span className="shrink-0 text-[10px] font-mono font-semibold tracking-wider text-[#5C4D40] uppercase">
                     {p.badge}
                   </span>
                 )}

@@ -147,6 +147,7 @@ export default async function DashboardPage() {
           gymId,
           deletedAt: null,
           isActive: true,
+          createdAt: { lte: fourteenDaysAgo },
           memberships: { some: { status: "ACTIVE" } },
           attendance: { none: { date: { gte: fourteenDaysAgo } } },
         },
